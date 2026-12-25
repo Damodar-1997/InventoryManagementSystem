@@ -1,0 +1,50 @@
+# ---- IDEs / OS ----
+.vs/
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.user
+*.suo
+*.swp
+.DS_Store
+Thumbs.db
+
+# ---- .NET ----
+[Bb]in/
+[Oo]bj/
+TestResults/
+*.trx
+coverage/
+*.coverage
+*.coveragexml
+artifacts/
+
+# ---- Node / web / mobile ----
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.tsbuildinfo
+.pnpm-store/
+npm-debug.log*
+pnpm-debug.log*
+.expo/
+.expo-shared/
+web-build/
+mobile/android/
+mobile/ios/
+
+# ---- Secrets & local config (never commit) ----
+.env
+.env.*
+!.env.example
+*.pfx
+*.pem
+*.key
+secrets/
+appsettings.*.local.json
+
+# ---- Runtime data ----
+deploy/data/
+deploy/backups/
+uploads/

@@ -1,0 +1,28 @@
+{
+  "name": "inventory-management-system",
+  "private": true,
+  "description": "Monorepo root for the web app, mobile app and shared TypeScript packages. The backend lives in backend/ (.NET).",
+  "workspaces": [
+    "packages/*",
+    "web",
+    "mobile"
+  ],
+  "overrides": {
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "web:dev": "npm run dev -w web",
+    "web:build": "npm run build -w web",
+    "mobile:start": "npm run start -w mobile",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "mobile:bundle-check": "npm run bundle:check -w mobile",
+    "licenses": "node scripts/check-npm-licenses.mjs"
+  }
+}

@@ -1,0 +1,11 @@
+# gitleaks configuration: default rules plus a narrow allow-list.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Local-development-only credentials that are documented as such"
+# The dev Postgres password exists only in the local dev compose file and matching dev appsettings.
+regexes = ['''dev_only_change_me''']
+paths = [
+  '''deploy/\.env\.example''',
+]

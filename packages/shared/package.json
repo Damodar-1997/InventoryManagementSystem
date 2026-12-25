@@ -1,0 +1,18 @@
+{
+  "name": "@ims/shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TypeScript code shared by the web and mobile apps: API contracts, paging, and (later) money/GST helpers mirrored from the backend.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "~7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,1 +1,103 @@
-# InventoryManagementSystem
+# Inventory Management System
+
+A multi-tenant inventory, billing and accounting platform for small businesses (retail shops, wholesalers, distributors), with a web app and an offline-capable Android/iOS app. It uses free and open-source software only.
+
+**Status:** Phase 0 (tooling). See the [roadmap](docs/design/07-roadmap.md).
+
+## Repository layout
+
+| Path | What |
+|---|---|
+| `backend/` | ASP.NET Core Web API (.NET 10 LTS): Clean Architecture, modular monolith |
+| `web/` | React + TypeScript + Tailwind + shadcn/ui-style SPA (Vite) |
+| `mobile/` | React Native + Expo app (Android/iOS) |
+| `packages/shared/` | TypeScript code shared by web and mobile (API client, contracts, paging) |
+| `deploy/` | Docker Compose, Caddy (TLS + reverse proxy), backup scripts |
+| `docs/design/` | Approved architecture and database design |
+| `docs/adr/` | Architecture decision records |
+| `docs/licenses/` | Licence allow-list and generated third-party inventory |
+| `scripts/` | Developer and CI scripts |
+
+## Prerequisites
+
+| Tool | Version | Needed for |
+|---|---|---|
+| .NET SDK | 10.0.x (pinned in `global.json`) | backend |
+| Docker Desktop | current | local PostgreSQL, full stack |
+| Node.js | 22 LTS or newer (CI uses `.nvmrc`) with npm | web, mobile ([ADR 0003](docs/adr/0003-npm-workspaces-and-oxlint.md)) |
+| Expo Go app *(optional)* | matching Expo SDK 58 | running the mobile app on a phone |
+| Git | any recent | — |
+
+> **Windows:** this repo has deep paths (`node_modules`). Run `git config core.longpaths true`, and if possible enable long paths in Windows (`LongPathsEnabled`) or keep the clone near the drive root (e.g. `C:\src\InventoryManagementSystem`).
+
+## Run locally
+
+```powershell
+# 1. Database (PostgreSQL 17 on localhost:5432, dev-only password)
+docker compose -f deploy/docker-compose.dev.yml up -d
+```
+
+```powershell
+# 2. API on http://localhost:5080 (Swagger UI at /swagger)
+dotnet run --project backend/src/Inventory.API
+```
+
+```powershell
+# 3. Install JavaScript dependencies once (all workspaces)
+npm install
+```
+
+```powershell
+# 4. Web app on http://localhost:5173 (proxies /api and /health to the API)
+npm run web:dev
+```
+
+```powershell
+# 5. Mobile app (Expo). A phone can't reach localhost: start the API with
+#    --urls http://0.0.0.0:5080 and point the app at your PC's LAN address.
+$env:EXPO_PUBLIC_API_URL = "http://192.168.1.20:5080"; npm run mobile:start
+```
+
+Health: `GET /health/live` (process up) and `GET /health/ready` (database reachable; 503 otherwise). API info: `GET /api/v1/system/info`.
+
+## Build and test
+
+```powershell
+dotnet build backend/Inventory.slnx -c Release
+```
+
+```powershell
+dotnet test --solution backend/Inventory.slnx -c Release
+```
+
+```powershell
+npm run typecheck; npm run lint; npm run test; npm run build
+```
+
+```powershell
+pwsh scripts/check-licenses.ps1
+```
+
+```powershell
+npm run licenses
+```
+
+## Full stack with Docker
+
+```powershell
+Copy-Item deploy/.env.example deploy/.env   # then set POSTGRES_PASSWORD
+```
+
+```powershell
+docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
+```
+
+Caddy serves the web app and proxies `/api`, `/health` and `/openapi` to the API on `https://localhost` (or on your domain, with automatic HTTPS, when `SITE_ADDRESS` is set).
+
+## Rules that apply to every change
+
+- The tenant always comes from the authenticated token, never from a request field.
+- Stock changes only through the stock posting service, always with a ledger row.
+- Issued invoices and ledgers are never deleted or edited: cancel or reverse them.
+- New dependencies must pass the licence allow-list (`docs/licenses/allowed-licenses.json`).
+- Schema changes happen only through EF Core migrations.

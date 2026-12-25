@@ -1,0 +1,40 @@
+{
+	# Global options
+	admin off
+}
+
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	# API, health and OpenAPI go to the ASP.NET Core container.
+	@api path /api/* /health/* /openapi/*
+	handle @api {
+		reverse_proxy api:8080
+	}
+
+	# Everything else is the React SPA (client-side routing falls back to index.html).
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		header /index.html Cache-Control "no-cache"
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+		Content-Security-Policy "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		-Server
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}
