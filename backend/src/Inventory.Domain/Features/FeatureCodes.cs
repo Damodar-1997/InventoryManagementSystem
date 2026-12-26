@@ -23,4 +23,5 @@ public static class FeatureCodes
     public const string StockTransfer = "STOCK_TRANSFER";
     public const string Expenses = "EXPENSES";
     public const string AuditLogs = "AUDIT_LOGS";
+    public const string TwoFactor = "TWO_FACTOR";
 }

@@ -191,6 +191,7 @@ The full matrix (about 90 permissions) is seeded in Phase 1 and documented in `d
 | `STOCK_TRANSFER` | Stock Transfers | Inventory | |
 | `EXPENSES` | Expense Management | Finance | |
 | `AUDIT_LOGS` | Audit Logs (viewer) | System | |
+| `TWO_FACTOR` | Two-Factor Sign-in | System | Business users may set up an authenticator code. Off stops new set-ups only; users already set up keep entering a code. Super Admins always use it. |
 
 Making Product Management *core* is a proposal. Every other module depends on products, so a tenant without it cannot do anything.
 

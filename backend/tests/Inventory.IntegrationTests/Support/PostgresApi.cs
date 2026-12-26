@@ -110,6 +110,9 @@ public sealed class PostgresApi : WebApplicationFactory<Program>, IAsyncLifetime
     }
 
     /// <summary>A fresh Super Admin session (new access token).</summary>
+    /// <summary>Signs the shared Super Admin in again, for tests that end every session.</summary>
+    internal async Task RenewSuperAdminTokenAsync() => SuperAdminToken = await SuperAdminSignInAsync();
+
     internal async Task<string> SuperAdminSignInAsync()
     {
         using var client = CreateClient();

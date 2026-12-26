@@ -10,7 +10,7 @@ public sealed class FeatureGraphTests
     [Fact]
     public void Catalogue_is_a_valid_acyclic_graph_with_only_products_as_core()
     {
-        Graph.Definitions.Count.ShouldBe(20);
+        Graph.Definitions.Count.ShouldBe(21);
         Graph.Definitions.Where(d => d.IsCore).Select(d => d.Code).ShouldBe([Products]);
     }
 

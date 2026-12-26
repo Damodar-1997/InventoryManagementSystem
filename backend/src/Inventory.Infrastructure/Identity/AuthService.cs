@@ -1,6 +1,8 @@
 using System.Net;
 using Inventory.Application.Abstractions;
+using Inventory.Application.Features;
 using Inventory.Application.Identity;
+using Inventory.Domain.Features;
 using Inventory.Domain.Tenancy;
 using Inventory.Infrastructure.Persistence;
 using Inventory.Shared;
@@ -20,6 +22,9 @@ public sealed class SessionOptions
     public int MobileSlidingDays { get; set; } = 30;
 
     public int MobileAbsoluteDays { get; set; } = 90;
+
+    /// <summary>Development only: sign everyone out each time the API starts (see <see cref="EndSessionsOnStartup"/>).</summary>
+    public bool EndAllOnStartup { get; set; }
 }
 
 /// <inheritdoc cref="IAuthService"/>
@@ -32,6 +37,7 @@ internal sealed class AuthService(
     IAuditTrail audit,
     ISessionCache sessionCache,
     ITenantAccessCache tenantAccess,
+    IFeatureGate features,
     IClock clock) : IAuthService
 {
     private const string RotatedReason = "rotated";
@@ -298,6 +304,12 @@ internal sealed class AuthService(
             return Unauthenticated;
         }
 
+        var available = await TwoFactorAvailableAsync(user, cancellationToken).ConfigureAwait(false);
+        if (available.IsFailure)
+        {
+            return available.Error!;
+        }
+
         var key = await users.GetAuthenticatorKeyAsync(user).ConfigureAwait(false);
         if (string.IsNullOrEmpty(key))
         {
@@ -318,6 +330,12 @@ internal sealed class AuthService(
             return Unauthenticated;
         }
 
+        var available = await TwoFactorAvailableAsync(user, cancellationToken).ConfigureAwait(false);
+        if (available.IsFailure)
+        {
+            return available.Error!;
+        }
+
         var cleaned = (code ?? string.Empty).Replace(" ", string.Empty, StringComparison.Ordinal);
         if (!await users.VerifyTwoFactorTokenAsync(user, TokenOptions.DefaultAuthenticatorProvider, cleaned).ConfigureAwait(false))
         {
@@ -333,6 +351,13 @@ internal sealed class AuthService(
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return result;
     }
+
+    /// <summary>
+    /// Setting up two-factor needs the TWO_FACTOR feature for business users. Platform users (Super Admin) always can,
+    /// and must. Sign-in is not gated: a user who already set it up keeps entering a code when the feature is off.
+    /// </summary>
+    private async Task<Result> TwoFactorAvailableAsync(AppUser user, CancellationToken ct) =>
+        user.TenantId is null ? Result.Success() : await features.EnsureAsync(FeatureCodes.TwoFactor, ct).ConfigureAwait(false);
 
     private static readonly Error InvalidCredentials = new(ErrorCodes.InvalidCredentials, "The user name or password is incorrect.", ErrorType.Unauthorized);
 

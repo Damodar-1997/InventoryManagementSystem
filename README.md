@@ -56,6 +56,8 @@ npm install
 npm run web:dev
 ```
 
+> **Visual Studio:** open `backend/Inventory.slnx`, set **Inventory.API** as the startup project and press **F5** with the **http** profile. It starts the API and the web app together and opens http://localhost:5173 (Swagger stays at http://localhost:5080/swagger). Pick the **api-only** profile to start just the API and open Swagger. Run `npm install` once first.
+
 ```powershell
 # 5. Mobile app (Expo). A phone can't reach localhost: start the API with
 #    --urls http://0.0.0.0:5080 and point the app at your PC's LAN address.

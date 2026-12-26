@@ -17,6 +17,7 @@ Status: **Draft for review** · Covers item 14 of the First Task.
 | ASP.NET Core Identity | Users, password hashing, lockout, 2FA | MIT |
 | Microsoft.AspNetCore.Authentication.JwtBearer, Microsoft.IdentityModel.JsonWebTokens | JWT issue and validate | MIT |
 | Microsoft.AspNetCore.OpenApi | OpenAPI document | MIT |
+| Microsoft.AspNetCore.SpaProxy | Development only: F5 in Visual Studio also starts the web dev server | MIT |
 | Swashbuckle.AspNetCore.SwaggerUI *or* Scalar.AspNetCore | API docs UI | MIT / MIT |
 | Npgsql + Npgsql.EntityFrameworkCore.PostgreSQL | PostgreSQL driver + EF provider | PostgreSQL |
 | EFCore.NamingConventions | snake_case table and column names | Apache-2.0 |

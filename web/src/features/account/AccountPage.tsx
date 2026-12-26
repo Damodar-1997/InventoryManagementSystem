@@ -15,6 +15,8 @@ const sessionsKey = ['auth', 'sessions'] as const
 export function AccountPage() {
   const queryClient = useQueryClient()
   const { data: me } = useMeContext()
+  // Business users need the TWO_FACTOR feature to set it up (the API checks too); Super Admins always can.
+  const twoFactorAvailable = !!me && (me.user.isPlatformAdmin || me.enabledFeatures.includes('TWO_FACTOR'))
   const sessions = useQuery({ queryKey: sessionsKey, queryFn: () => api.getJson<SessionInfo[]>('/api/v1/auth/sessions') })
   const revoke = useMutation({
     mutationFn: (session: SessionInfo) => api.send('DELETE', `/api/v1/auth/sessions/${session.sessionId}`),
@@ -45,10 +47,12 @@ export function AccountPage() {
         <CardContent>
           {me?.user.twoFactorEnabled ? (
             <p className="text-sm text-muted-foreground">Two-factor sign-in is protecting your account.</p>
-          ) : (
+          ) : twoFactorAvailable ? (
             <div className="max-w-md">
               <TwoFactorSetupForm onDone={() => void queryClient.invalidateQueries({ queryKey: meContextKey })} />
             </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">Two-factor sign-in is not turned on for your business.</p>
           )}
         </CardContent>
       </Card>

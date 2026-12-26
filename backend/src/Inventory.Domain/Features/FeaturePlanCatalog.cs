@@ -15,7 +15,7 @@ public static class FeaturePlanCatalog
 
     private static readonly string[] Standard =
     [
-        .. Basic, Suppliers, Purchases, Finance, Expenses, BatchTracking, Expiry, Notifications, AuditLogs, MobileApp,
+        .. Basic, Suppliers, Purchases, Finance, Expenses, BatchTracking, Expiry, Notifications, AuditLogs, TwoFactor, MobileApp,
     ];
 
     public static IReadOnlyList<PlanDefinition> All { get; } =

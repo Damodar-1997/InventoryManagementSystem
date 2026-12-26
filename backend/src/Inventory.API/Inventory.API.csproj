@@ -4,6 +4,12 @@
     <UserSecretsId>inventory-api-dev</UserSecretsId>
     <!-- Container image name used by deploy/docker-compose.yml -->
     <ContainerRepository>inventory-api</ContainerRepository>
+    <!-- Development only. The "http" launch profile turns on Microsoft.AspNetCore.SpaProxy, which runs
+         `npm run dev` in web/ (unless it is already running) and sends the browser to the web app.
+         The "api-only" profile, tests and production never load it. -->
+    <SpaRoot>..\..\..\web\</SpaRoot>
+    <SpaProxyLaunchCommand>npm run dev</SpaProxyLaunchCommand>
+    <SpaProxyServerUrl>http://localhost:5173</SpaProxyServerUrl>
   </PropertyGroup>
 
   <ItemGroup>
@@ -13,6 +19,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.AspNetCore.SpaProxy" />
     <PackageReference Include="Serilog.AspNetCore" />
     <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" />
   </ItemGroup>

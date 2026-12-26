@@ -31,6 +31,7 @@ public static class FeatureCatalog
         new(AdvancedReports, "Advanced Reports", "Reports", "Analytical reports beyond the basic set.", false, 160, [[InventoryManagement, Sales]]),
         new(Notifications, "Notifications", "System", "In-app notifications and alerts.", false, 170, None),
         new(AuditLogs, "Audit Logs", "System", "Audit log viewer. Audit recording itself is always on.", false, 180, None),
+        new(TwoFactor, "Two-Factor Sign-in", "System", "Users can add an authenticator app code to their sign-in. Turning it off stops new set-ups only: users who set it up keep entering a code.", false, 185, None),
         new(MobileApp, "Mobile Application", "Mobile", "Use the Android/iOS app.", false, 190, [[Products]]),
         new(OfflineBilling, "Offline Billing", "Mobile", "Bill on the mobile app without internet and sync later.", false, 200, [[MobileApp], [Sales]]),
     ];

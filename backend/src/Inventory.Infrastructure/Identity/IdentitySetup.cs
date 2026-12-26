@@ -61,6 +61,7 @@ public static class IdentitySetup
         services.AddSingleton<ITenantAccessCache, TenantAccessCache>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IStartupSeeder, SuperAdminSeeder>();
+        services.AddScoped<IStartupSeeder, EndSessionsOnStartup>();
         return services;
     }
 }
