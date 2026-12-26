@@ -34,7 +34,17 @@ internal sealed class StockQueryService(
         (await warehouses.ListAsync(cancellationToken).ConfigureAwait(false))
             .Select(w => new WarehouseView(w.Id, w.Code, w.Name, w.BranchId, w.BranchName, w.IsDefault)).ToList();
 
-    public async Task<Result<PagedResult<StockRow>>> ListAsync(StockListQuery query, CancellationToken cancellationToken)
+    public Task<Result<PagedResult<StockRow>>> ListAsync(StockListQuery query, CancellationToken cancellationToken) =>
+        ListCoreAsync(query, limit: null, cancellationToken);
+
+    public async Task<Result<IReadOnlyList<StockRow>>> ListAllAsync(StockListQuery query, int limit, CancellationToken cancellationToken)
+    {
+        var result = await ListCoreAsync(query, limit, cancellationToken).ConfigureAwait(false);
+        return result.IsSuccess ? Result<IReadOnlyList<StockRow>>.Success(result.Value.Items) : result.Error!;
+    }
+
+    /// <summary>One page of the list, or with a limit every matching row up to it.</summary>
+    private async Task<Result<PagedResult<StockRow>>> ListCoreAsync(StockListQuery query, int? limit, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         var scope = await warehouses.ScopeAsync(query.WarehouseId, cancellationToken).ConfigureAwait(false);
@@ -80,7 +90,7 @@ internal sealed class StockQueryService(
             _ => descending ? stock.OrderByDescending(s => s.Product.Name).ThenBy(s => s.Product.Id) : stock.OrderBy(s => s.Product.Name).ThenBy(s => s.Product.Id),
         };
 
-        var rows = await stock.Skip(page.Skip).Take(page.PageSize)
+        var rows = await (limit is { } max ? stock.Take(max) : stock.Skip(page.Skip).Take(page.PageSize))
             .Select(s => new
             {
                 s.Product.Id,

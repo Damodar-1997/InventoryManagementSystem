@@ -36,8 +36,8 @@ public static class SystemRoles
         new(InventoryManager, "Inventory Manager", "Products, stock, transfers and purchase receiving.", false,
             Set([
                 DashboardView, ReportsView, OrgView,
-                ProductsView, ProductsManage, ProductsImport, ProductsCostView, CategoriesManage, UnitsManage, BarcodesManage, LabelsPrint,
-                InventoryView, InventoryLedgerView, InventoryOpeningStock, InventoryStockIn, InventoryStockOut, InventoryAdjust,
+                ProductsView, ProductsManage, ProductsImport, ProductsCostView, ProductsExport, CategoriesManage, UnitsManage, BarcodesManage, LabelsPrint,
+                InventoryView, InventoryLedgerView, InventoryExport, InventoryOpeningStock, InventoryStockIn, InventoryStockOut, InventoryAdjust,
                 InventoryCount, InventoryBatchManage, InventoryExpiryView, InventoryTransfer, InventoryTransferReceive,
                 SuppliersView, PurchasesView, PurchasesOrderCreate, PurchasesReceiptCreate,
                 NotificationsView, MobileUse,

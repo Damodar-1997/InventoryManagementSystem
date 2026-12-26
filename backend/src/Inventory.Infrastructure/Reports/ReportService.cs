@@ -31,7 +31,7 @@ internal sealed partial class ReportService(
     private const int MaxDays = 3660;
 
     /// <summary>What a running report knows: its definition and filters, today, the warehouses in scope and whether costs show.</summary>
-    private sealed record Run(ReportDefinition Definition, ReportQuery Query, DateOnly Today, IReadOnlyList<Guid> Scope, bool CanSeeCost);
+    private sealed record Run(ReportDefinition Definition, ReportQuery Query, DateOnly Today, IReadOnlyList<Guid> Scope, bool CanSeeCost, bool AllRows = false);
 
     private sealed record ProductInfo(Guid Id, string Sku, string Name, string? Category, string Unit, decimal? MinStock, ProductStatus Status);
 
@@ -57,7 +57,13 @@ internal sealed partial class ReportService(
         return new ReportCatalogView(reports, places, categories);
     }
 
-    public async Task<Result<ReportResult>> RunAsync(string code, ReportQuery query, CancellationToken cancellationToken)
+    public Task<Result<ReportResult>> RunAsync(string code, ReportQuery query, CancellationToken cancellationToken) =>
+        RunCoreAsync(code, query, allRows: false, cancellationToken);
+
+    public Task<Result<ReportResult>> RunAllAsync(string code, ReportQuery query, CancellationToken cancellationToken) =>
+        RunCoreAsync(code, query, allRows: true, cancellationToken);
+
+    private async Task<Result<ReportResult>> RunCoreAsync(string code, ReportQuery query, bool allRows, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         var definition = ReportCatalog.Find(code);
@@ -96,7 +102,8 @@ internal sealed partial class ReportService(
             query,
             await time.TodayAsync(cancellationToken).ConfigureAwait(false),
             scope,
-            await permissions.HasAsync(PermissionCodes.ProductsCostView, cancellationToken).ConfigureAwait(false));
+            await permissions.HasAsync(PermissionCodes.ProductsCostView, cancellationToken).ConfigureAwait(false),
+            allRows);
         return definition.Code switch
         {
             ReportCodes.SalesDaily => await SalesByPeriodAsync(run, Period.Day, cancellationToken).ConfigureAwait(false),
@@ -152,6 +159,12 @@ internal sealed partial class ReportService(
             > MaxPageSize => MaxPageSize,
             _ => run.Query.PageSize.Value,
         };
+        if (run.AllRows)
+        {
+            page = 1;
+            size = Math.Max(rows.Count, 1);
+        }
+
         var pageRows = rows.Skip((int)Math.Min((long)(page - 1) * size, int.MaxValue)).Take(size).Cast<IReadOnlyDictionary<string, object?>>().ToList();
         return new ReportResult(
             run.Definition.Code, run.Definition.Name, from, to, days, subject, columns, pageRows, totals, summary ?? [], notes ?? [], page, size, rows.Count, clock.UtcNow);

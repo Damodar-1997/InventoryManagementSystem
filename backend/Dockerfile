@@ -24,6 +24,8 @@ ENV ASPNETCORE_HTTP_PORTS=8080 \
     DOTNET_CLI_TELEMETRY_OPTOUT=1 \
     DOTNET_gcServer=0
 COPY --from=build /app ./
+# A font with the ₹ sign for PDF exports (DejaVu, free licence); without it PDFs fall back to Helvetica and "Rs.".
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
 # The uploads volume is mounted here; created now so the non-root user owns it.
 RUN mkdir -p /app/uploads && chown "$APP_UID" /app/uploads
 # Built-in non-root user of the official .NET images.

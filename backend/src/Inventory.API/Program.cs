@@ -88,6 +88,7 @@ try
     api.MapReportEndpoints();
     api.MapNotificationEndpoints();
     api.MapPictureEndpoints();
+    api.MapExportEndpoints();
     api.MapPlatformEndpoints();
 
     await app.RunAsync();

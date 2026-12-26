@@ -9,7 +9,8 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input, Select } from '@/components/ui/form'
 import { Table, TBody, TD, TH, THead, TR } from '@/components/ui/table'
-import { useMeContext } from '@/lib/access'
+import { ReportExportButtons } from '@/components/ExportButtons'
+import { allows, useMeContext } from '@/lib/access'
 import { api, errorMessage } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { useDebounced, useFilters, useSearchBox } from '../inventory/hooks'
@@ -125,6 +126,8 @@ function ReportView({ info, catalogue }: { info: ReportInfo; catalogue: ReportCa
   const needsCustomer = has('customer') && !value('customerId')
   const report = useReport(info.code, query.toString(), !needsCustomer)
   const warehouse = catalogue.warehouses.find((w) => w.id === value('warehouseId'))
+  // Export needs Advanced Reports for the business and reports.export for the user (the server checks both).
+  const canExport = allows(me, { feature: 'ADVANCED_REPORTS', permission: 'reports.export' })
 
   return (
     <div className="report-sheet mx-auto max-w-7xl space-y-4">
@@ -133,9 +136,12 @@ function ReportView({ info, catalogue }: { info: ReportInfo; catalogue: ReportCa
         title={info.name}
         description={<span className="print:hidden">{info.description}</span>}
         actions={
-          <Button variant="outline" onClick={() => window.print()} disabled={!report.data} className="print:hidden">
-            <Printer aria-hidden /> Print
-          </Button>
+          <span className="flex flex-wrap items-center gap-2 print:hidden">
+            {canExport && <ReportExportButtons code={info.code} query={query} disabled={!report.data} />}
+            <Button variant="outline" onClick={() => window.print()} disabled={!report.data}>
+              <Printer aria-hidden /> Print
+            </Button>
+          </span>
         }
       />
 

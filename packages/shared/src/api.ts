@@ -127,6 +127,12 @@ export function createApiClient({ baseUrl, fetch: fetchImpl = defaultFetch, getA
     return (await request(path, { ...init, headers: { Accept: '*/*', ...init?.headers } })).blob()
   }
 
+  /** Downloads a file with the name the server gives it (Content-Disposition), e.g. an export. */
+  async function getFile(path: string, init?: RequestInit): Promise<{ blob: Blob; fileName: string | null }> {
+    const response = await request(path, { ...init, headers: { Accept: '*/*', ...init?.headers } })
+    return { blob: await response.blob(), fileName: fileNameFrom(response.headers.get('content-disposition')) }
+  }
+
   /** Readiness never throws: a 503 is a valid answer ("Unhealthy"). */
   async function getHealth(kind: 'live' | 'ready', init?: RequestInit): Promise<HealthStatus> {
     const response = await fetchImpl(`${baseUrl}/health/${kind}`, { ...init, headers: { Accept: 'text/plain' } })
@@ -138,7 +144,7 @@ export function createApiClient({ baseUrl, fetch: fetchImpl = defaultFetch, getA
     return getJson<SystemInfo>('/api/v1/system/info', init)
   }
 
-  return { getJson, send, upload, getBlob, getHealth, getSystemInfo }
+  return { getJson, send, upload, getBlob, getFile, getHealth, getSystemInfo }
 }
 
 export type ApiClient = ReturnType<typeof createApiClient>
@@ -151,4 +157,19 @@ export function toQuery(params: Record<string, string | number | boolean | null 
   }
   const text = search.toString()
   return text ? `?${text}` : ''
+}
+
+/** The file name in a Content-Disposition header: filename*=UTF-8''… wins over filename="…". */
+export function fileNameFrom(header: string | null): string | null {
+  if (!header) return null
+  const encoded = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(header)
+  if (encoded?.[1]) {
+    try {
+      return decodeURIComponent(encoded[1].trim())
+    } catch {
+      // fall through to the plain name
+    }
+  }
+  const plain = /filename\s*=\s*"?([^";]+)"?/i.exec(header)
+  return plain?.[1]?.trim() ?? null
 }

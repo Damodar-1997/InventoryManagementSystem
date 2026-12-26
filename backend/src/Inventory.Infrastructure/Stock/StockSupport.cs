@@ -95,7 +95,8 @@ internal sealed class TenantTime(InventoryDbContext db, ITenantContext context, 
         return TimeZoneInfo.ConvertTime(clock.UtcNow, zone).DateTime;
     }
 
-    private async Task<TimeZoneInfo> ZoneAsync(CancellationToken ct)
+    /// <summary>The business's time zone (UTC when it names none this server knows).</summary>
+    public async Task<TimeZoneInfo> ZoneAsync(CancellationToken ct)
     {
         if (_zone is not null)
         {

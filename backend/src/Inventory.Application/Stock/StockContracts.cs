@@ -297,6 +297,9 @@ public interface IStockQueryService
 
     Task<Result<PagedResult<StockRow>>> ListAsync(StockListQuery query, CancellationToken cancellationToken);
 
+    /// <summary>Every product's stock matching the filters (page ignored), at most <paramref name="limit"/>, for exports.</summary>
+    Task<Result<IReadOnlyList<StockRow>>> ListAllAsync(StockListQuery query, int limit, CancellationToken cancellationToken);
+
     Task<Result<StockSummary>> SummaryAsync(Guid? warehouseId, CancellationToken cancellationToken);
 
     Task<Result<ProductStockView>> GetProductAsync(Guid productId, Guid? warehouseId, CancellationToken cancellationToken);

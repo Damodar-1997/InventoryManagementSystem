@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Plus, Search } from 'lucide-react'
 
 import { Link, NavLink } from 'react-router'
+import { ListExportButtons } from '@/components/ExportButtons'
 import { EmptyState, PageHeader, Pagination, QueryState } from '@/components/common'
 import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button-variants'
@@ -94,11 +95,14 @@ export function StockPage() {
         title="Inventory"
         description="Stock on hand in every warehouse, with low and out-of-stock products picked out."
         actions={
-          canAdjust && (
-            <Link to="/inventory/adjustments/new" className={buttonVariants()}>
-              <Plus aria-hidden /> Record stock
-            </Link>
-          )
+          <>
+            {can({ permission: 'inventory.export' }) && <ListExportButtons path="/api/v1/inventory/stock/export" query={query} name="stock" />}
+            {canAdjust && (
+              <Link to="/inventory/adjustments/new" className={buttonVariants()}>
+                <Plus aria-hidden /> Record stock
+              </Link>
+            )}
+          </>
         }
       />
       <InventoryNav />

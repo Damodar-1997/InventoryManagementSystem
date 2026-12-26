@@ -3,6 +3,7 @@ import { AlertTriangle, Boxes, CalendarCheck, CalendarDays, CalendarRange, Chart
 import { type ReactNode, useState } from 'react'
 import { Link } from 'react-router'
 import { QueryState } from '@/components/common'
+import { DownloadButton } from '@/components/ExportButtons'
 import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { Card } from '@/components/ui/card'
@@ -29,11 +30,14 @@ export function DashboardPage() {
             {me?.tenant ? `Welcome, ${me.user.fullName}.` : 'Welcome.'} Figures cover the branches you work in · Currency: INR (₹)
           </p>
         </div>
-        {canBill && (
-          <Link to="/billing" className={buttonVariants()}>
-            <Plus aria-hidden /> New bill
-          </Link>
-        )}
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
+          <DownloadButton path="/api/v1/dashboard/export" fallback="dashboard.pdf" label="Export PDF" title="Download the dashboard as a PDF" disabled={!dashboard.data} />
+          {canBill && (
+            <Link to="/billing" className={buttonVariants()}>
+              <Plus aria-hidden /> New bill
+            </Link>
+          )}
+        </div>
       </div>
       <QueryState query={dashboard}>{(data) => <Board data={data} reports={has('reports.view')} />}</QueryState>
     </div>

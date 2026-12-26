@@ -154,6 +154,9 @@ public interface IProductService
 {
     Task<PagedResult<ProductListItem>> ListAsync(ProductListQuery query, CancellationToken cancellationToken);
 
+    /// <summary>Every product matching the filters (page ignored), at most <paramref name="limit"/>, for exports.</summary>
+    Task<IReadOnlyList<ProductListItem>> ListAllAsync(ProductListQuery query, int limit, CancellationToken cancellationToken);
+
     /// <summary>Up to 20 active products matching name, SKU or barcode, for billing and label pickers.</summary>
     Task<IReadOnlyList<ProductLookupItem>> LookupAsync(string? q, CancellationToken cancellationToken);
 

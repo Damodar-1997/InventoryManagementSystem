@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ImageIcon, Plus, Printer, Search, Upload } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useSearchParams } from 'react-router'
+import { ListExportButtons } from '@/components/ExportButtons'
 import { EmptyState, PageHeader, Pagination, QueryState } from '@/components/common'
 import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button-variants'
@@ -94,6 +95,7 @@ export function ProductsPage() {
         description="Everything you buy and sell, with prices, GST, units and barcodes."
         actions={
           <>
+            {can({ permission: 'products.export' }) && <ListExportButtons path="/api/v1/products/export" query={query} name="products" />}
             {can({ feature: 'BARCODE', permission: 'labels.print' }) && (
               <Link to="/products/labels" className={buttonVariants({ variant: 'outline' })}>
                 <Printer aria-hidden /> Print labels

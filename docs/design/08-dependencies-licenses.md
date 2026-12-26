@@ -27,9 +27,9 @@ Status: **Draft for review** · Covers item 14 of the First Task.
 | Serilog (+ Sinks.Console, Enrichers) | Structured logging | Apache-2.0 |
 | OpenTelemetry .NET (+ Prometheus exporter) | Metrics and traces | Apache-2.0 |
 | Quartz.NET | Scheduled background jobs | Apache-2.0 |
-| ClosedXML | Excel export | MIT |
+| DocumentFormat.OpenXml (Open XML SDK, + System.IO.Packaging) | Excel and Word exports (Phase 7, ADR 0011). Chosen over ClosedXML, which pulls in SixLabors.Fonts (Split Licence) | MIT |
 | CsvHelper | CSV import/export | MS-PL / Apache-2.0 (dual). *Not needed for import: Phase 2 uses its own RFC 4180 parser (ADR 0005); reconsider for export.* |
-| PDFsharp + MigraDoc (6.x) | PDF invoices and reports | MIT |
+| PdfPig | PDF exports of reports (Phase 7, ADR 0011). Uses a system font with the ₹ sign (Arial / DejaVu Sans; the Docker image installs fonts-dejavu-core) | Apache-2.0 |
 | SkiaSharp | Image validation and re-encoding | MIT |
 | MailKit (+ MimeKit.Core, BouncyCastle.Cryptography) | Sending bill e-mails over SMTP from the business mailbox (Phase 7, ADR 0009) | MIT |
 | Dapper (optional, reports) | Lightweight SQL mapping | Apache-2.0 |
@@ -109,10 +109,11 @@ Status: **Draft for review** · Covers item 14 of the First Task.
 | FluentAssertions v8+ | Commercial licence since 2025 | Shouldly |
 | MassTransit v9+ | Commercial | Not needed (monolith) |
 | Duende IdentityServer | Commercial above a small revenue limit | ASP.NET Core Identity + own JWT issuer |
-| QuestPDF | Free only below a revenue threshold | PDFsharp/MigraDoc (MIT) |
+| QuestPDF | Free only below a revenue threshold | PdfPig (Apache-2.0) |
+| PDFsharp + MigraDoc 6.5+ | Re-licensed from MIT to AGPL-3.0 (found when adding exports, Dec 2026) | PdfPig (Apache-2.0) |
 | ImageSharp (Six Labors Split Licence) | Commercial above a revenue threshold | SkiaSharp |
-| EPPlus (v5+) | Polyform Non-Commercial | ClosedXML |
-| iText | AGPL / commercial | MigraDoc |
+| EPPlus (v5+) | Polyform Non-Commercial | Open XML SDK |
+| iText | AGPL / commercial | PdfPig |
 | Redis 7.4+ | RSAL/SSPL, later AGPL | Valkey (BSD) when needed |
 | MinIO | AGPL, community edition in maintenance mode | Local volume; any S3 provider via adapter |
 | Hangfire Pro / Seq / Datadog / Sentry SaaS | Paid tiers | Quartz.NET, Serilog + Grafana/Loki (optional) |

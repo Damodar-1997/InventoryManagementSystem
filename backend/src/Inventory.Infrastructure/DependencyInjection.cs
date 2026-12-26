@@ -108,6 +108,7 @@ public static class DependencyInjection
         services.AddScoped<IUnitService, UnitService>();
         services.AddScoped<IProductService, ProductService>();
         services.AddScoped<Inventory.Application.Files.IPictureService, Files.PictureService>();
+        services.AddScoped<Inventory.Application.Exports.IExportService, Exports.ExportService>();
         services.AddScoped<IProductImportService, ProductImportService>();
 
         // Inventory module (Phase 3): the posting service is the only writer of stock balances and the stock ledger.

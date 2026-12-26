@@ -64,6 +64,9 @@ public static class AuditActions
     public const string TenantLogoChanged = "tenant.logo_changed";
 
     public const string UserPhotoChanged = "user.photo_changed";
+
+    /// <summary>A report, the product list or the stock list was downloaded as a file (what, format, how many rows).</summary>
+    public const string DataExported = "data.exported";
     public const string ProductsImported = "products.imported";
 
     public const string StockAdjusted = "stock.adjusted";

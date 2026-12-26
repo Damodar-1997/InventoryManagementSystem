@@ -226,5 +226,8 @@ public interface IReportService
 
     Task<Result<ReportResult>> RunAsync(string code, ReportQuery query, CancellationToken cancellationToken);
 
+    /// <summary>The whole report in one go (every row, the page and page size ignored), for exports.</summary>
+    Task<Result<ReportResult>> RunAllAsync(string code, ReportQuery query, CancellationToken cancellationToken);
+
     Task<DashboardView> DashboardAsync(CancellationToken cancellationToken);
 }

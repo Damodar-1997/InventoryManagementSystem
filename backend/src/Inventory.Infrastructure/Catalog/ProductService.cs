@@ -33,7 +33,14 @@ internal sealed class ProductService(
     public const int MaxImageBytes = 2 * 1024 * 1024;
     private const int LookupLimit = 20;
 
-    public async Task<PagedResult<ProductListItem>> ListAsync(ProductListQuery query, CancellationToken cancellationToken)
+    public Task<PagedResult<ProductListItem>> ListAsync(ProductListQuery query, CancellationToken cancellationToken) =>
+        ListCoreAsync(query, limit: null, cancellationToken);
+
+    public async Task<IReadOnlyList<ProductListItem>> ListAllAsync(ProductListQuery query, int limit, CancellationToken cancellationToken) =>
+        (await ListCoreAsync(query, limit, cancellationToken).ConfigureAwait(false)).Items;
+
+    /// <summary>One page of the list, or with a limit every matching row up to it.</summary>
+    private async Task<PagedResult<ProductListItem>> ListCoreAsync(ProductListQuery query, int? limit, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         var page = new PageRequest(query.Page, query.PageSize);
@@ -73,7 +80,7 @@ internal sealed class ProductService(
             _ => descending ? products.OrderByDescending(p => p.Name).ThenBy(p => p.Id) : products.OrderBy(p => p.Name).ThenBy(p => p.Id),
         };
 
-        var rows = await products.Skip(page.Skip).Take(page.PageSize)
+        var rows = await (limit is { } max ? products.Take(max) : products.Skip(page.Skip).Take(page.PageSize))
             .Select(p => new
             {
                 p.Id,

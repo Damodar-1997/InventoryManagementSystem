@@ -43,6 +43,7 @@ The web and mobile apps hide what a user cannot use, but that is only for conven
 | `products.manage` | ✓ | ✓ | ✓ | | | |
 | `products.import` | ✓ | ✓ | ✓ | | | |
 | `products.cost.view` | ✓ | ✓ | ✓ | | | |
+| `products.export` (product list to Excel) | ✓ | ✓ | ✓ | | | |
 | `categories.manage` | ✓ | ✓ | ✓ | | | |
 | `units.manage` | ✓ | ✓ | ✓ | | | |
 | `barcodes.manage` (BARCODE feature) | ✓ | ✓ | ✓ | | | |
@@ -64,6 +65,7 @@ Field-level rules, enforced by the API:
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
 | `inventory.view` | ✓ | ✓ | ✓ | ✓ | | ✓ |
 | `inventory.ledger.view` (ledger, stock card, reconciliation) | ✓ | ✓ | ✓ | | | |
+| `inventory.export` (stock list to Excel) | ✓ | ✓ | ✓ | | | |
 | `inventory.opening_stock` | ✓ | ✓ | ✓ | | | |
 | `inventory.stock_in` | ✓ | ✓ | ✓ | | | |
 | `inventory.stock_out` | ✓ | ✓ | ✓ | | | |
@@ -156,12 +158,14 @@ Rules enforced by the API:
 | `products.manage` | PRODUCTS | Create, edit and archive products. |
 | `products.import` | PRODUCTS | Import products from CSV. |
 | `products.cost.view` | PRODUCTS | See purchase cost and margins. |
+| `products.export` | PRODUCTS | Export the product list to Excel. |
 | `categories.manage` | PRODUCTS | Manage categories. |
 | `units.manage` | PRODUCTS | Manage units and conversions. |
 | `barcodes.manage` | BARCODE | Assign and edit barcodes. |
 | `labels.print` | BARCODE | Print barcode and QR labels. |
 | `inventory.view` | INVENTORY | See stock levels. |
 | `inventory.ledger.view` | INVENTORY | See the stock ledger and stock card. |
+| `inventory.export` | INVENTORY | Export the stock list to Excel. |
 | `inventory.opening_stock` | INVENTORY | Enter opening stock. |
 | `inventory.stock_in` | INVENTORY | Record stock received outside purchases. |
 | `inventory.stock_out` | INVENTORY | Record stock issued outside sales. |
@@ -209,7 +213,7 @@ Rules enforced by the API:
 | `finance.expense.manage` | EXPENSES | Record and edit expenses. |
 | `finance.income.manage` | EXPENSES | Record other income. |
 | `reports.advanced.view` | ADVANCED_REPORTS | See advanced reports. |
-| `reports.export` | ADVANCED_REPORTS | Export reports to Excel, CSV or PDF. |
+| `reports.export` | ADVANCED_REPORTS | Export reports to Excel, Word or PDF. |
 | `notifications.view` | NOTIFICATIONS | See notifications. |
 | `notifications.settings.manage` | NOTIFICATIONS | Change notification settings. |
 | `audit.view` | AUDIT_LOGS | See the audit log. |

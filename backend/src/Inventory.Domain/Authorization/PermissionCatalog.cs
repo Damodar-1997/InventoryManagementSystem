@@ -28,6 +28,7 @@ public static class PermissionCatalog
         new(ProductsManage, F.Products, "Create, edit and archive products."),
         new(ProductsImport, F.Products, "Import products from CSV."),
         new(ProductsCostView, F.Products, "See purchase cost and margins."),
+        new(ProductsExport, F.Products, "Export the product list to Excel."),
         new(CategoriesManage, F.Products, "Manage categories."),
         new(UnitsManage, F.Products, "Manage units and conversions."),
         new(BarcodesManage, F.Barcode, "Assign and edit barcodes."),
@@ -35,6 +36,7 @@ public static class PermissionCatalog
 
         new(InventoryView, F.InventoryManagement, "See stock levels."),
         new(InventoryLedgerView, F.InventoryManagement, "See the stock ledger and stock card."),
+        new(InventoryExport, F.InventoryManagement, "Export the stock list to Excel."),
         new(InventoryOpeningStock, F.InventoryManagement, "Enter opening stock."),
         new(InventoryStockIn, F.InventoryManagement, "Record stock received outside purchases."),
         new(InventoryStockOut, F.InventoryManagement, "Record stock issued outside sales."),
@@ -87,7 +89,7 @@ public static class PermissionCatalog
         new(FinanceIncomeManage, F.Expenses, "Record other income."),
 
         new(ReportsAdvancedView, F.AdvancedReports, "See advanced reports."),
-        new(ReportsExport, F.AdvancedReports, "Export reports to Excel, CSV or PDF."),
+        new(ReportsExport, F.AdvancedReports, "Export reports to Excel, Word or PDF."),
         new(NotificationsView, F.Notifications, "See notifications."),
         new(NotificationsSettingsManage, F.Notifications, "Change notification settings."),
         new(AuditView, F.AuditLogs, "See the audit log."),

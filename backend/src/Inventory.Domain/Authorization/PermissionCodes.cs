@@ -21,6 +21,7 @@ public static class PermissionCodes
     public const string ProductsManage = "products.manage";
     public const string ProductsImport = "products.import";
     public const string ProductsCostView = "products.cost.view";
+    public const string ProductsExport = "products.export";
     public const string CategoriesManage = "categories.manage";
     public const string UnitsManage = "units.manage";
     public const string BarcodesManage = "barcodes.manage";
@@ -29,6 +30,7 @@ public static class PermissionCodes
     // Inventory
     public const string InventoryView = "inventory.view";
     public const string InventoryLedgerView = "inventory.ledger.view";
+    public const string InventoryExport = "inventory.export";
     public const string InventoryOpeningStock = "inventory.opening_stock";
     public const string InventoryStockIn = "inventory.stock_in";
     public const string InventoryStockOut = "inventory.stock_out";
