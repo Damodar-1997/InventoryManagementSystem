@@ -48,7 +48,7 @@ export const navigation: readonly NavItem[] = [
   { label: 'Suppliers', path: '/suppliers', icon: ClipboardList, feature: 'SUPPLIERS', permission: 'suppliers.view', phase: 4 },
   { label: 'Finance', path: '/finance', icon: Wallet, feature: 'FINANCE', permission: 'finance.view', phase: 6 },
   { label: 'Reports', path: '/reports', icon: BarChart3, permission: 'reports.view', phase: 7 },
-  { label: 'Notifications', path: '/notifications', icon: Bell, feature: 'NOTIFICATIONS', phase: 7 },
+  { label: 'Notifications', path: '/notifications', icon: Bell, feature: 'NOTIFICATIONS', permission: 'notifications.view', phase: 7 },
   { label: 'Branches & Warehouses', path: '/org', icon: Building2, permission: 'org.view', phase: 8 },
   { label: 'User Management', path: '/users', icon: UserCog, permission: 'users.view', phase: 1 },
   { label: 'Audit Logs', path: '/audit', icon: ScrollText, feature: 'AUDIT_LOGS', permission: 'audit.view', phase: 1 },

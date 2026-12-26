@@ -18,6 +18,7 @@ import { BillingPage } from '@/features/sales/BillingPage'
 import { CustomerDetailPage, CustomersPage } from '@/features/sales/CustomersPage'
 import { InvoiceDetailPage } from '@/features/sales/InvoiceDetailPage'
 import { InvoicesPage, PaymentsPage } from '@/features/sales/InvoicesPage'
+import { NotificationsPage } from '@/features/notifications/NotificationsPage'
 import { ReportPage, ReportsPage } from '@/features/reports/ReportsPage'
 import { TenantsPage } from '@/features/platform/TenantsPage'
 import { CategoriesPage } from '@/features/products/CategoriesPage'
@@ -34,7 +35,7 @@ import { Home } from './Home'
 import { GuestOnly, RequireAccess, RequireSession, SessionBootstrap } from './guards'
 import { navigation, type NavItem } from './navigation'
 
-const built = new Set(['/products', '/inventory', '/billing', '/sales', '/customers', '/users', '/settings', '/audit', '/reports'])
+const built = new Set(['/products', '/inventory', '/billing', '/sales', '/customers', '/users', '/settings', '/audit', '/reports', '/notifications'])
 
 const products = { feature: 'PRODUCTS', permission: 'products.view' }
 const inventory = { feature: 'INVENTORY', permission: 'inventory.view' }
@@ -95,6 +96,7 @@ export const routes: RouteObject[] = [
               { path: 'customers/:customerId', element: gated(customers, <CustomerDetailPage />) },
               { path: 'reports', element: gated({ permission: 'reports.view' }, <ReportsPage />) },
               { path: 'reports/:reportCode', element: gated({ permission: 'reports.view' }, <ReportPage />) },
+              { path: 'notifications', element: gated({ feature: 'NOTIFICATIONS', permission: 'notifications.view' }, <NotificationsPage />) },
               { path: 'users', element: gated({ permission: 'users.view' }, <UsersPage />) },
               { path: 'users/:userId', element: gated({ permission: 'users.view' }, <UserDetailPage />) },
               { path: 'settings', element: gated({ permission: 'settings.view' }, <SettingsPage />) },

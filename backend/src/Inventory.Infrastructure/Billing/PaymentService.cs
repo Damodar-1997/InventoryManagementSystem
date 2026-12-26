@@ -1,11 +1,16 @@
 using Inventory.Application.Abstractions;
 using Inventory.Application.Billing;
 using Inventory.Application.Features;
+using Inventory.Application.Notifications;
+using Inventory.Domain.Authorization;
 using Inventory.Domain.Billing;
 using Inventory.Domain.Documents;
 using Inventory.Domain.Features;
+using Inventory.Domain.Messaging;
+using Inventory.Infrastructure.Email;
 using Inventory.Infrastructure.Persistence;
 using Inventory.Infrastructure.Stock;
+using Inventory.Infrastructure.WhatsApp;
 using Inventory.Shared;
 using Inventory.Shared.Paging;
 using Inventory.Shared.Results;
@@ -24,6 +29,8 @@ internal sealed class PaymentService(
     TenantTime time,
     BillingLocks locks,
     MoneyBook money,
+    INotificationPublisher publisher,
+    CustomerWhatsAppService customerWhatsApp,
     IAuditTrail audit,
     ITenantContext context,
     IClock clock) : IPaymentService
@@ -114,6 +121,12 @@ internal sealed class PaymentService(
                 payment.PaymentKind == PaymentKind.Advance ? $"Advance by {method!.Name}" : $"Received by {method!.Name}", context.UserId, now));
             money.Record(payment.AccountId, true, amount, PaymentTransaction.SaleReceipt, method.Id, BillingReferences.Payment, payment.Id, receiptNo);
             await money.ApplyAsync(cancellationToken).ConfigureAwait(false);
+            await customerWhatsApp.QueueReceiptAutomaticAsync(payment.Id, receiptNo, locked.Name, locked.Phone, amount, locked.CurrentBalance, cancellationToken).ConfigureAwait(false);
+            await publisher.PublishAsync(new NotificationMessage(
+                NotificationTypes.PaymentReceived, NotificationSeverities.Info,
+                $"Payment received · {InvoiceEmailRenderer.Money(amount)}",
+                $"{locked.Name} paid by {method.Name} · receipt {receiptNo}",
+                payment.BranchId, BillingReferences.Payment, payment.Id, [PermissionCodes.SalesView, PermissionCodes.ReportsView], SkipActor: true), cancellationToken).ConfigureAwait(false);
             audit.Record(AuditActions.PaymentReceived, "sales_payment", payment.Id, newValues: new
             {
                 payment.ReceiptNo,

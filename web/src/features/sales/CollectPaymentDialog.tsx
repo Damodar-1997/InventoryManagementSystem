@@ -5,23 +5,32 @@ import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { Field, Input, Select } from '@/components/ui/form'
+import { useMeContext } from '@/lib/access'
 import { api, errorMessage } from '@/lib/api'
 import { fieldErrors, formatMoney, parseAmount } from '../products/queries'
-import { balanceText, customerKeys, newTransactionId, salesKeys, useBillingSetup } from './queries'
+import { balanceText, customerKeys, newTransactionId, salesKeys, useBillingSetup, useMessaging, useWhatsAppSettings } from './queries'
+import { WhatsAppLinkButton } from './ShareBill'
+import { formatMobile, receiptMessage, whatsAppNumber } from './share'
 
 /**
  * Money received from a customer after the sale. With an invoice it is applied there first; without, to the oldest
  * unpaid invoices. Anything over what is due stays as the customer's advance.
  */
-export function CollectPaymentDialog({ customerId, customerName, invoiceId, suggested, onClose }: {
+export function CollectPaymentDialog({ customerId, customerName, customerPhone, invoiceId, suggested, onClose }: {
   customerId: string
   customerName: string
+  /** For the WhatsApp receipt. */
+  customerPhone?: string | null
   invoiceId?: string
   suggested: number
   onClose: () => void
 }) {
   const queryClient = useQueryClient()
   const setup = useBillingSetup()
+  const whatsApp = useWhatsAppSettings(setup.data?.settings)
+  const messaging = useMessaging(setup.data?.messaging)
+  const sentByItself = Boolean(messaging?.whatsAppReceiptsAutomatic && whatsAppNumber(customerPhone))
+  const { data: me } = useMeContext()
   const methods = setup.data?.paymentMethods ?? []
   const [methodId, setMethodId] = useState('')
   const [txnId] = useState(newTransactionId)
@@ -59,11 +68,21 @@ export function CollectPaymentDialog({ customerId, customerName, invoiceId, sugg
         title={`Received ${formatMoney(done.payment.amount)}`}
         description={`Receipt ${done.payment.receiptNo} · ${customerName} now ${balanceText(done.customerBalance, formatMoney).toLowerCase()}`}
         footer={
-          <Button autoFocus onClick={onClose}>
-            Done
-          </Button>
+          <>
+            {!sentByItself && (
+              <WhatsAppLinkButton
+                phone={customerPhone}
+                label="Send receipt on WhatsApp"
+                text={receiptMessage(me?.tenant?.displayName ?? '', customerName, done.payment, done.customerBalance, whatsApp)}
+              />
+            )}
+            <Button autoFocus onClick={onClose}>
+              Done
+            </Button>
+          </>
         }
       >
+        {sentByItself && <p className="mb-2 text-sm text-muted-foreground">The receipt is being sent on WhatsApp to {formatMobile(whatsAppNumber(customerPhone)!)}.</p>}
         <ul className="space-y-1 text-sm">
           {done.payment.allocations.map((a) => (
             <li key={a.invoiceId}>

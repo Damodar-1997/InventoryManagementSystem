@@ -93,8 +93,19 @@ public sealed class PostgresApi : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Bootstrap:SuperAdmin:Password", BootstrapPassword);
         builder.UseSetting("Auth:RateLimit:PermitPerMinute", "100000");
         builder.UseSetting("Inventory:Reconciliation:Enabled", "false");
+        builder.UseSetting("Email:OutboxEnabled", "false");
+        builder.UseSetting("Email:DailySummaryEnabled", "false");
+        builder.UseSetting("Email:PickupDirectory", MailPickupDirectory);
+        builder.UseSetting("WhatsApp:OutboxEnabled", "false");
+        builder.UseSetting("WhatsApp:PickupDirectory", WhatsAppPickupDirectory);
         builder.UseSetting("Storage:Root", Path.Combine(Path.GetTempPath(), "ims-tests", Guid.NewGuid().ToString("N")));
     }
+
+    /// <summary>Where the e-mail outbox writes messages in tests (.eml files) instead of sending them.</summary>
+    internal string MailPickupDirectory { get; } = Path.Combine(Path.GetTempPath(), "ims-tests-mail", Guid.NewGuid().ToString("N"));
+
+    /// <summary>Where the WhatsApp outbox writes the Meta request bodies in tests (.json files) instead of calling Meta.</summary>
+    internal string WhatsAppPickupDirectory { get; } = Path.Combine(Path.GetTempPath(), "ims-tests-whatsapp", Guid.NewGuid().ToString("N"));
 
     /// <summary>Skips the calling test when Docker is not available locally.</summary>
     internal void RequireDatabase() => Assert.SkipUnless(Available, UnavailableReason ?? "Database not available.");

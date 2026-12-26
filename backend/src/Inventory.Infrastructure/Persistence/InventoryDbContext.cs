@@ -6,6 +6,7 @@ using Inventory.Domain.Common;
 using Inventory.Domain.Documents;
 using Inventory.Domain.Files;
 using Inventory.Domain.Features;
+using Inventory.Domain.Messaging;
 using Inventory.Domain.Stock;
 using Inventory.Domain.Tenancy;
 using Inventory.Infrastructure.Identity;
@@ -106,6 +107,12 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
     public DbSet<SalesPayment> SalesPayments => Set<SalesPayment>();
 
     public DbSet<SalesPaymentAllocation> SalesPaymentAllocations => Set<SalesPaymentAllocation>();
+
+    public DbSet<Notification> Notifications => Set<Notification>();
+
+    public DbSet<OutboundEmail> OutboundEmails => Set<OutboundEmail>();
+
+    public DbSet<OutboundWhatsApp> OutboundWhatsApp => Set<OutboundWhatsApp>();
 
     IQueryable<Tenant> IAppDbContext.Tenants => TenantSet;
 

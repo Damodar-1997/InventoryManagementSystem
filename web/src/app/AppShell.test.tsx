@@ -247,32 +247,3 @@ describe('menus and pages follow the business features and user permissions', ()
     expect(queryClient.getQueryData(['me', 'context'])).toBeDefined()
   })
 })
-
-describe('system status card', () => {
-  beforeEach(() => signIn())
-  const me = { 'GET /api/v1/me/context': () => json(meContext({ permissions: ['dashboard.view'] })) }
-
-  it('reports API and database as healthy', async () => {
-    mockApi({ ...me, ...systemInfo })
-    renderApp('/')
-    expect(await screen.findByText('Connected · v0.1.0')).toBeInTheDocument()
-    expect(await screen.findByText('Ready')).toBeInTheDocument()
-  })
-
-  it('reports the database as not ready when readiness returns 503', async () => {
-    mockApi({ ...me, ...systemInfo, 'GET /health/ready': () => new Response('Unhealthy', { status: 503 }) })
-    renderApp('/')
-    expect(await screen.findByText('Connected · v0.1.0')).toBeInTheDocument()
-    expect(await screen.findByText('Not ready')).toBeInTheDocument()
-  })
-
-  it('reports the API as not reachable when the network fails', async () => {
-    const offline = () => {
-      throw new TypeError('Failed to fetch')
-    }
-    mockApi({ ...me, 'GET /api/v1/system/info': offline, 'GET /health/ready': offline })
-    renderApp('/')
-    expect(await screen.findByText('Not reachable')).toBeInTheDocument()
-    expect(await screen.findByText('Not ready')).toBeInTheDocument()
-  })
-})

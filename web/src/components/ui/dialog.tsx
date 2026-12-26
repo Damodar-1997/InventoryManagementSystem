@@ -28,14 +28,18 @@ export function Dialog({ open, onClose, title, description, children, footer, cl
 
   useEffect(() => {
     if (!open) return
-    const opener = document.activeElement as HTMLElement | null
     const node = panel.current
+    // An element inside with autoFocus has already taken focus: keep it there (e.g. the "(Enter)" button).
+    const focusedInside = node?.contains(document.activeElement) ?? false
+    const opener = focusedInside ? null : (document.activeElement as HTMLElement | null)
     const focusable = () =>
       Array.from(node?.querySelectorAll<HTMLElement>('input, select, textarea, button, a[href], [tabindex]:not([tabindex="-1"])') ?? []).filter(
         (element) => !element.hasAttribute('disabled'),
       )
+    // data-autofocus marks the element to start on where autoFocus does not apply (links).
+    const preferred = node?.querySelector<HTMLElement>('[data-autofocus]')
     const first = focusable().find((element) => element.dataset.dialogClose === undefined)
-    ;(first ?? node)?.focus()
+    if (!focusedInside) (preferred ?? first ?? node)?.focus()
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {

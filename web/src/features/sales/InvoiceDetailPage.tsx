@@ -20,6 +20,7 @@ import { fieldErrors, formatMoney } from '../products/queries'
 import { formatDate, formatDateTime, formatQty, inventoryKeys } from '../inventory/queries'
 import { CollectPaymentDialog } from './CollectPaymentDialog'
 import { InvoicePrint } from './InvoicePrint'
+import { InvoiceMessages, ShareBillButtons } from './ShareBill'
 import { customerKeys, invoiceStatusLabels, type PrintFormat, paymentStatusLabels, paymentStatusVariant, salesKeys, useBillingSetup } from './queries'
 import { SalesNav } from './InvoicesPage'
 
@@ -81,6 +82,7 @@ function Detail({ invoice }: { invoice: InvoiceView }) {
                 </Button>
               </>
             )}
+            <ShareBillButtons invoice={invoice} />
             {canCollect && (
               <Button onClick={() => setCollecting(true)}>
                 <IndianRupee aria-hidden /> Receive payment
@@ -175,6 +177,9 @@ function Detail({ invoice }: { invoice: InvoiceView }) {
                 <span className="tabular-nums">{formatMoney(p.amount)}</span>
               </div>
             ))}
+            <div className="pt-3">
+              <InvoiceMessages invoiceId={invoice.id} />
+            </div>
           </CardContent>
         </Card>
         <Card>
@@ -197,7 +202,7 @@ function Detail({ invoice }: { invoice: InvoiceView }) {
       {invoice.notes && <p className="text-sm text-muted-foreground">Notes: {invoice.notes}</p>}
       {cancelling && <CancelDialog invoice={invoice} onClose={() => setCancelling(false)} />}
       {collecting && invoice.customerId && (
-        <CollectPaymentDialog customerId={invoice.customerId} customerName={invoice.customerName ?? ''} invoiceId={invoice.id} suggested={invoice.amountDue} onClose={() => setCollecting(false)} />
+        <CollectPaymentDialog customerId={invoice.customerId} customerName={invoice.customerName ?? ''} customerPhone={invoice.customerPhone} invoiceId={invoice.id} suggested={invoice.amountDue} onClose={() => setCollecting(false)} />
       )}
       {printing && <InvoicePrint invoice={printing.invoice} format={printing.format} />}
     </>

@@ -874,6 +874,8 @@ export interface SalesSettings {
   upiId?: string | null
   /** The name UPI apps show the customer; the business name when empty. */
   upiPayeeName?: string | null
+  /** The closing line of WhatsApp messages typed in for the cashier (used when WhatsApp is not connected). */
+  whatsAppFooter?: string | null
 }
 
 export interface BillingWarehouse {
@@ -897,6 +899,8 @@ export interface BillingSetup {
   canManageCustomers: boolean
   /** Active categories with active products: the tabs of the billing screen. */
   categories: SaleCategory[]
+  /** What is sent to customers by itself (WhatsApp, e-mail). */
+  messaging?: MessagingStatus | null
 }
 
 export interface SaleCategory {
@@ -968,6 +972,8 @@ export interface CreateInvoiceRequest {
   payments: PaymentLineRequest[]
   useCredit?: boolean
   notes?: string | null
+  /** A walk-in customer's e-mail: the bill is e-mailed there when the business sends bills by itself. */
+  customerEmail?: string | null
 }
 
 export interface InvoiceListItem {
@@ -1254,4 +1260,138 @@ export interface DashboardView {
   customersWithDues: number | null
   salesTrends: SalesTrends | null
   topProducts: TopProduct[] | null
+}
+
+// ---- Notifications (Phase 7) ----
+
+export type NotificationType =
+  | 'new_bill'
+  | 'bill_cancelled'
+  | 'payment_received'
+  | 'low_stock'
+  | 'out_of_stock'
+  | 'daily_summary'
+  | 'stock_mismatch'
+  | 'email_failed'
+  | 'whatsapp_failed'
+
+export type NotificationSeverity = 'info' | 'warning' | 'critical'
+
+/** One of the signed-in user's own notifications. */
+export interface NotificationItem {
+  id: string
+  type: NotificationType
+  severity: NotificationSeverity
+  title: string
+  body: string
+  /** What it is about, to open it: sales_invoice, sales_payment or product. */
+  entityType: string | null
+  entityId: string | null
+  createdAt: string
+  readAt: string | null
+}
+
+export interface UnreadCount {
+  count: number
+}
+
+/** Which notifications the business sends, the time of the daily summary, and automatic bill e-mails. */
+export interface NotificationSettings {
+  newBill: boolean
+  billCancelled: boolean
+  paymentReceived: boolean
+  lowStock: boolean
+  dailySummary: boolean
+  /** "HH:mm", in the business's time zone. */
+  dailySummaryTime: string
+  emailBillsAutomatically: boolean
+  /** Send every bill on the customer's WhatsApp, when WhatsApp is connected and the number is a mobile. */
+  whatsAppBillsAutomatically: boolean
+  /** Send payment receipts on WhatsApp (needs the receipt template). */
+  whatsAppReceiptsAutomatically: boolean
+}
+
+export type EmailSecurity = 'starttls' | 'ssl' | 'none'
+
+/** The business's mailbox for sending bills. The password is never sent back; hasPassword says whether one is saved. */
+export interface EmailSettingsView {
+  configured: boolean
+  host: string | null
+  port: number
+  security: EmailSecurity
+  userName: string | null
+  hasPassword: boolean
+  fromAddress: string | null
+  fromName: string | null
+}
+
+export interface UpdateEmailSettingsRequest {
+  /** Empty turns e-mail off and forgets the mailbox. */
+  host: string
+  port: number
+  security: EmailSecurity
+  userName: string | null
+  /** null keeps the saved password; "" removes it. */
+  password: string | null
+  fromAddress: string | null
+  fromName: string | null
+}
+
+export type EmailStatus = 'pending' | 'sent' | 'failed'
+
+export interface EmailStatusView {
+  id: string
+  kind: 'invoice' | 'test'
+  toAddress: string
+  status: EmailStatus
+  attempts: number
+  lastError: string | null
+  createdAt: string
+  sentAt: string | null
+}
+
+// ---- WhatsApp (Meta WhatsApp Cloud API, the business's own WhatsApp Business number) ----
+
+/** The WhatsApp connection. The access token is never sent back; hasAccessToken says whether one is saved. */
+export interface WhatsAppSettingsView {
+  configured: boolean
+  phoneNumberId: string | null
+  hasAccessToken: boolean
+  billTemplate: string | null
+  receiptTemplate: string | null
+  reminderTemplate: string | null
+  languageCode: string
+}
+
+export interface UpdateWhatsAppSettingsRequest {
+  /** Empty disconnects WhatsApp. */
+  phoneNumberId: string
+  /** null keeps the saved token; "" removes it. */
+  accessToken: string | null
+  billTemplate: string | null
+  receiptTemplate: string | null
+  reminderTemplate: string | null
+  languageCode: string | null
+}
+
+export interface WhatsAppStatusView {
+  id: string
+  kind: 'invoice' | 'receipt' | 'reminder' | 'test'
+  /** 91 and the ten digits. */
+  toNumber: string
+  status: EmailStatus
+  attempts: number
+  lastError: string | null
+  createdAt: string
+  sentAt: string | null
+}
+
+/** What the screens can send to customers, and what goes out by itself. */
+export interface MessagingStatus {
+  whatsAppReady: boolean
+  whatsAppBillsAutomatic: boolean
+  whatsAppReceiptsAutomatic: boolean
+  whatsAppReminders: boolean
+  emailReady: boolean
+  emailBillsAutomatic: boolean
 }

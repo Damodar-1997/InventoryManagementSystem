@@ -1,5 +1,9 @@
+using System.Globalization;
 using Inventory.Application.Abstractions;
+using Inventory.Application.Notifications;
 using Inventory.Application.Stock;
+using Inventory.Domain.Authorization;
+using Inventory.Domain.Messaging;
 using Inventory.Domain.Stock;
 using Inventory.Infrastructure.Persistence;
 using Inventory.Shared;
@@ -15,7 +19,8 @@ namespace Inventory.Infrastructure.Stock;
 /// (warehouse, product, batch), so a second posting of the same stock waits, re-reads the committed balance and is
 /// refused when it would go below zero. READ COMMITTED plus row locks is enough.
 /// </remarks>
-internal sealed class StockPostingService(InventoryDbContext db, InventorySettingsStore settings, ITenantContext context, IClock clock)
+internal sealed class StockPostingService(
+    InventoryDbContext db, InventorySettingsStore settings, INotificationPublisher publisher, ITenantContext context, IClock clock)
     : IStockPostingService
 {
     public async Task<Result<IReadOnlyList<PostedMovement>>> PostAsync(StockPostingRequest request, CancellationToken cancellationToken)
@@ -79,7 +84,65 @@ internal sealed class StockPostingService(InventoryDbContext db, InventorySettin
             posted.Add(new PostedMovement(transaction.Id, movement.ReferenceLineId, movement.Quantity, unitCost, balance.QtyOnHand));
         }
 
+        await RaiseStockAlertsAsync(request.Movements, cancellationToken).ConfigureAwait(false);
+
         return posted;
+    }
+
+    /// <summary>
+    /// Low and out-of-stock alerts for stock that went out: raised when a product's available quantity in a warehouse
+    /// crosses its minimum (or reaches zero) with this posting, so the same alert is not repeated on every later sale.
+    /// </summary>
+    private async Task RaiseStockAlertsAsync(IReadOnlyList<StockMovementRequest> movements, CancellationToken ct)
+    {
+        var outgoing = movements.GroupBy(m => (m.WarehouseId, m.ProductId))
+            .Select(g => (g.Key.WarehouseId, g.Key.ProductId, Net: g.Sum(m => m.Quantity)))
+            .Where(x => x.Net < 0)
+            .ToList();
+        if (outgoing.Count == 0)
+        {
+            return;
+        }
+
+        var productIds = outgoing.Select(x => x.ProductId).Distinct().ToList();
+        var warehouseIds = outgoing.Select(x => x.WarehouseId).Distinct().ToList();
+        // The balances changed above are not saved yet, so the database still holds the quantities from before this posting.
+        var before = (await db.StockBalances.AsNoTracking()
+            .Where(b => warehouseIds.Contains(b.WarehouseId) && productIds.Contains(b.ProductId))
+            .GroupBy(b => new { b.WarehouseId, b.ProductId })
+            .Select(g => new { g.Key.WarehouseId, g.Key.ProductId, Available = g.Sum(b => b.QtyOnHand - b.QtyReserved) })
+            .ToListAsync(ct).ConfigureAwait(false))
+            .ToDictionary(x => (x.WarehouseId, x.ProductId), x => x.Available);
+        var products = await db.Products.AsNoTracking().Where(p => productIds.Contains(p.Id))
+            .Select(p => new { p.Id, p.Name, p.MinStockLevel, Unit = db.Units.Where(u => u.Id == p.BaseUnitId).Select(u => u.Code).First() })
+            .ToDictionaryAsync(p => p.Id, ct).ConfigureAwait(false);
+        var warehouses = await db.WarehouseSet.AsNoTracking().Where(w => warehouseIds.Contains(w.Id))
+            .Select(w => new { w.Id, w.Name, w.BranchId })
+            .ToDictionaryAsync(w => w.Id, ct).ConfigureAwait(false);
+
+        foreach (var (warehouseId, productId, net) in outgoing)
+        {
+            var was = before.GetValueOrDefault((warehouseId, productId));
+            var now = was + net;
+            var product = products[productId];
+            var warehouse = warehouses[warehouseId];
+            var type = was > 0 && now <= 0 ? NotificationTypes.OutOfStock
+                : product.MinStockLevel is { } min && was > min && now <= min ? NotificationTypes.LowStock
+                : null;
+            if (type is null)
+            {
+                continue;
+            }
+
+            var left = $"{now.ToString("0.###", CultureInfo.InvariantCulture)} {product.Unit} left in {warehouse.Name}";
+            await publisher.PublishAsync(new NotificationMessage(
+                type,
+                type == NotificationTypes.OutOfStock ? NotificationSeverities.Critical : NotificationSeverities.Warning,
+                type == NotificationTypes.OutOfStock ? $"Out of stock: {product.Name}" : $"Low stock: {product.Name}",
+                product.MinStockLevel is { } minimum ? $"{left} · minimum {minimum.ToString("0.###", CultureInfo.InvariantCulture)}" : left,
+                warehouse.BranchId, "product", productId, [PermissionCodes.InventoryView, PermissionCodes.ReportsView],
+                DedupeKey: $"{type}:{productId:N}:{warehouseId:N}"), ct).ConfigureAwait(false);
+        }
     }
 
     /// <summary>Creates missing balance rows, locks every row the movements touch (fixed order) and loads them fresh.</summary>

@@ -2,16 +2,20 @@ using Inventory.Application.Abstractions;
 using Inventory.Application.Authorization;
 using Inventory.Application.Billing;
 using Inventory.Application.Features;
+using Inventory.Application.Notifications;
 using Inventory.Application.Stock;
 using Inventory.Domain.Authorization;
 using Inventory.Domain.Billing;
 using Inventory.Domain.Catalog;
 using Inventory.Domain.Documents;
 using Inventory.Domain.Features;
+using Inventory.Domain.Messaging;
 using Inventory.Domain.Stock;
 using Inventory.Domain.Tax;
+using Inventory.Infrastructure.Email;
 using Inventory.Infrastructure.Persistence;
 using Inventory.Infrastructure.Stock;
+using Inventory.Infrastructure.WhatsApp;
 using Inventory.Shared;
 using Inventory.Shared.Paging;
 using Inventory.Shared.Results;
@@ -37,6 +41,9 @@ internal sealed class InvoiceService(
     BillingLocks locks,
     MoneyBook money,
     InvoiceViews views,
+    INotificationPublisher publisher,
+    InvoiceEmailService invoiceEmails,
+    CustomerWhatsAppService customerWhatsApp,
     IAuditTrail audit,
     ITenantContext context,
     IClock clock) : IInvoiceService
@@ -66,7 +73,8 @@ internal sealed class InvoiceService(
             effective.Contains(PermissionCodes.SalesPriceOverride),
             effective.Contains(PermissionCodes.SalesDiscountAboveLimit),
             customersOn && effective.Contains(PermissionCodes.CustomersManage),
-            await CategoriesAsync(cancellationToken).ConfigureAwait(false));
+            await CategoriesAsync(cancellationToken).ConfigureAwait(false),
+            await customerWhatsApp.StatusAsync(cancellationToken).ConfigureAwait(false));
     }
 
     private async Task<List<SaleCategory>> CategoriesAsync(CancellationToken cancellationToken)
@@ -192,6 +200,8 @@ internal sealed class InvoiceService(
         var walkInPhone = Clean(request.CustomerPhone);
         errors.AddIf(walkInName?.Length > Customer.NameMaxLength, "customerName", $"Use at most {Customer.NameMaxLength} characters.");
         errors.AddIf(walkInPhone?.Length > 20, "customerPhone", "Use at most 20 characters.");
+        var walkInEmail = Clean(request.CustomerEmail)?.ToLowerInvariant();
+        errors.AddIf(walkInEmail is not null && !EmailAddresses.IsValid(walkInEmail), "customerEmail", "Enter a valid e-mail address, or leave it empty.");
         var notes = Clean(request.Notes);
         errors.AddIf(notes?.Length > SalesInvoice.NotesMaxLength, "notes", $"Use at most {SalesInvoice.NotesMaxLength} characters.");
 
@@ -392,6 +402,21 @@ internal sealed class InvoiceService(
 
             invoice.SetPaid(totals.GrandTotal - remaining);
             await money.ApplyAsync(cancellationToken).ConfigureAwait(false);
+
+            // Notifications and the automatic e-mail are written in the bill's transaction: saved with it or not at all.
+            var who = invoice.CustomerName ?? "Walk-in customer";
+            var paidText = invoice.AmountDue > 0
+                ? $"paid {InvoiceEmailRenderer.Money(invoice.AmountPaid)}, due {InvoiceEmailRenderer.Money(invoice.AmountDue)}"
+                : "paid in full";
+            await publisher.PublishAsync(new NotificationMessage(
+                NotificationTypes.NewBill, NotificationSeverities.Info,
+                $"New bill {number} · {InvoiceEmailRenderer.Money(invoice.GrandTotal)}",
+                $"{who} · {invoice.Items.Count} {(invoice.Items.Count == 1 ? "item" : "items")} · {paidText} · {warehouse.BranchName}",
+                invoice.BranchId, BillingReferences.Invoice, invoice.Id, [PermissionCodes.SalesView, PermissionCodes.ReportsView], SkipActor: true), cancellationToken).ConfigureAwait(false);
+            await invoiceEmails.QueueAutomaticAsync(invoice.Id, customer?.Email ?? walkInEmail, invoice.CustomerName, cancellationToken).ConfigureAwait(false);
+            await customerWhatsApp.QueueBillAutomaticAsync(
+                invoice.Id, number, invoice.CustomerName, invoice.CustomerPhone, invoice.GrandTotal, invoice.AmountDue, cancellationToken).ConfigureAwait(false);
+
             audit.Record(AuditActions.InvoiceCreated, "sales_invoice", invoice.Id, newValues: new
             {
                 invoice.InvoiceNo,
@@ -616,6 +641,11 @@ internal sealed class InvoiceService(
 
             invoice.Cancel(reason, context.UserId, now);
             await money.ApplyAsync(cancellationToken).ConfigureAwait(false);
+            await publisher.PublishAsync(new NotificationMessage(
+                NotificationTypes.BillCancelled, NotificationSeverities.Warning,
+                $"Bill {invoice.InvoiceNo} cancelled · {InvoiceEmailRenderer.Money(invoice.GrandTotal)}",
+                $"{invoice.CustomerName ?? "Walk-in customer"} · reason: {reason}{(refunded > 0 ? $" · refunded {InvoiceEmailRenderer.Money(refunded)}" : string.Empty)}",
+                invoice.BranchId, BillingReferences.Invoice, invoice.Id, [PermissionCodes.SalesView, PermissionCodes.ReportsView], SkipActor: true), cancellationToken).ConfigureAwait(false);
             audit.Record(AuditActions.InvoiceCancelled, "sales_invoice", id, newValues: new { invoice.InvoiceNo, Reason = reason, invoice.GrandTotal, Refunded = refunded });
             if (refunded > 0)
             {
@@ -650,6 +680,12 @@ internal sealed class InvoiceService(
         if (settings.UpiPayeeName is { } payee && !UpiRules.IsValidName(payee))
         {
             return FieldErrors.For("upiPayeeName", $"Use at most {UpiRules.MaxPayeeName} characters.");
+        }
+
+        settings = settings with { WhatsAppFooter = string.IsNullOrWhiteSpace(settings.WhatsAppFooter) ? null : settings.WhatsAppFooter.Trim() };
+        if (settings.WhatsAppFooter is { Length: > SalesSettings.WhatsAppFooterMaxLength })
+        {
+            return FieldErrors.For("whatsAppFooter", $"Use at most {SalesSettings.WhatsAppFooterMaxLength} characters.");
         }
 
         var before = await settingsStore.GetAsync(cancellationToken).ConfigureAwait(false);

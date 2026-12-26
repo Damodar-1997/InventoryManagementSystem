@@ -9,6 +9,9 @@ import { Field, Input, Select } from '@/components/ui/form'
 import { text } from '@/lib/formData'
 import { InventorySettingsCard } from '@/features/inventory/ExpiryPage'
 import { SalesSettingsCard } from '@/features/sales/SalesSettingsCard'
+import { EmailSettingsCard } from '@/features/notifications/EmailSettingsCard'
+import { NotificationSettingsCard } from '@/features/notifications/NotificationSettingsCard'
+import { WhatsAppSettingsCard } from '@/features/notifications/WhatsAppSettingsCard'
 import { useCan } from '@/lib/access'
 import { api, errorMessage } from '@/lib/api'
 import { gstinPattern, gstStates } from '@/lib/india'
@@ -54,6 +57,9 @@ export function SettingsPage() {
             {can({ feature: 'GST' }) && <GstCard profile={data} readOnly={!has('gst.settings.manage')} onSaved={onSaved} />}
             {can({ feature: 'INVENTORY', permission: 'inventory.view' }) && <InventorySettingsCard />}
             {can({ feature: 'SALES', permission: 'sales.view' }) && <SalesSettingsCard />}
+            {can({ feature: 'NOTIFICATIONS', permission: 'notifications.view' }) && <NotificationSettingsCard />}
+            {can({ feature: 'SALES', permission: 'sales.view' }) && <EmailSettingsCard />}
+            {can({ feature: 'SALES', permission: 'sales.view' }) && <WhatsAppSettingsCard />}
           </>
         )}
       </QueryState>

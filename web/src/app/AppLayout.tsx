@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { allows, useMeContext } from '@/lib/access'
 import { auth } from '@/lib/auth'
+import { NotificationBell } from '@/features/notifications/NotificationBell'
 import { cn } from '@/lib/utils'
 import { brandIcon as BrandIcon, type NavItem, navigation, platformNavigation } from './navigation'
 
@@ -126,7 +127,10 @@ export function AppLayout() {
               <span className="font-medium text-foreground">Platform administration</span>
             )}
           </p>
-          <Link to="/account" className="ml-auto hidden text-sm text-muted-foreground hover:text-foreground sm:block">
+          <div className="ml-auto flex items-center gap-2">
+            {me?.tenant && <NotificationBell />}
+          </div>
+          <Link to="/account" className="hidden text-sm text-muted-foreground hover:text-foreground sm:block">
             {me?.user.userName}
           </Link>
         </header>

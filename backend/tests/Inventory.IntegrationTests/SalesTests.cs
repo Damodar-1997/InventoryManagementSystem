@@ -265,6 +265,27 @@ public class SalesTests(PostgresApi api)
     }
 
     [Fact]
+    public async Task The_whatsapp_closing_line_is_saved_checked_and_reaches_the_cashier()
+    {
+        using var shop = await ShopAsync();
+        var defaults = await ReadAsync(await shop.Owner.GetAsync(U("/api/v1/sales/settings"), Ct));
+        defaults.GetProperty("whatsAppFooter").ValueKind.ShouldBe(JsonValueKind.Null);
+
+        await shop.Owner.PutAsJsonAsync(U("/api/v1/sales/settings"), new { roundOff = true, discountLimitPercent = 10, allowPriceEdit = false, whatsAppFooter = new string('A', 201) }, Ct)
+            .ShouldFailAsync(HttpStatusCode.BadRequest, "validation_failed");
+        var saved = await ReadAsync(await shop.Owner.PutAsJsonAsync(U("/api/v1/sales/settings"), new
+        {
+            roundOff = true, discountLimitPercent = 10, allowPriceEdit = false, whatsAppFooter = "  Visit again! Open 9 to 9.  ",
+        }, Ct));
+        saved.GetProperty("whatsAppFooter").GetString().ShouldBe("Visit again! Open 9 to 9.");
+
+        var (_, cashierToken) = await CreateUserAsync(api, shop.Tenant, [shop.BranchId], "STAFF");
+        using var cashier = api.ClientWith(cashierToken);
+        var settings = (await ReadAsync(await cashier.GetAsync(U("/api/v1/sales/billing/setup"), Ct))).GetProperty("settings");
+        settings.GetProperty("whatsAppFooter").GetString().ShouldBe("Visit again! Open 9 to 9.");
+    }
+
+    [Fact]
     public async Task A_paid_bill_takes_stock_out_and_splits_gst_within_the_state()
     {
         // Critical test #4: stock decreases correctly after successful billing.

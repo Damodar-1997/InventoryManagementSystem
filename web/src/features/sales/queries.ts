@@ -1,11 +1,14 @@
-import type { BillingSetup, CustomerType, InvoiceStatus, LedgerEntryView, PaymentKind, PaymentStatus, SalesSettings } from '@ims/shared'
+import type { BillingSetup, CustomerType, InvoiceStatus, LedgerEntryView, MessagingStatus, PaymentKind, PaymentStatus, SalesSettings } from '@ims/shared'
 import { useQuery } from '@tanstack/react-query'
+import { useCan } from '@/lib/access'
 import { api } from '@/lib/api'
+import type { MessageOptions } from './share'
 
 export const salesKeys = {
   all: ['sales'] as const,
   setup: ['sales', 'setup'] as const,
   settings: ['sales', 'settings'] as const,
+  messaging: ['sales', 'messaging'] as const,
   products: (q: string, warehouseId: string) => ['sales', 'products', warehouseId, q] as const,
   browse: (categoryId: string, warehouseId: string) => ['sales', 'browse', warehouseId, categoryId] as const,
   invoices: (params: object) => ['sales', 'invoices', params] as const,
@@ -27,6 +30,32 @@ export function useBillingSetup() {
 
 export function useSalesSettings(enabled = true) {
   return useQuery({ queryKey: salesKeys.settings, queryFn: () => api.getJson<SalesSettings>('/api/v1/sales/settings'), enabled })
+}
+
+/**
+ * The business's WhatsApp options (UPI ID, closing line, WhatsApp first after a bill). Pass the settings when the screen has
+ * them (billing setup); otherwise they are read from the sales settings when the user may see them.
+ */
+export function useWhatsAppSettings(known?: SalesSettings | null): MessageOptions {
+  const { can } = useCan()
+  const fetched = useSalesSettings(!known && can({ feature: 'SALES', permission: 'sales.view' }))
+  const settings = known ?? fetched.data
+  return { upiId: settings?.upiId ?? null, footer: settings?.whatsAppFooter ?? null }
+}
+
+/**
+ * What can be sent to customers (WhatsApp connected, e-mail set up, what goes out by itself). The billing screen has it
+ * in its setup; other screens read it when the user may see sales. Unknown (null) means: open WhatsApp instead.
+ */
+export function useMessaging(known?: MessagingStatus | null): MessagingStatus | null {
+  const { can } = useCan()
+  const fetched = useQuery({
+    queryKey: salesKeys.messaging,
+    queryFn: () => api.getJson<MessagingStatus>('/api/v1/sales/messaging'),
+    enabled: !known && can({ feature: 'SALES', permission: 'sales.view' }),
+    staleTime: 60_000,
+  })
+  return known ?? fetched.data ?? null
 }
 
 export const customerTypeLabels: Record<CustomerType, string> = { retail: 'Retail', wholesale: 'Wholesale', business: 'Business' }

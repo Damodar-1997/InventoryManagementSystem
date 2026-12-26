@@ -77,4 +77,9 @@ public static class AuditActions
     public const string PaymentReceived = "sales.payment_received";
     public const string CustomerRefunded = "sales.refund_paid";
     public const string SalesSettingsUpdated = "sales.settings_updated";
+    public const string NotificationSettingsUpdated = "notifications.settings_updated";
+    public const string EmailSettingsUpdated = "email.settings_updated";
+    public const string EmailQueued = "email.queued";
+    public const string WhatsAppSettingsUpdated = "whatsapp.settings_updated";
+    public const string WhatsAppQueued = "whatsapp.queued";
 }

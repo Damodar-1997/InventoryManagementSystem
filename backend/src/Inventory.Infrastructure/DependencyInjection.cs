@@ -6,6 +6,7 @@ using Inventory.Application.Billing;
 using Inventory.Application.Catalog;
 using Inventory.Application.Features;
 using Inventory.Application.Identity;
+using Inventory.Application.Notifications;
 using Inventory.Application.Reports;
 using Inventory.Application.Stock;
 using Inventory.Application.Tenancy;
@@ -13,12 +14,16 @@ using Inventory.Infrastructure.Administration;
 using Inventory.Infrastructure.Authorization;
 using Inventory.Infrastructure.Billing;
 using Inventory.Infrastructure.Catalog;
+using Inventory.Infrastructure.Email;
 using Inventory.Infrastructure.Files;
 using Inventory.Infrastructure.Identity;
+using Inventory.Infrastructure.Notifications;
 using Inventory.Infrastructure.Persistence;
 using Inventory.Infrastructure.Platform;
 using Inventory.Infrastructure.Reports;
 using Inventory.Infrastructure.Stock;
+using Inventory.Infrastructure.WhatsApp;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -129,6 +134,50 @@ public static class DependencyInjection
         // Reports and dashboard (Phase 7)
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<IStockCountService, StockCountService>();
+
+        // Notifications and e-mail (Phase 7). The mailbox password is encrypted with Data Protection; set
+        // DataProtection:KeysPath on servers so the keys survive restarts and redeploys.
+        var dataProtection = services.AddDataProtection();
+        if (configuration["DataProtection:KeysPath"] is { Length: > 0 } keysPath)
+        {
+            dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+        }
+
+        var email = configuration.GetSection(EmailOptions.SectionName).Get<EmailOptions>() ?? new EmailOptions();
+        services.AddSingleton(email);
+        services.AddScoped<TenantJsonSettings>();
+        services.AddScoped<NotificationSettingsStore>();
+        services.AddScoped<INotificationPublisher, NotificationPublisher>();
+        services.AddScoped<INotificationService, NotificationService>();
+        services.AddScoped<EmailSettingsStore>();
+        services.AddScoped<IEmailSettingsService, EmailSettingsService>();
+        services.AddScoped<InvoiceEmailService>();
+        services.AddScoped<IInvoiceEmailService>(sp => sp.GetRequiredService<InvoiceEmailService>());
+        services.AddSingleton<EmailSender>();
+        var whatsApp = configuration.GetSection(WhatsAppOptions.SectionName).Get<WhatsAppOptions>() ?? new WhatsAppOptions();
+        services.AddSingleton(whatsApp);
+        services.AddScoped<WhatsAppSettingsStore>();
+        services.AddScoped<IWhatsAppSettingsService, WhatsAppSettingsService>();
+        services.AddScoped<CustomerWhatsAppService>();
+        services.AddScoped<ICustomerWhatsAppService>(sp => sp.GetRequiredService<CustomerWhatsAppService>());
+        services.AddHttpClient<WhatsAppSender>(client => client.Timeout = TimeSpan.FromSeconds(30));
+        services.AddSingleton<WhatsAppOutboxWorker>();
+        if (database.IsConfigured && whatsApp.OutboxEnabled)
+        {
+            services.AddHostedService(sp => sp.GetRequiredService<WhatsAppOutboxWorker>());
+        }
+
+        services.AddSingleton<EmailOutboxWorker>();
+        services.AddSingleton<DailySummaryJob>();
+        if (database.IsConfigured && email.OutboxEnabled)
+        {
+            services.AddHostedService(sp => sp.GetRequiredService<EmailOutboxWorker>());
+        }
+
+        if (database.IsConfigured && email.DailySummaryEnabled)
+        {
+            services.AddHostedService(sp => sp.GetRequiredService<DailySummaryJob>());
+        }
         var reconciliation = configuration.GetSection(StockReconciliationOptions.SectionName).Get<StockReconciliationOptions>() ?? new StockReconciliationOptions();
         services.AddSingleton(reconciliation);
         if (database.IsConfigured && reconciliation.Enabled)

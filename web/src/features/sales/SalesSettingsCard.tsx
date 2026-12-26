@@ -11,8 +11,9 @@ import { useCan } from '@/lib/access'
 import { api, errorMessage } from '@/lib/api'
 import { fieldErrors, parseAmount } from '../products/queries'
 import { salesKeys, useSalesSettings } from './queries'
+import { defaultFooter } from './share'
 
-/** Billing rules (Business settings): round-off, the discount allowed without a manager, free price editing, and the UPI ID for UPI QR payments. */
+/** Billing rules (Business settings): round-off, the discount allowed without a manager, free price editing, the UPI ID for UPI QR payments, and WhatsApp messages to customers. */
 export function SalesSettingsCard() {
   const { has } = useCan()
   const queryClient = useQueryClient()
@@ -44,6 +45,7 @@ export function SalesSettingsCard() {
                 discountLimitPercent: limit === null || Number.isNaN(limit) ? -1 : limit,
                 upiId: String(form.get('upiId') ?? ''),
                 upiPayeeName: String(form.get('upiPayeeName') ?? ''),
+                whatsAppFooter: String(form.get('whatsAppFooter') ?? ''),
               })
             }
             return (
@@ -67,12 +69,15 @@ export function SalesSettingsCard() {
                     {(props) => <Input {...props} name="upiPayeeName" maxLength={50} defaultValue={data.upiPayeeName ?? ''} disabled={readOnly} />}
                   </Field>
                 </div>
+                <Field label="Closing line of WhatsApp messages opened on the phone" hint={`Leave empty for "${defaultFooter}"`} error={errors.whatsAppFooter}>
+                  {(props) => <Input {...props} name="whatsAppFooter" maxLength={200} defaultValue={data.whatsAppFooter ?? ''} placeholder={defaultFooter} disabled={readOnly} />}
+                </Field>
                 {!readOnly && (
                   <Button type="submit" variant="outline" disabled={save.isPending}>
                     Save
                   </Button>
                 )}
-                {save.error && !errors.discountLimitPercent && !errors.upiId && !errors.upiPayeeName && <Alert variant="error">{errorMessage(save.error)}</Alert>}
+                {save.error && !errors.discountLimitPercent && !errors.upiId && !errors.upiPayeeName && !errors.whatsAppFooter && <Alert variant="error">{errorMessage(save.error)}</Alert>}
               </form>
             )
           }}

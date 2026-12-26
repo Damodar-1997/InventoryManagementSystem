@@ -31,9 +31,9 @@ Status: **Draft for review** · Covers item 14 of the First Task.
 | CsvHelper | CSV import/export | MS-PL / Apache-2.0 (dual). *Not needed for import: Phase 2 uses its own RFC 4180 parser (ADR 0005); reconsider for export.* |
 | PDFsharp + MigraDoc (6.x) | PDF invoices and reports | MIT |
 | SkiaSharp | Image validation and re-encoding | MIT |
+| MailKit (+ MimeKit.Core, BouncyCastle.Cryptography) | Sending bill e-mails over SMTP from the business mailbox (Phase 7, ADR 0009) | MIT |
 | Dapper (optional, reports) | Lightweight SQL mapping | Apache-2.0 |
 | Polly (via Microsoft.Extensions.Http.Resilience) | Retries for optional outbound adapters | BSD-3-Clause |
-| MailKit (optional) | SMTP for password reset | MIT |
 | Otp.NET (if not using Identity's built-in TOTP) | TOTP | MIT |
 
 **Tests:** xUnit v3 (Apache-2.0) · **Shouldly** (BSD-3-Clause) for assertions · NSubstitute (BSD-3-Clause) · Testcontainers for .NET (MIT) · Respawn (Apache-2.0) · Bogus (MIT) · NetArchTest.Rules (MIT) · Microsoft.AspNetCore.Mvc.Testing (MIT) · coverlet (MIT).

@@ -1,3 +1,4 @@
+using Inventory.Application.Notifications;
 using Inventory.Shared.Paging;
 using Inventory.Shared.Results;
 
@@ -105,7 +106,16 @@ public sealed record PaymentMethodView(Guid Id, string Code, string Name, string
 /// the billing screen shows a UPI QR code for it, with the amount to pay, when a customer pays by UPI.
 /// <see cref="UpiPayeeName"/> is the name the customer's UPI app shows; the business's display name when empty.
 /// </summary>
-public sealed record SalesSettings(bool RoundOff, decimal DiscountLimitPercent, bool AllowPriceEdit, string? UpiId = null, string? UpiPayeeName = null);
+/// <summary>
+/// Billing rules. <see cref="WhatsAppFooter"/>: the closing line of WhatsApp messages typed in for the cashier (when the
+/// business has not connected WhatsApp, its buttons open WhatsApp with the message ready).
+/// </summary>
+public sealed record SalesSettings(
+    bool RoundOff, decimal DiscountLimitPercent, bool AllowPriceEdit, string? UpiId = null, string? UpiPayeeName = null,
+    string? WhatsAppFooter = null)
+{
+    public const int WhatsAppFooterMaxLength = 200;
+}
 
 /// <summary>What the billing screen needs: where it sells from, how it taxes, payment methods and what the user may do.</summary>
 public sealed record BillingSetup(
@@ -118,7 +128,8 @@ public sealed record BillingSetup(
     bool CanOverridePrice,
     bool CanDiscountAboveLimit,
     bool CanManageCustomers,
-    IReadOnlyList<SaleCategory> Categories);
+    IReadOnlyList<SaleCategory> Categories,
+    MessagingStatus? Messaging = null);
 
 /// <summary>An active category with active products in it: a tab on the billing screen.</summary>
 public sealed record SaleCategory(Guid Id, string Name, int ProductCount);
@@ -160,7 +171,8 @@ public sealed record PaymentLineRequest(Guid PaymentMethodId, decimal Amount, st
 /// <summary>
 /// A sale. ClientTransactionId makes it safe to send twice (the second returns the first invoice). The server
 /// recomputes every amount. Payments may total less than the bill only for a customer with credit; more only for a
-/// customer (the rest stays as their credit). UseCredit applies the customer's unused advance first.
+/// customer (the rest stays as their credit). UseCredit applies the customer's unused advance first. CustomerEmail
+/// (walk-in, or a customer with none saved) is where the bill is e-mailed when the business sends bills automatically.
 /// </summary>
 public sealed record CreateInvoiceRequest(
     Guid? ClientTransactionId,
@@ -172,7 +184,8 @@ public sealed record CreateInvoiceRequest(
     decimal? InvoiceDiscount,
     IReadOnlyList<PaymentLineRequest>? Payments,
     bool? UseCredit,
-    string? Notes);
+    string? Notes,
+    string? CustomerEmail = null);
 
 /// <summary>Invoice list filters: search on number, customer name or phone; status posted, cancelled or all; payment unpaid, partial, paid or due.</summary>
 public sealed record InvoiceListQuery(string? Q, DateOnly? From, DateOnly? To, string? Status, string? Payment, Guid? CustomerId, Guid? WarehouseId, int? Page, int? PageSize);

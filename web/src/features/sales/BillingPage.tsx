@@ -7,11 +7,12 @@ import {
   type CustomerPick,
   type CustomerView,
   type InvoiceView,
+  type MessagingStatus,
   type SaleCategory,
   type SaleProduct,
 } from '@ims/shared'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Minus, Plus, Printer, Search, ShoppingBag, Trash2, UserPlus, UserRound, X } from 'lucide-react'
+import { ChevronDown, Minus, Plus, Printer, Search, ShoppingBag, Trash2, UserPlus, UserRound, X } from 'lucide-react'
 import { type FormEvent, type KeyboardEvent, type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { EmptyState, PageHeader, QueryState, Spinner } from '@/components/common'
@@ -27,6 +28,8 @@ import { fieldErrors, formatMoney, parseAmount } from '../products/queries'
 import { useDebounced } from '../inventory/hooks'
 import { formatQty, inventoryKeys, shortages } from '../inventory/queries'
 import { InvoicePrint } from './InvoicePrint'
+import { ShareBillButtons } from './ShareBill'
+import { formatMobile, whatsAppNumber } from './share'
 import { UpiQr } from './UpiQr'
 import {
   balanceText,
@@ -96,23 +99,31 @@ function Counter({ setup }: { setup: BillingSetup }) {
   const [lines, setLines] = useState<CartLine[]>([])
   const [selected, setSelected] = useState<string | null>(null)
   const [customer, setCustomer] = useState<CustomerPick | null>(null)
-  const [walkIn, setWalkIn] = useState({ name: '', phone: '' })
+  const [walkIn, setWalkIn] = useState({ name: '', phone: '', email: '' })
   const [useCredit, setUseCredit] = useState(true)
   const [billDiscount, setBillDiscount] = useState('')
-  const [payments, setPayments] = useState<Record<string, PaymentInput>>({})
+  /** The overall discount is typed in rupees or as a percent of the bill (after item discounts). */
+  const [discountMode, setDiscountMode] = useState<'amount' | 'percent'>('amount')
+  const [enteredPayments, setPayments] = useState<Record<string, PaymentInput>>({})
   const [paying, setPaying] = useState(false)
+  /** The first method (UPI, or cash when there is no UPI) was filled in by itself with the bill: it follows what is typed elsewhere. */
+  const [autoFill, setAutoFill] = useState(false)
+  /** The amount to pay when the payment amounts were last filled in: a changed bill starts the payment screen afresh. */
+  const [paymentsFor, setPaymentsFor] = useState<number | null>(null)
+  /** Card, bank transfer and other methods are folded under "Other payment options" until opened. */
+  const [showOther, setShowOther] = useState(false)
   const { data: me } = useMeContext()
   const [txnId, setTxnId] = useState(newTransactionId)
-  const [saved, setSaved] = useState<{ invoice: InvoiceView; change: number } | null>(null)
+  const [saved, setSaved] = useState<{ invoice: InvoiceView; change: number; email: string | null } | null>(null)
   const [printFormat, setPrintFormat] = useState<PrintFormat>(savedPrintFormat)
   const priceEditable = setup.canOverridePrice || setup.settings.allowPriceEdit
 
   // ---- Totals: the same calculation as the server (packages/shared bill.ts) ----
   const interstate = setup.chargeTax && !!customer?.stateCode && !!setup.sellerStateCode && customer.stateCode !== setup.sellerStateCode
-  const bill = useMemo((): { result: BillResult | null; error: string | null } => {
-    if (lines.length === 0) return { result: null, error: null }
+  const bill = useMemo((): { result: BillResult | null; error: string | null; discount: number } => {
+    if (lines.length === 0) return { result: null, error: null, discount: 0 }
     try {
-      const result = calculateBill({
+      const input = {
         lines: lines.map((line) => {
           const unit = line.product.units.find((u) => u.unitId === line.unitId)!
           return {
@@ -124,27 +135,42 @@ function Counter({ setup }: { setup: BillingSetup }) {
             priceIncludesTax: line.product.priceIncludesTax,
           }
         }),
-        invoiceDiscount: number(billDiscount),
         interstate,
         chargeTax: setup.chargeTax,
         roundOff: setup.settings.roundOff,
-      })
-      return { result, error: null }
+      }
+      let discount = number(billDiscount)
+      if (discountMode === 'percent') {
+        if (discount < 0 || discount > 100) return { result: null, error: 'The overall discount must be between 0 and 100%.', discount: 0 }
+        const before = calculateBill({ ...input, invoiceDiscount: 0 })
+        discount = Math.round((before.subtotal - before.itemDiscountTotal) * discount) / 100
+      }
+      return { result: calculateBill({ ...input, invoiceDiscount: discount }), error: null, discount }
     } catch (error) {
-      return { result: null, error: error instanceof BillError ? error.message : 'Check the quantities and prices.' }
+      return { result: null, error: error instanceof BillError ? error.message : 'Check the quantities and prices.', discount: 0 }
     }
-  }, [lines, billDiscount, interstate, setup.chargeTax, setup.settings.roundOff])
+  }, [lines, billDiscount, discountMode, interstate, setup.chargeTax, setup.settings.roundOff])
   const total = bill.result?.grandTotal ?? 0
 
   // ---- Payments: cash handed over may be more than the bill (change); other methods are taken as entered ----
   const credit = customer && useCredit ? Math.min(customer.unusedCredit, total) : 0
   const toPay = round2(total - credit)
+  // Amounts entered for an earlier amount to pay no longer count once the bill changed.
+  const payments = paymentsFor !== null && paymentsFor !== toPay ? {} : enteredPayments
   const entered = setup.paymentMethods.map((m) => ({ method: m, amount: number(payments[m.id]?.amount ?? ''), reference: payments[m.id]?.reference ?? '' }))
   const nonCash = round2(entered.filter((p) => p.method.id !== cash?.id).reduce((sum, p) => sum + p.amount, 0))
   const cashGiven = entered.find((p) => p.method.id === cash?.id)?.amount ?? 0
   const cashApplied = Math.max(0, Math.min(cashGiven, round2(toPay - nonCash)))
   const change = round2(cashGiven - cashApplied)
   const nothingEntered = nonCash === 0 && cashGiven === 0
+  // UPI first, then cash; card, bank transfer and the rest folded below until opened.
+  const methodRank = (m: { methodType: string }) => (m.methodType === 'upi' ? 0 : m.methodType === 'cash' ? 1 : 2)
+  const orderedMethods = [...setup.paymentMethods].sort((a, b) => methodRank(a) - methodRank(b))
+  const otherMethods = orderedMethods.filter((m) => methodRank(m) === 2)
+  // The method the bill amount goes into when the payment screen opens.
+  const autoMethod = orderedMethods.find((m) => m.methodType === 'upi') ?? cash
+  const amountOf = (id: string) => number(payments[id]?.amount ?? '')
+  const otherPaid = round2(otherMethods.reduce((sum, m) => sum + number(payments[m.id]?.amount ?? ''), 0))
   const autoCash = nothingEntered && !customer && !!cash && total > 0
   const paid = autoCash ? total : round2(nonCash + cashApplied)
   const due = round2(toPay - paid)
@@ -157,12 +183,17 @@ function Counter({ setup }: { setup: BillingSetup }) {
       ? `Over ${customer.name}'s credit limit: only ${formatMoney(Math.max(0, customer.creditAvailable))} more can go on credit.`
       : null)
 
+  const nextBill = () => {
+    setSaved(null)
+    searchRef.current?.focus()
+  }
+
   const printAfterSave = useRef(true)
   const save = useMutation({
     mutationFn: (request: CreateInvoiceRequest) => api.send<InvoiceView>('POST', '/api/v1/sales/invoices', request),
     onSuccess: (invoice, request) => {
       flushSync(() => {
-        setSaved({ invoice, change: autoCash ? 0 : change })
+        setSaved({ invoice, change: autoCash ? 0 : change, email: request.customerEmail ?? null })
         clear()
       })
       void queryClient.invalidateQueries({ queryKey: inventoryKeys.all })
@@ -177,10 +208,14 @@ function Counter({ setup }: { setup: BillingSetup }) {
     setLines([])
     setSelected(null)
     setCustomer(null)
-    setWalkIn({ name: '', phone: '' })
+    setWalkIn({ name: '', phone: '', email: '' })
     setUseCredit(true)
     setBillDiscount('')
+    setDiscountMode('amount')
     setPayments({})
+    setPaymentsFor(null)
+    setAutoFill(false)
+    setShowOther(false)
     setPaying(false)
     setTxnId(newTransactionId())
   }
@@ -199,6 +234,7 @@ function Counter({ setup }: { setup: BillingSetup }) {
       customerId: customer?.id ?? null,
       customerName: customer ? null : walkIn.name.trim() || null,
       customerPhone: customer ? null : walkIn.phone.trim() || null,
+      customerEmail: customer ? null : walkIn.email.trim() || null,
       lines: lines.map((line) => ({
         productId: line.product.id,
         unitId: line.unitId,
@@ -207,15 +243,119 @@ function Counter({ setup }: { setup: BillingSetup }) {
         unitPrice: line.price === null ? null : number(line.price),
         discountPercent: number(line.discount) || null,
       })),
-      invoiceDiscount: number(billDiscount) || null,
+      invoiceDiscount: bill.discount || null,
       payments: paymentLines,
       useCredit: !!customer && useCredit,
     })
   }
 
+  /** One payment method's row on the payment screen: amount, Rest/Exact, cash notes, UPI QR, and a reference where the method needs one. */
+  const paymentRow = (method: (typeof setup.paymentMethods)[number]) => {
+    const value = payments[method.id] ?? { amount: '', reference: '' }
+    const isCash = method.id === cash?.id
+    const filledByItself = autoFill && autoMethod !== undefined && method.id !== autoMethod.id
+    // What the other methods cover, leaving out the one filled in by itself (it only takes what is left).
+    const othersCover = round2(
+      orderedMethods.filter((m) => m.id !== method.id && !(autoFill && m.id === autoMethod?.id)).reduce((sum, m) => sum + amountOf(m.id), 0),
+    )
+    const set = (next: PaymentInput) => {
+      if (method.id === autoMethod?.id) setAutoFill(false)
+      if (filledByItself) {
+        // The method filled in by itself keeps covering what is left.
+        const left = round2(Math.max(0, toPay - othersCover - number(next.amount)))
+        setPayments({ ...payments, [method.id]: next, [autoMethod.id]: { amount: left > 0 ? String(left) : '', reference: '' } })
+      } else {
+        setPayments({ ...payments, [method.id]: next })
+      }
+    }
+    const rest = round2(Math.max(0, toPay - othersCover))
+    if (method.methodType === 'upi' && method.id === autoMethod?.id) {
+      // UPI has no amount box: it takes whatever cash, card and bank do not cover, shown as the QR code to scan.
+      const upi = number(value.amount)
+      return (
+        <div key={method.id} className="grid grid-cols-[7rem_1fr] items-start gap-2" data-testid="upi-left" data-amount={upi}>
+          <span className="pt-2 text-sm font-medium">{method.name}</span>
+          {upi <= 0 ? (
+            <p className="pt-2 text-sm text-muted-foreground">Nothing left to pay by UPI.</p>
+          ) : setup.settings.upiId ? (
+            <UpiQr upiId={setup.settings.upiId} payeeName={setup.settings.upiPayeeName || me?.tenant?.displayName || setup.settings.upiId} amount={upi} />
+          ) : (
+            <p className="pt-2 text-sm">
+              <span className="font-semibold tabular-nums">{formatMoney(upi)}</span>
+              <span className="block text-xs text-muted-foreground">To show a UPI QR code here, add your UPI ID in Business Settings → Billing.</span>
+            </p>
+          )}
+        </div>
+      )
+    }
+    return (
+      <div key={method.id} className="space-y-1.5">
+        <div className="grid grid-cols-[7rem_1fr_auto] items-center gap-2">
+          <label htmlFor={`pay-${method.id}`} className="text-sm font-medium">
+            {isCash ? 'Cash given' : method.name}
+          </label>
+          <Input
+            id={`pay-${method.id}`}
+            inputMode="decimal"
+            className="h-10 text-right text-base"
+            placeholder="0"
+            value={value.amount}
+            onChange={(e) => set({ ...value, amount: e.target.value })}
+            onFocus={(e) => e.target.select()}
+          />
+          <Button variant="outline" onClick={() => set({ ...value, amount: rest > 0 ? String(rest) : '' })}>
+            {isCash ? 'Exact' : 'Rest'}
+          </Button>
+        </div>
+        {isCash && toPay > 0 && (
+          <div className="ml-[7.5rem] flex flex-wrap gap-1.5" aria-label="Notes given">
+            {cashNotes(rest).map((note) => (
+              <Button key={note} variant="outline" size="sm" onClick={() => set({ ...value, amount: String(note) })}>
+                {formatMoney(note).replace('.00', '')}
+              </Button>
+            ))}
+          </div>
+        )}
+        {method.methodType === 'upi' &&
+          number(value.amount) > 0 &&
+          (setup.settings.upiId ? (
+            <div className="ml-[7.5rem]">
+              <UpiQr
+                upiId={setup.settings.upiId}
+                payeeName={setup.settings.upiPayeeName || me?.tenant?.displayName || setup.settings.upiId}
+                amount={number(value.amount)}
+              />
+            </div>
+          ) : (
+            <p className="ml-[7.5rem] text-xs text-muted-foreground">
+              To show a UPI QR code here, add your UPI ID in Business Settings → Billing.
+            </p>
+          ))}
+        {/* Only methods that must have a reference (set under payment methods) ask for one. */}
+        {!isCash && method.requiresReference && number(value.amount) > 0 && (
+          <Input
+            aria-label={`${method.name} reference`}
+            className="ml-[7.5rem] h-8 w-[calc(100%-7.5rem)]"
+            placeholder="Reference number (needed)"
+            value={value.reference}
+            onChange={(e) => set({ ...value, reference: e.target.value })}
+          />
+        )}
+      </div>
+    )
+  }
+
   function openPayment() {
     if (lines.length === 0) return
-    if (cash && nothingEntered && toPay > 0) setPayments({ [cash.id]: { amount: String(toPay), reference: '' } })
+    // Reopened for the same amount: keep what was entered. Otherwise (items, discount or customer changed) start afresh
+    // with the whole new amount in UPI, so an old amount is never left behind.
+    const same = paymentsFor === toPay && !nothingEntered
+    setShowOther(same && otherPaid > 0)
+    if (!same) {
+      setPayments(autoMethod && toPay > 0 ? { [autoMethod.id]: { amount: String(toPay), reference: '' } } : {})
+      setAutoFill(!!autoMethod && toPay > 0)
+    }
+    setPaymentsFor(toPay)
     setPaying(true)
   }
 
@@ -355,24 +495,48 @@ function Counter({ setup }: { setup: BillingSetup }) {
             {(bill.result?.itemDiscountTotal ?? 0) > 0 && <Row label="Item discounts">−{formatMoney(bill.result!.itemDiscountTotal)}</Row>}
             <div className="flex items-center justify-between gap-2">
               <label htmlFor="bill-discount" className="text-muted-foreground">
-                Bill discount (F6), ₹
+                Overall discount (F6)
               </label>
-              <Input
-                id="bill-discount"
-                ref={discountRef}
-                inputMode="decimal"
-                className="h-8 w-28 text-right"
-                value={billDiscount}
-                onChange={(e) => setBillDiscount(e.target.value)}
-                placeholder="0"
-                aria-invalid={!!errors.invoiceDiscount}
-              />
+              <div className="flex items-center gap-1.5">
+                <div role="radiogroup" aria-label="Overall discount in" className="flex h-8 overflow-hidden rounded-md border text-xs font-medium">
+                  {(['amount', 'percent'] as const).map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      role="radio"
+                      aria-checked={discountMode === mode}
+                      aria-label={mode === 'amount' ? 'Rupees' : 'Percent'}
+                      onClick={() => setDiscountMode(mode)}
+                      className={cn(
+                        'w-8 outline-none focus-visible:bg-muted',
+                        discountMode === mode ? 'bg-primary text-primary-foreground' : 'bg-card hover:bg-muted',
+                      )}
+                    >
+                      {mode === 'amount' ? '₹' : '%'}
+                    </button>
+                  ))}
+                </div>
+                <Input
+                  id="bill-discount"
+                  ref={discountRef}
+                  inputMode="decimal"
+                  className="h-8 w-28 text-right"
+                  value={billDiscount}
+                  onChange={(e) => setBillDiscount(e.target.value)}
+                  placeholder="0"
+                  aria-invalid={!!errors.invoiceDiscount}
+                />
+              </div>
             </div>
+            {discountMode === 'percent' && bill.discount > 0 && <Row label="Overall discount">−{formatMoney(bill.discount)}</Row>}
             {errors.invoiceDiscount && <p className="text-xs text-danger">{errors.invoiceDiscount}</p>}
             {setup.chargeTax && bill.result && (
               <div className="text-xs text-muted-foreground">
                 {interstate ? `IGST ${formatMoney(bill.result.igst)}` : `CGST ${formatMoney(bill.result.cgst)} · SGST ${formatMoney(bill.result.sgst)}`} on taxable {formatMoney(bill.result.taxable)}
               </div>
+            )}
+            {!setup.chargeTax && bill.result && (
+              <p className="text-xs text-muted-foreground">No GST on this bill: the business is not on regular GST (Business Settings → GST registration).</p>
             )}
             {(bill.result?.roundOff ?? 0) !== 0 && <Row label="Round off">{formatMoney(bill.result!.roundOff)}</Row>}
             {bill.error && <Alert>{bill.error}</Alert>}
@@ -423,60 +587,31 @@ function Counter({ setup }: { setup: BillingSetup }) {
             <Checkbox checked={useCredit} onChange={(e) => setUseCredit(e.target.checked)} label={`Use ${customer.name}'s advance (${formatMoney(Math.min(customer.unusedCredit, total))} of ${formatMoney(customer.unusedCredit)})`} />
           )}
           <div className="space-y-3">
-            {setup.paymentMethods.map((method) => {
-              const value = payments[method.id] ?? { amount: '', reference: '' }
-              const set = (next: PaymentInput) => setPayments({ ...payments, [method.id]: next })
-              const isCash = method.id === cash?.id
-              const rest = round2(Math.max(0, toPay - (isCash ? nonCash : nonCash - number(value.amount) + cashApplied)))
-              return (
-                <div key={method.id} className="space-y-1.5">
-                  <div className="grid grid-cols-[7rem_1fr_auto] items-center gap-2">
-                    <label htmlFor={`pay-${method.id}`} className="text-sm font-medium">
-                      {isCash ? 'Cash given' : method.name}
-                    </label>
-                    <Input
-                      id={`pay-${method.id}`}
-                      inputMode="decimal"
-                      className="h-10 text-right text-base"
-                      placeholder="0"
-                      value={value.amount}
-                      onChange={(e) => set({ ...value, amount: e.target.value })}
-                      onFocus={(e) => e.target.select()}
-                    />
-                    <Button variant="outline" onClick={() => set({ ...value, amount: rest > 0 ? String(rest) : '' })}>
-                      {isCash ? 'Exact' : 'Rest'}
-                    </Button>
+            {orderedMethods.filter((m) => methodRank(m) < 2).map(paymentRow)}
+            {otherMethods.length > 0 && (
+              <div className="rounded-lg border">
+                <button
+                  type="button"
+                  aria-expanded={showOther}
+                  aria-controls="other-payments"
+                  onClick={() => setShowOther(!showOther)}
+                  className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/40"
+                >
+                  <span>
+                    Other payment options <span className="font-normal text-muted-foreground">({otherMethods.map((m) => m.name).join(', ')})</span>
+                  </span>
+                  <span className="flex items-center gap-2">
+                    {!showOther && otherPaid > 0 && <span className="tabular-nums">{formatMoney(otherPaid)}</span>}
+                    <ChevronDown aria-hidden className={cn('size-4 transition-transform', showOther && 'rotate-180')} />
+                  </span>
+                </button>
+                {showOther && (
+                  <div id="other-payments" className="space-y-3 border-t p-3">
+                    {otherMethods.map(paymentRow)}
                   </div>
-                  {isCash && toPay > 0 && (
-                    <div className="ml-[7.5rem] flex flex-wrap gap-1.5" aria-label="Notes given">
-                      {cashNotes(toPay - nonCash).map((note) => (
-                        <Button key={note} variant="outline" size="sm" onClick={() => set({ ...value, amount: String(note) })}>
-                          {formatMoney(note).replace('.00', '')}
-                        </Button>
-                      ))}
-                    </div>
-                  )}
-                  {method.methodType === 'upi' &&
-                    number(value.amount) > 0 &&
-                    (setup.settings.upiId ? (
-                      <div className="ml-[7.5rem]">
-                        <UpiQr upiId={setup.settings.upiId} payeeName={setup.settings.upiPayeeName || me?.tenant?.displayName || setup.settings.upiId} amount={number(value.amount)} />
-                      </div>
-                    ) : (
-                      <p className="ml-[7.5rem] text-xs text-muted-foreground">To show a UPI QR code here, add your UPI ID in Business Settings → Billing.</p>
-                    ))}
-                  {!isCash && number(value.amount) > 0 && (
-                    <Input
-                      aria-label={`${method.name} reference`}
-                      className="ml-[7.5rem] h-8 w-[calc(100%-7.5rem)]"
-                      placeholder={method.requiresReference ? 'Reference number (needed)' : 'Reference (optional)'}
-                      value={value.reference}
-                      onChange={(e) => set({ ...value, reference: e.target.value })}
-                    />
-                  )}
-                </div>
-              )
-            })}
+                )}
+              </div>
+            )}
           </div>
           <div className="space-y-1 border-t pt-3 text-sm">
             {credit > 0 && <Row label="Advance used">{formatMoney(credit)}</Row>}
@@ -493,7 +628,15 @@ function Counter({ setup }: { setup: BillingSetup }) {
           {!customer && (
             <div className="grid grid-cols-2 gap-2">
               <Input aria-label="Customer name on the bill (optional)" placeholder="Name on the bill (optional)" value={walkIn.name} onChange={(e) => setWalkIn({ ...walkIn, name: e.target.value })} />
-              <Input aria-label="Customer phone (optional)" placeholder="Phone (optional)" inputMode="tel" value={walkIn.phone} onChange={(e) => setWalkIn({ ...walkIn, phone: e.target.value })} />
+              <Input aria-label="Customer mobile or WhatsApp (optional)" placeholder="Mobile / WhatsApp (optional)" inputMode="tel" value={walkIn.phone} onChange={(e) => setWalkIn({ ...walkIn, phone: e.target.value })} />
+              <Input
+                aria-label="Customer e-mail (optional)"
+                placeholder="E-mail for the bill (optional)"
+                type="email"
+                className="col-span-2"
+                value={walkIn.email}
+                onChange={(e) => setWalkIn({ ...walkIn, email: e.target.value })}
+              />
             </div>
           )}
           {problem && <Alert>{problem}</Alert>}
@@ -504,10 +647,7 @@ function Counter({ setup }: { setup: BillingSetup }) {
       {saved && (
         <Dialog
           open
-          onClose={() => {
-            setSaved(null)
-            searchRef.current?.focus()
-          }}
+          onClose={nextBill}
           title={`Saved ${saved.invoice.invoiceNo}`}
           description={`${formatMoney(saved.invoice.grandTotal)}${saved.invoice.amountDue > 0 ? ` · ${formatMoney(saved.invoice.amountDue)} on credit` : ''}`}
           footer={
@@ -515,18 +655,14 @@ function Counter({ setup }: { setup: BillingSetup }) {
               <Button variant="outline" onClick={() => window.print()}>
                 <Printer aria-hidden /> Print again
               </Button>
-              <Button
-                autoFocus
-                onClick={() => {
-                  setSaved(null)
-                  searchRef.current?.focus()
-                }}
-              >
+              <ShareBillButtons invoice={saved.invoice} settings={setup.settings} messaging={setup.messaging} />
+              <Button autoFocus onClick={nextBill}>
                 New bill (Enter)
               </Button>
             </>
           }
         >
+          <SentNote invoice={saved.invoice} email={saved.email} messaging={setup.messaging} />
           {saved.change > 0 && (
             <p className="text-lg">
               Return change: <span className="font-semibold">{formatMoney(saved.change)}</span>
@@ -718,8 +854,8 @@ function ProductTile({ product, line, onAdd, onStep, onQuantity, onSettle }: {
       aria-label={`${product.name}, ${formatMoney(unit.price)} per ${unit.code}`}
       className={cn('flex flex-col overflow-hidden rounded-xl border bg-card shadow-xs transition', line && 'border-primary ring-1 ring-primary')}
     >
-      <div className="relative aspect-[4/3] w-full bg-muted">
-        {image ? <img src={image} alt="" className="size-full object-cover" /> : <TilePlaceholder name={product.name} />}
+      <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-white">
+        {image ? <img src={image} alt="" className="absolute inset-0 size-full object-contain p-2" /> : <TilePlaceholder name={product.name} />}
         {out && <span className="absolute bottom-2 left-2 rounded bg-danger px-1.5 py-0.5 text-xs font-medium text-danger-foreground">Out of stock</span>}
       </div>
       <div className="flex flex-1 flex-col gap-1 p-3">
@@ -890,7 +1026,7 @@ function CustomerPicker({ inputRef, setup, customer, walkIn, onCustomer }: {
   inputRef: RefObject<HTMLInputElement | null>
   setup: BillingSetup
   customer: CustomerPick | null
-  walkIn: { name: string; phone: string }
+  walkIn: { name: string; phone: string; email: string }
   onCustomer: (customer: CustomerPick | null) => void
 }) {
   const [term, setTerm] = useState('')
@@ -1064,4 +1200,19 @@ function round2(n: number) {
 
 function round3(n: number) {
   return Math.round(n * 1000) / 1000
+}
+
+/** What goes to the customer by itself after this bill: WhatsApp to the bill's mobile, e-mail to the address entered. */
+function SentNote({ invoice, email, messaging }: { invoice: InvoiceView; email: string | null; messaging: MessagingStatus | null | undefined }) {
+  const mobile = whatsAppNumber(invoice.customerPhone)
+  const parts = [
+    messaging?.whatsAppBillsAutomatic && mobile ? `on WhatsApp to ${formatMobile(mobile)}` : null,
+    messaging?.emailBillsAutomatic && email ? `by e-mail to ${email}` : null,
+  ].filter(Boolean)
+  if (parts.length === 0) return null
+  return (
+    <p className="text-sm text-muted-foreground" data-testid="sent-note">
+      The bill is being sent {parts.join(' and ')}.
+    </p>
+  )
 }

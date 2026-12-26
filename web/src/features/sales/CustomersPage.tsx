@@ -1,6 +1,6 @@
-import type { CustomerLedgerView, CustomerListItem, CustomerRequest, CustomerType, CustomerView, PagedResult } from '@ims/shared'
+import type { CustomerLedgerView, CustomerListItem, CustomerRequest, CustomerType, CustomerView, PagedResult, WhatsAppStatusView } from '@ims/shared'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, IndianRupee, Plus } from 'lucide-react'
+import { ArrowLeft, IndianRupee, MessageCircle, Plus } from 'lucide-react'
 import { type FormEvent, type ReactNode, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { EmptyState, PageHeader, Pagination, QueryState } from '@/components/common'
@@ -20,7 +20,9 @@ import { useFilters, useSearchBox } from '../inventory/hooks'
 import { formatDateTime } from '../inventory/queries'
 import { CollectPaymentDialog } from './CollectPaymentDialog'
 import { SalesNav } from './InvoicesPage'
-import { balanceText, customerKeys, customerTypeLabels, ledgerTypeLabels } from './queries'
+import { WhatsAppLinkButton } from './ShareBill'
+import { dueReminderMessage } from './share'
+import { balanceText, customerKeys, customerTypeLabels, ledgerTypeLabels, useMessaging, useWhatsAppSettings } from './queries'
 
 export function CustomersPage() {
   const { can } = useCan()
@@ -123,7 +125,12 @@ export function CustomerDetailPage() {
 }
 
 function Existing({ customer }: { customer: CustomerView }) {
-  const { can } = useCan()
+  const { can, context: me } = useCan()
+  const whatsApp = useWhatsAppSettings()
+  const messaging = useMessaging()
+  const remind = useMutation({
+    mutationFn: () => api.send<WhatsAppStatusView>('POST', `/api/v1/customers/${customer.id}/whatsapp-reminder`, { to: null }),
+  })
   const [collecting, setCollecting] = useState(false)
   return (
     <>
@@ -131,15 +138,30 @@ function Existing({ customer }: { customer: CustomerView }) {
         key={customer.version}
         customer={customer}
         actions={
-          customer.isActive && can({ feature: 'SALES', permission: 'sales.payment.collect' }) && (
-            <Button onClick={() => setCollecting(true)}>
-              <IndianRupee aria-hidden /> Receive payment
-            </Button>
-          )
+          <>
+            {customer.balance > 0 &&
+              (messaging?.whatsAppReminders && can({ permission: 'sales.payment.collect' }) ? (
+                <Button variant="outline" onClick={() => remind.mutate()} disabled={remind.isPending || remind.isSuccess}>
+                  <MessageCircle aria-hidden /> {remind.isSuccess ? 'Reminder sent' : remind.isPending ? 'Sending…' : 'Remind on WhatsApp'}
+                </Button>
+              ) : (
+                <WhatsAppLinkButton
+                  phone={customer.phone}
+                  label="Remind on WhatsApp"
+                  text={dueReminderMessage(me?.tenant?.displayName ?? '', customer.name, customer.balance, whatsApp)}
+                />
+              ))}
+            {customer.isActive && can({ feature: 'SALES', permission: 'sales.payment.collect' }) && (
+              <Button onClick={() => setCollecting(true)}>
+                <IndianRupee aria-hidden /> Receive payment
+              </Button>
+            )}
+          </>
         }
       />
+      {remind.error && <Alert variant="error">{errorMessage(remind.error)}</Alert>}
       <Ledger customer={customer} />
-      {collecting && <CollectPaymentDialog customerId={customer.id} customerName={customer.name} suggested={Math.max(0, customer.balance)} onClose={() => setCollecting(false)} />}
+      {collecting && <CollectPaymentDialog customerId={customer.id} customerName={customer.name} customerPhone={customer.phone} suggested={Math.max(0, customer.balance)} onClose={() => setCollecting(false)} />}
     </>
   )
 }

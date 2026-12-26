@@ -6,7 +6,6 @@ import { QueryState } from '@/components/common'
 import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { Card } from '@/components/ui/card'
-import { SystemStatusCard } from '@/features/system/SystemStatusCard'
 import { useCan } from '@/lib/access'
 import { cn } from '@/lib/utils'
 import { formatMoney } from '../products/queries'
@@ -37,9 +36,6 @@ export function DashboardPage() {
         )}
       </div>
       <QueryState query={dashboard}>{(data) => <Board data={data} reports={has('reports.view')} />}</QueryState>
-      <div className="grid gap-4 md:grid-cols-2">
-        <SystemStatusCard />
-      </div>
     </div>
   )
 }

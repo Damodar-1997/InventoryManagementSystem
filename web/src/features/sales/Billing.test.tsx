@@ -203,8 +203,11 @@ describe('billing counter', () => {
 
     await userEvent.keyboard('{F8}')
     const payment = await screen.findByRole('dialog', { name: 'Payment' })
-    expect(within(payment).getByLabelText('Cash given')).toHaveValue('60')
+    // The bill goes into UPI by itself; cash notes given take it back out of UPI.
+    expect(within(payment).getByTestId('upi-left')).toHaveAttribute('data-amount', '60')
+    expect(within(payment).getByLabelText('Cash given')).toHaveValue('')
     await userEvent.click(within(payment).getByRole('button', { name: '₹100' }))
+    expect(within(payment).getByTestId('upi-left')).toHaveAttribute('data-amount', '0')
     expect(within(payment).getByText('Change to return').nextSibling).toHaveTextContent('40.00')
 
     await userEvent.keyboard('{F12}')
@@ -241,21 +244,131 @@ describe('billing counter', () => {
     expect(posted[0]!.payments).toEqual([{ paymentMethodId: 'pm-cash', amount: 30 }])
   })
 
+  it('takes the overall discount in rupees or as a percent of the bill', async () => {
+    const { posted } = counterApi(() => json(invoice, 201))
+    renderApp('/billing')
+    await userEvent.click(await screen.findByRole('button', { name: 'Add Bath Soap' }))
+    await userEvent.click(screen.getByRole('button', { name: 'One more Bath Soap' }))
+    await userEvent.click(screen.getByRole('button', { name: 'One more Bath Soap' }))
+    await userEvent.click(screen.getByRole('button', { name: 'One more Bath Soap' }))
+    await userEvent.click(screen.getByRole('radio', { name: 'Percent' }))
+    await userEvent.type(screen.getByLabelText('Overall discount (F6)'), '10')
+    expect(screen.getByText('−₹12.00')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Pay ₹108\.00/ })).toBeInTheDocument()
+    await userEvent.clear(screen.getByLabelText('Overall discount (F6)'))
+    await userEvent.type(screen.getByLabelText('Overall discount (F6)'), '150')
+    expect(screen.getByText('The overall discount must be between 0 and 100%.')).toBeInTheDocument()
+    await userEvent.clear(screen.getByLabelText('Overall discount (F6)'))
+    await userEvent.type(screen.getByLabelText('Overall discount (F6)'), '10')
+    await userEvent.keyboard('{F12}')
+    await screen.findByRole('dialog', { name: 'Saved INV/26-27/0001' })
+    expect(posted[0]).toMatchObject({ invoiceDiscount: 12 })
+  })
+
+  it('sends the bill to the walk-in customer on WhatsApp and by e-mail by itself, with nothing to open', async () => {
+    const { posted } = counterApi((body) => json({ ...invoice, customerPhone: body.customerPhone ?? null }, 201), {
+      ...setup,
+      messaging: { whatsAppReady: true, whatsAppBillsAutomatic: true, whatsAppReceiptsAutomatic: true, whatsAppReminders: true, emailReady: true, emailBillsAutomatic: true },
+    })
+    renderApp('/billing')
+    await userEvent.click(await screen.findByRole('button', { name: 'Add Bath Soap' }))
+    await userEvent.keyboard('{F8}')
+    await userEvent.type(await screen.findByLabelText('Customer mobile or WhatsApp (optional)'), '98765 43210')
+    await userEvent.type(screen.getByLabelText('Customer e-mail (optional)'), 'ravi@example.com')
+    await userEvent.keyboard('{F12}')
+    const dialog = await screen.findByRole('dialog', { name: 'Saved INV/26-27/0001' })
+    expect(posted[0]).toMatchObject({ customerPhone: '98765 43210', customerEmail: 'ravi@example.com' })
+    expect(within(dialog).getByTestId('sent-note')).toHaveTextContent('The bill is being sent on WhatsApp to +91 98765 43210 and by e-mail to ravi@example.com.')
+    // WhatsApp is connected: its button sends through the server, it does not open WhatsApp.
+    expect(within(dialog).queryByRole('link', { name: /WhatsApp/ })).not.toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'New bill (Enter)' })).toHaveFocus()
+  })
+
   it('will not save a walk-in bill that is not paid in full', async () => {
-    counterApi()
+    // With UPI, UPI always takes what is left; a shop that takes cash only can be short.
+    counterApi(undefined, { ...setup, paymentMethods: [setup.paymentMethods[0]!] })
     renderApp('/billing')
 
     await userEvent.click(await screen.findByRole('button', { name: 'Add Bath Soap' }))
     await userEvent.click(screen.getByRole('button', { name: /^Pay/ }))
     const payment = await screen.findByRole('dialog', { name: 'Payment' })
     await userEvent.clear(within(payment).getByLabelText('Cash given'))
-    await userEvent.type(within(payment).getByLabelText('UPI'), '20')
-    expect(within(payment).getByText(/add your UPI ID in Business Settings/)).toBeInTheDocument()
-    expect(within(payment).queryByTestId('upi-qr')).not.toBeInTheDocument()
+    await userEvent.type(within(payment).getByLabelText('Cash given'), '20')
     expect(within(payment).getByText(/Collect .*10\.00 more, or choose a customer/)).toBeInTheDocument()
     expect(within(payment).getByRole('button', { name: /save & print/i })).toBeDisabled()
     // Prices are fixed for a cashier without the price permission.
     expect(screen.queryByLabelText('Price of Bath Soap')).not.toBeInTheDocument()
+  })
+
+  it('fills the bill into UPI, then cash, with card and bank transfer folded under other payment options', async () => {
+    const { posted } = counterApi(() => json(invoice, 201), {
+      ...setup,
+      paymentMethods: [
+        ...setup.paymentMethods,
+        { id: 'pm-card', code: 'CARD', name: 'Card', methodType: 'card', requiresReference: false },
+        { id: 'pm-bank', code: 'BANK', name: 'Bank transfer', methodType: 'bank', requiresReference: false },
+      ],
+    })
+    renderApp('/billing')
+    await userEvent.click(await screen.findByRole('button', { name: 'Add Bath Soap' }))
+    await userEvent.click(screen.getByRole('button', { name: 'One more Bath Soap' }))
+    await userEvent.keyboard('{F8}')
+    const payment = await screen.findByRole('dialog', { name: 'Payment' })
+    const amounts = () => within(payment).getAllByRole('textbox').filter((box) => box.id.startsWith('pay-')).map((box) => box.id)
+    expect(amounts()).toEqual(['pay-pm-cash'])
+    expect(within(payment).getByTestId('upi-left')).toHaveAttribute('data-amount', '60')
+    // No UPI ID saved yet: the amount is shown with where to add it, and no QR code.
+    expect(within(payment).getByText(/add your UPI ID in Business Settings/)).toBeInTheDocument()
+    expect(within(payment).queryByTestId('upi-qr')).not.toBeInTheDocument()
+
+    // UPI filled in by itself covers whatever cash does not.
+    await userEvent.type(within(payment).getByLabelText('Cash given'), '15')
+    expect(within(payment).getByTestId('upi-left')).toHaveAttribute('data-amount', '45')
+
+    const other = within(payment).getByRole('button', { name: /Other payment options/ })
+    expect(other).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(other)
+    expect(other).toHaveAttribute('aria-expanded', 'true')
+    expect(amounts()).toEqual(['pay-pm-cash', 'pay-pm-card', 'pay-pm-bank'])
+    await userEvent.type(within(payment).getByLabelText('Card'), '10')
+    expect(within(payment).getByTestId('upi-left')).toHaveAttribute('data-amount', '35')
+    // Folded again, it keeps the card amount and shows it on the header.
+    await userEvent.click(other)
+    expect(amounts()).toEqual(['pay-pm-cash'])
+    expect(other).toHaveTextContent('₹10.00')
+
+    await userEvent.keyboard('{F12}')
+    await screen.findByRole('dialog', { name: 'Saved INV/26-27/0001' })
+    expect(posted[0]!.payments).toEqual([
+      { paymentMethodId: 'pm-cash', amount: 15, reference: null },
+      { paymentMethodId: 'pm-upi', amount: 35, reference: null },
+      { paymentMethodId: 'pm-card', amount: 10, reference: null },
+    ])
+  })
+
+  it('starts the payment screen afresh with the new amount when the bill changed', async () => {
+    counterApi()
+    renderApp('/billing')
+    await userEvent.click(await screen.findByRole('button', { name: 'Add Bath Soap' }))
+    await userEvent.keyboard('{F8}')
+    let payment = await screen.findByRole('dialog', { name: 'Payment' })
+    expect(within(payment).getByTestId('upi-left')).toHaveAttribute('data-amount', '30')
+    await userEvent.type(within(payment).getByLabelText('Cash given'), '10')
+    await userEvent.click(within(payment).getByRole('button', { name: 'Close' }))
+
+    // Same bill: what was entered is kept.
+    await userEvent.keyboard('{F8}')
+    payment = await screen.findByRole('dialog', { name: 'Payment' })
+    expect(within(payment).getByLabelText('Cash given')).toHaveValue('10')
+    expect(within(payment).getByTestId('upi-left')).toHaveAttribute('data-amount', '20')
+    await userEvent.click(within(payment).getByRole('button', { name: 'Close' }))
+
+    // One more item: the whole new amount is in UPI again, nothing old is left behind.
+    await userEvent.click(screen.getByRole('button', { name: 'One more Bath Soap' }))
+    await userEvent.keyboard('{F8}')
+    payment = await screen.findByRole('dialog', { name: 'Payment' })
+    expect(within(payment).getByTestId('upi-left')).toHaveAttribute('data-amount', '60')
+    expect(within(payment).getByLabelText('Cash given')).toHaveValue('')
   })
 
   it('shows a UPI QR code for the amount paid by UPI', async () => {
@@ -265,18 +378,15 @@ describe('billing counter', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Add Bath Soap' }))
     await userEvent.click(screen.getByRole('button', { name: /^Pay/ }))
     const payment = await screen.findByRole('dialog', { name: 'Payment' })
-    expect(within(payment).queryByTestId('upi-qr')).not.toBeInTheDocument()
-    await userEvent.clear(within(payment).getByLabelText('Cash given'))
-    await userEvent.click(within(payment).getByRole('button', { name: 'Rest' }))
-
+    // The whole bill is in UPI when the payment screen opens, so its QR code is there straight away.
     const qr = within(payment).getByTestId('upi-qr')
     expect(qr).toHaveAttribute('data-link', 'upi://pay?pa=ravi%40okhdfcbank&pn=Sharma%20Stores&am=30.00&cu=INR')
     expect(await within(qr).findByRole('img', { name: 'UPI QR code to pay ₹30.00 to ravi@okhdfcbank' })).toHaveAttribute('src', expect.stringMatching(/^data:image\/svg\+xml/))
     expect(within(qr).getByText(/Check the payment has arrived/)).toBeInTheDocument()
 
-    // The code follows the amount: part cash, part UPI.
-    await userEvent.clear(within(payment).getByLabelText('UPI'))
-    await userEvent.type(within(payment).getByLabelText('UPI'), '12.5')
+    // The code follows what is left for UPI: part cash, part UPI. There is no UPI box to type in.
+    expect(within(payment).queryByLabelText('UPI')).not.toBeInTheDocument()
+    await userEvent.type(within(payment).getByLabelText('Cash given'), '17.5')
     expect(within(payment).getByTestId('upi-qr')).toHaveAttribute('data-link', expect.stringContaining('am=12.50'))
   })
 

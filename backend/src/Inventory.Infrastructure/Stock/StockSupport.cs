@@ -88,6 +88,13 @@ internal sealed class TenantTime(InventoryDbContext db, ITenantContext context, 
         return new DateTimeOffset(local, zone.GetUtcOffset(local)).ToUniversalTime();
     }
 
+    /// <summary>The business's local date and time now.</summary>
+    public async Task<DateTime> LocalNowAsync(CancellationToken ct)
+    {
+        var zone = await ZoneAsync(ct).ConfigureAwait(false);
+        return TimeZoneInfo.ConvertTime(clock.UtcNow, zone).DateTime;
+    }
+
     private async Task<TimeZoneInfo> ZoneAsync(CancellationToken ct)
     {
         if (_zone is not null)
