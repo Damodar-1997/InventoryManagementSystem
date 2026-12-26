@@ -245,5 +245,5 @@ internal sealed class TenantService(
 
     private static BusinessProfile ToProfile(Tenant t) => new(
         t.LegalName, t.DisplayName, t.AddressLine1, t.AddressLine2, t.City, t.PostalCode, t.Phone, t.Email, t.TimeZone,
-        t.CurrencyCode, t.FiscalYearStartMonth, ValueMaps.ToDb(t.GstScheme), t.Gstin, t.Pan, t.StateCode);
+        t.CurrencyCode, t.FiscalYearStartMonth, ValueMaps.ToDb(t.GstScheme), t.Gstin, t.Pan, t.StateCode, t.LogoFileId);
 }

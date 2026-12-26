@@ -37,7 +37,7 @@ internal sealed class MeService(
         }
 
         var effectivePermissions = await permissions.GetEffectiveAsync(cancellationToken).ConfigureAwait(false);
-        var me = new MeUser(user.Id, user.FullName, user.UserName!, user.Email, user.TenantId is null, user.TwoFactorEnabled);
+        var me = new MeUser(user.Id, user.FullName, user.UserName!, user.Email, user.TenantId is null, user.TwoFactorEnabled, user.PhotoFileId);
         if (context.TenantId is not { } tenantId)
         {
             return new MeContext(me, null, [], null, [], effectivePermissions.Order(StringComparer.Ordinal).ToList(), 0);
@@ -63,7 +63,7 @@ internal sealed class MeService(
 
         return new MeContext(
             me,
-            new MeTenant(tenant.Id, tenant.Code, tenant.DisplayName, tenant.LegalName, ValueMaps.ToDb(tenant.GstScheme), tenant.StateCode, tenant.CurrencyCode, tenant.TimeZone),
+            new MeTenant(tenant.Id, tenant.Code, tenant.DisplayName, tenant.LegalName, ValueMaps.ToDb(tenant.GstScheme), tenant.StateCode, tenant.CurrencyCode, tenant.TimeZone, tenant.LogoFileId),
             branchList,
             branchList.Any(b => b.Id == user.DefaultBranchId) ? user.DefaultBranchId : branchList.FirstOrDefault()?.Id,
             enabled.Order(StringComparer.Ordinal).ToList(),

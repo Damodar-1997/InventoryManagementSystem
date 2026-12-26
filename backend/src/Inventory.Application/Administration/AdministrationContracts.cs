@@ -12,7 +12,8 @@ public sealed record UserSummary(
     bool MustChangePassword,
     bool IsLockedOut,
     IReadOnlyList<string> Roles,
-    DateTimeOffset? LastLoginAt);
+    DateTimeOffset? LastLoginAt,
+    Guid? PhotoId = null);
 
 public sealed record PermissionOverrideView(string Code, bool IsGranted);
 
@@ -31,7 +32,8 @@ public sealed record UserDetail(
     IReadOnlyList<Guid> BranchIds,
     IReadOnlyList<string> EffectivePermissions,
     DateTimeOffset? LastLoginAt,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    Guid? PhotoId = null);
 
 public sealed record CreateUserRequest(
     string FullName,

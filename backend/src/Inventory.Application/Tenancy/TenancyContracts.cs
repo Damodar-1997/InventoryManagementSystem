@@ -51,7 +51,8 @@ public sealed record BusinessProfile(
     string GstScheme,
     string? Gstin,
     string? Pan,
-    string? StateCode);
+    string? StateCode,
+    Guid? LogoId = null);
 
 public sealed record UpdateBusinessProfileRequest(
     string LegalName,

@@ -1,10 +1,12 @@
-import { LogOut, Menu, UserRound, X } from 'lucide-react'
+import { LogOut, Menu, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
+import { Avatar } from '@/components/pictures'
 import { Button } from '@/components/ui/button'
 import { allows, useMeContext } from '@/lib/access'
 import { auth } from '@/lib/auth'
 import { NotificationBell } from '@/features/notifications/NotificationBell'
+import { usePicture } from '@/lib/pictures'
 import { cn } from '@/lib/utils'
 import { brandIcon as BrandIcon, type NavItem, navigation, platformNavigation } from './navigation'
 
@@ -34,15 +36,6 @@ function NavList({ items, onNavigate }: { items: readonly NavItem[]; onNavigate:
 }
 
 /** "Rajeshwari Nair" → "RN", for the avatar. */
-function initials(name: string | undefined): string {
-  return (name ?? '')
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]!.toUpperCase())
-    .join('')
-}
-
 export function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const navigate = useNavigate()
@@ -70,12 +63,9 @@ export function AppLayout() {
         aria-label="Sidebar"
       >
         <div className="flex h-16 items-center gap-2 border-b px-6">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <BrandIcon className="size-5" aria-hidden />
-          </span>
-          <span className="min-w-0">
-            <span className="block font-heading leading-tight font-semibold">Inventory</span>
-            <span className="block truncate text-xs font-semibold text-primary">{me?.tenant?.displayName ?? 'Platform administration'}</span>
+          <BusinessMark logoId={me?.tenant?.logoId} />
+          <span className="min-w-0 truncate font-heading leading-tight font-semibold" data-testid="business-name">
+            {me?.tenant?.displayName ?? 'Platform administration'}
           </span>
           <Button variant="ghost" size="icon" className="ml-auto lg:hidden" onClick={close} aria-label="Close menu">
             <X />
@@ -96,9 +86,7 @@ export function AppLayout() {
             onClick={close}
             className={({ isActive }) => cn('flex items-center gap-2.5 rounded-md bg-muted p-2 text-sm hover:bg-accent', isActive && 'ring-1 ring-primary')}
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-medium text-primary-foreground" aria-hidden>
-              {initials(me?.user.fullName) || <UserRound className="size-4" />}
-            </span>
+            <Avatar path="/api/v1/me/photo" pictureId={me?.user.photoId} name={me?.user.fullName} />
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium">{me?.user.fullName ?? 'My account'}</span>
               <span className="block truncate text-xs text-muted-foreground">{me?.user.userName}</span>
@@ -139,5 +127,17 @@ export function AppLayout() {
         </main>
       </div>
     </div>
+  )
+}
+
+/** The business's own logo in the sidebar, or the app icon when it has none (and for the platform). */
+function BusinessMark({ logoId }: { logoId: string | null | undefined }) {
+  const logo = usePicture('/api/v1/me/logo', logoId)
+  return logo ? (
+    <img src={logo} alt="" className="size-10 shrink-0 rounded-md border bg-white object-contain p-0.5" data-testid="business-logo" />
+  ) : (
+    <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
+      <BrandIcon className="size-5" aria-hidden />
+    </span>
   )
 }

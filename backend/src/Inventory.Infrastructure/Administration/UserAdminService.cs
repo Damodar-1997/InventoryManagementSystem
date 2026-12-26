@@ -53,7 +53,7 @@ internal sealed class UserAdminService(
         var now = clock.UtcNow;
         var items = rows.Select(u => new UserSummary(
                 u.Id, u.FullName, u.UserName!, u.Email, u.IsActive, u.MustChangePassword, IsLocked(u, now),
-                roles.TryGetValue(u.Id, out var r) ? r : [], u.LastLoginAt))
+                roles.TryGetValue(u.Id, out var r) ? r : [], u.LastLoginAt, u.PhotoFileId))
             .ToList();
         return new PagedResult<UserSummary>(items, page.Page, page.PageSize, total);
     }
@@ -538,7 +538,7 @@ internal sealed class UserAdminService(
         return new UserDetail(
             user.Id, user.FullName, user.UserName!, user.Email, user.PhoneNumber, user.IsActive, user.MustChangePassword,
             IsLocked(user, clock.UtcNow), user.DefaultBranchId, roles, overrides, branches,
-            effective.Order(StringComparer.Ordinal).ToList(), user.LastLoginAt, user.CreatedAt);
+            effective.Order(StringComparer.Ordinal).ToList(), user.LastLoginAt, user.CreatedAt, user.PhotoFileId);
     }
 
     private static Error ToError(RoleAssignmentViolation violation, string code) => violation switch

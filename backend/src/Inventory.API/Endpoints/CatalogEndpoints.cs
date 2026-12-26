@@ -154,7 +154,7 @@ internal static class CatalogEndpoints
             .WithSummary("Import products from CSV. dryRun (default true) only validates; nothing is saved unless every row is valid.");
     }
 
-    private static async Task<Result<UploadedFile>> ReadAsync(IFormFile file, int maxBytes, string tooLarge, CancellationToken ct)
+    internal static async Task<Result<UploadedFile>> ReadAsync(IFormFile file, int maxBytes, string tooLarge, CancellationToken ct)
     {
         if (file is null || file.Length == 0)
         {

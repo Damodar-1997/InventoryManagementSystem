@@ -7,6 +7,7 @@ using Inventory.Domain.Authorization;
 using Inventory.Domain.Catalog;
 using Inventory.Domain.Features;
 using Inventory.Domain.Files;
+using Inventory.Infrastructure.Files;
 using Inventory.Infrastructure.Persistence;
 using Inventory.Shared;
 using Inventory.Shared.Paging;
@@ -597,19 +598,9 @@ internal sealed class ProductService(
         Barcodes = p.Barcodes.Select(b => b.Code).ToList(),
     };
 
-    private static (string ContentType, string Extension)? ImageKind(byte[] content) =>
-        content.Length >= 12 && content[0] == 0xFF && content[1] == 0xD8 && content[2] == 0xFF ? ("image/jpeg", ".jpg")
-        : content.Length >= 12 && content.AsSpan(0, 8).SequenceEqual(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }) ? ("image/png", ".png")
-        : content.Length >= 12 && content.AsSpan(0, 4).SequenceEqual("RIFF"u8) && content.AsSpan(8, 4).SequenceEqual("WEBP"u8) ? ("image/webp", ".webp")
-        : null;
+    private static (string ContentType, string Extension)? ImageKind(byte[] content) => ImageFiles.Kind(content);
 
-    private static Error InvalidFile(string message) =>
-        new(ErrorCodes.InvalidFile, message, ErrorType.Validation, new Dictionary<string, object?> { ["fields"] = new Dictionary<string, string> { ["image"] = message } });
+    private static Error InvalidFile(string message) => ImageFiles.Invalid(message);
 
-    private static string SafeName(string? name)
-    {
-        var file = Path.GetFileName(name ?? string.Empty);
-        file = new string(file.Where(c => !char.IsControl(c)).ToArray());
-        return string.IsNullOrWhiteSpace(file) ? "image" : file.Length > 255 ? file[..255] : file;
-    }
+    private static string SafeName(string? name) => ImageFiles.SafeName(name);
 }

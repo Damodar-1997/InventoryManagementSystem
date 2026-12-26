@@ -68,6 +68,9 @@ public sealed class Tenant : IAuditable
     /// </summary>
     public long ContextVersion { get; private set; } = 1;
 
+    /// <summary>The business's own logo (a file of this tenant), shown in its app and on its bills; null for none.</summary>
+    public Guid? LogoFileId { get; private set; }
+
     public DateTimeOffset CreatedAt { get; private set; }
 
     public Guid? CreatedBy { get; private set; }
@@ -155,6 +158,8 @@ public sealed class Tenant : IAuditable
     public void AssignPlan(Guid planId) => PlanId = planId;
 
     public void BumpContextVersion() => ContextVersion++;
+
+    public void SetLogo(Guid? fileId) => LogoFileId = fileId;
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

@@ -22,6 +22,9 @@ public sealed class AppUser : IdentityUser<Guid>
 
     public Guid? DefaultBranchId { get; set; }
 
+    /// <summary>The user's profile picture (a file of the user's tenant); null for none.</summary>
+    public Guid? PhotoFileId { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public Guid? CreatedBy { get; set; }

@@ -7,6 +7,10 @@ namespace Inventory.Domain.Files;
 public static class FileOwnerTypes
 {
     public const string ProductImage = "product_image";
+
+    public const string TenantLogo = "tenant_logo";
+
+    public const string UserPhoto = "user_photo";
 }
 
 /// <summary>

@@ -1,9 +1,11 @@
 import type { BusinessProfile, UpdateBusinessProfileRequest, UpdateGstProfileRequest } from '@ims/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Store } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { PageHeader, QueryState } from '@/components/common'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { PictureField } from '@/components/pictures'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Field, Input, Select } from '@/components/ui/form'
 import { text } from '@/lib/formData'
@@ -43,7 +45,17 @@ export function SettingsPage() {
               <CardHeader>
                 <CardTitle>Business details</CardTitle>
               </CardHeader>
-              <CardContent>
+              <CardContent className="space-y-5">
+                <PictureField
+                  label="Business logo"
+                  hint="Shown in the menu for everyone in your business. JPEG, PNG or WebP, up to 2 MB; a square picture looks best."
+                  path="/api/v1/me/logo"
+                  pictureId={data.logoId}
+                  uploadPath="/api/v1/settings/logo"
+                  canEdit={has('settings.manage')}
+                  fallback={<Store className="size-8 text-muted-foreground" aria-hidden />}
+                  onChanged={(logoId) => onSaved({ ...data, logoId })}
+                />
                 <BusinessProfileForm
                   profile={data}
                   readOnly={!has('settings.manage')}

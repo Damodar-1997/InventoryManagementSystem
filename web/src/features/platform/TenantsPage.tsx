@@ -1,4 +1,4 @@
-import { type CreateTenantRequest, type PagedResult, type PlanView, type TenantDetail, type TenantStatus, type TenantSummary, toQuery } from '@ims/shared'
+import { type CreateTenantRequest, type PagedResult, type PictureView, type PlanView, type TenantDetail, type TenantStatus, type TenantSummary, toQuery } from '@ims/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, Search } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
@@ -14,6 +14,7 @@ import { Table, TBody, TD, TH, THead, TR } from '@/components/ui/table'
 import { useCan } from '@/lib/access'
 import { api, errorMessage } from '@/lib/api'
 import { formatDate, formatDateTime } from '@/lib/format'
+import { pictureProblem, pictureTypes } from '@/lib/pictures'
 
 const statusVariant = { pending: 'warning', active: 'success', suspended: 'danger', deactivated: 'neutral' } as const
 
@@ -135,9 +136,21 @@ function CreateTenantDialog({ open, onClose }: { open: boolean; onClose: () => v
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const plans = useQuery({ queryKey: ['platform', 'plans'], queryFn: () => api.getJson<PlanView[]>('/api/v1/platform/plans'), enabled: open })
+  const [logo, setLogo] = useState<File | null>(null)
+  const logoProblem = logo ? pictureProblem(logo) : null
   const create = useMutation({
-    mutationFn: (body: CreateTenantRequest) => api.send<TenantDetail>('POST', '/api/v1/platform/tenants', body),
+    // The logo goes up right after the business is created; if only the logo fails, it can be added on its page.
+    mutationFn: async ({ body, logo }: { body: CreateTenantRequest; logo: File | null }) => {
+      const tenant = await api.send<TenantDetail>('POST', '/api/v1/platform/tenants', body)
+      if (logo) {
+        const form = new FormData()
+        form.append('file', logo)
+        await api.upload<PictureView>('PUT', `/api/v1/platform/tenants/${tenant.id}/logo`, form).catch(() => undefined)
+      }
+      return tenant
+    },
     onSuccess: (tenant) => {
+      setLogo(null)
       void queryClient.invalidateQueries({ queryKey: ['platform', 'tenants'] })
       onClose()
       navigate(`/platform/tenants/${tenant.id}`)
@@ -147,8 +160,9 @@ function CreateTenantDialog({ open, onClose }: { open: boolean; onClose: () => v
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
+    if (logoProblem) return
     const legalName = text(form, 'legalName') ?? ''
-    create.mutate({
+    create.mutate({ logo, body: {
       tenantCode: (text(form, 'tenantCode') ?? '').toUpperCase(),
       legalName,
       displayName: text(form, 'displayName') ?? legalName,
@@ -160,7 +174,7 @@ function CreateTenantDialog({ open, onClose }: { open: boolean; onClose: () => v
         phone: text(form, 'phone'),
         password: String(form.get('password') ?? ''),
       },
-    })
+    } })
   }
 
   return (
@@ -190,6 +204,9 @@ function CreateTenantDialog({ open, onClose }: { open: boolean; onClose: () => v
           </Field>
           <Field label="Business code" hint="3–30 letters, digits or hyphens. Cannot be changed.">
             {(props) => <Input {...props} name="tenantCode" required minLength={3} maxLength={30} pattern="[A-Za-z][A-Za-z0-9\-]{2,29}" className="uppercase" />}
+          </Field>
+          <Field label="Business logo (optional)" hint="JPEG, PNG or WebP, up to 2 MB. It can also be added or changed later." error={logoProblem ?? undefined} className="sm:col-span-2">
+            {(props) => <Input {...props} type="file" accept={pictureTypes} className="h-auto py-1.5" onChange={(event) => setLogo(event.target.files?.[0] ?? null)} />}
           </Field>
           <Field label="Plan" hint="Sets which features start switched on.">
             {(props) => (

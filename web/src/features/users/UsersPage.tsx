@@ -1,6 +1,7 @@
 import { type CreateUserRequest, type PagedResult, type RoleView, toQuery, type UserDetail, type UserSummary } from '@ims/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, Search } from 'lucide-react'
+import { Avatar } from '@/components/pictures'
 import { type FormEvent, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { EmptyState, PageHeader, Pagination, QueryState } from '@/components/common'
@@ -101,10 +102,15 @@ export function UsersPage() {
                   {data.items.map((user) => (
                     <TR key={user.id}>
                       <TD>
-                        <Link to={`/users/${user.id}`} className="font-medium text-primary hover:underline">
-                          {user.fullName}
-                        </Link>
-                        {user.email && <div className="text-xs text-muted-foreground">{user.email}</div>}
+                        <div className="flex items-center gap-2.5">
+                          <Avatar path={`/api/v1/users/${user.id}/photo`} pictureId={user.photoId} name={user.fullName} className="size-8" />
+                          <div className="min-w-0">
+                            <Link to={`/users/${user.id}`} className="font-medium text-primary hover:underline">
+                              {user.fullName}
+                            </Link>
+                            {user.email && <div className="text-xs text-muted-foreground">{user.email}</div>}
+                          </div>
+                        </div>
                       </TD>
                       <TD className="font-mono text-xs">{user.userName}</TD>
                       <TD>{user.roles.join(', ') || '—'}</TD>

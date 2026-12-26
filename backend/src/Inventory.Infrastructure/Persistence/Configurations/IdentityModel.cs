@@ -1,3 +1,4 @@
+using Inventory.Domain.Files;
 using Inventory.Domain.Features;
 using Inventory.Domain.Tenancy;
 using Inventory.Infrastructure.Identity;
@@ -28,6 +29,10 @@ internal static class IdentityModel
             b.HasIndex(x => x.NormalizedEmail).IsUnique().HasFilter("normalized_email IS NOT NULL").HasDatabaseName("ux_users_email");
             b.HasIndex(x => x.NormalizedUserName).IsUnique().HasDatabaseName("ux_users_normalized_user_name");
             b.HasIndex(x => x.TenantId).HasDatabaseName("ix_users_tenant");
+            // The profile picture must be a file of the user's own tenant.
+            b.HasOne<FileAttachment>().WithMany()
+                .HasForeignKey(x => new { x.TenantId, x.PhotoFileId }).HasPrincipalKey(x => new { x.TenantId, x.Id })
+                .OnDelete(DeleteBehavior.Restrict);
 
             // UNIQUE (tenant_id, id) lets tenant tables reference users with a composite FK (added in SQL: tenant_id is nullable).
             b.HasIndex(x => new { x.TenantId, x.Id }).IsUnique().HasDatabaseName("ux_users_tenant_id");

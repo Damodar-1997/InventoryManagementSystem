@@ -1,12 +1,13 @@
 import type { PagedResult, TenantDetail, TenantStatus, UpdateBusinessProfileRequest, UserSummary } from '@ims/shared'
 import { toQuery } from '@ims/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Store } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { EmptyState, PageHeader, Pagination, QueryState } from '@/components/common'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { PictureField } from '@/components/pictures'
 import { Card, CardContent } from '@/components/ui/card'
 import { Dialog } from '@/components/ui/dialog'
 import { Field, Textarea } from '@/components/ui/form'
@@ -93,7 +94,17 @@ export function TenantDetailPage() {
                   label: 'Profile',
                   content: (
                     <Card>
-                      <CardContent className="pt-5">
+                      <CardContent className="pt-5 space-y-5">
+                        <PictureField
+                          label="Business logo"
+                          hint="Shown in the business's menu. JPEG, PNG or WebP, up to 2 MB."
+                          path={`/api/v1/platform/tenants/${tenantId}/logo`}
+                          pictureId={data.profile.logoId}
+                          uploadPath={`/api/v1/platform/tenants/${tenantId}/logo`}
+                          canEdit={canManage}
+                          fallback={<Store className="size-8 text-muted-foreground" aria-hidden />}
+                          onChanged={() => void queryClient.invalidateQueries({ queryKey: detailKey })}
+                        />
                         <BusinessProfileForm
                           profile={data.profile}
                           readOnly={!canManage}

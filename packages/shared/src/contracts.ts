@@ -45,7 +45,8 @@ export interface SessionInfo {
 
 /** GET /api/v1/me/context */
 export interface MeContext {
-  user: { id: string; fullName: string; userName: string; email: string | null; isPlatformAdmin: boolean; twoFactorEnabled: boolean }
+  /** photoId: the profile picture's file id (it changes when the picture is replaced), or null. */
+  user: { id: string; fullName: string; userName: string; email: string | null; isPlatformAdmin: boolean; twoFactorEnabled: boolean; photoId?: string | null }
   tenant: {
     id: string
     code: string
@@ -55,6 +56,8 @@ export interface MeContext {
     stateCode: string | null
     currencyCode: string
     timeZone: string
+    /** The business logo's file id (it changes when the logo is replaced), or null. */
+    logoId?: string | null
   } | null
   branches: { id: string; code: string; name: string; isDefault: boolean }[]
   defaultBranchId: string | null
@@ -75,6 +78,8 @@ export interface UserSummary {
   isLockedOut: boolean
   roles: string[]
   lastLoginAt: string | null
+  /** The profile picture's file id, or null. */
+  photoId?: string | null
 }
 
 export interface PermissionOverride {
@@ -143,6 +148,8 @@ export interface BusinessProfile {
   gstin: string | null
   pan: string | null
   stateCode: string | null
+  /** The business logo's file id, or null. */
+  logoId?: string | null
 }
 
 export type TenantStatus = 'pending' | 'active' | 'suspended' | 'deactivated'
@@ -1394,4 +1401,9 @@ export interface MessagingStatus {
   whatsAppReminders: boolean
   emailReady: boolean
   emailBillsAutomatic: boolean
+}
+
+/** A picture's file id after it was changed; null when it was removed. */
+export interface PictureView {
+  pictureId: string | null
 }

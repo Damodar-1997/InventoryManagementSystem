@@ -7,6 +7,7 @@ import { EmptyState, PageHeader, Pagination, QueryState } from '@/components/com
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { PictureField } from '@/components/pictures'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog } from '@/components/ui/dialog'
 import { Checkbox, Field, Input, Select } from '@/components/ui/form'
@@ -14,6 +15,8 @@ import { text } from '@/lib/formData'
 import { Table, TBody, TD, TH, THead, TR } from '@/components/ui/table'
 import { Tabs } from '@/components/ui/tabs'
 import { useCan } from '@/lib/access'
+import { initialsOf } from '@/lib/pictures'
+import { meContextKey } from '@/lib/queryClient'
 import { api, errorMessage } from '@/lib/api'
 import { formatDateTime, humanize } from '@/lib/format'
 import { usePermissions, useRoles } from './queries'
@@ -38,6 +41,7 @@ export function UserDetailPage() {
   const user = useQuery({ queryKey: ['users', 'detail', userId], queryFn: () => api.getJson<UserDetail>(`/api/v1/users/${userId}`) })
   const canManage = has('users.manage')
   const isSelf = context?.user.id === userId
+  const queryClient = useQueryClient()
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
@@ -57,6 +61,24 @@ export function UserDetailPage() {
               }
               actions={canManage && !isSelf && <UserActions user={data} />}
             />
+            <Card>
+              <CardContent className="pt-5">
+                <PictureField
+                  label="Profile picture"
+                  hint="Shown in the menu and the user list. JPEG, PNG or WebP, up to 2 MB."
+                  path={`/api/v1/users/${data.id}/photo`}
+                  pictureId={data.photoId}
+                  uploadPath={`/api/v1/users/${data.id}/photo`}
+                  canEdit={canManage}
+                  round
+                  fallback={<span className="text-xl font-semibold text-muted-foreground">{initialsOf(data.fullName) || '?'}</span>}
+                  onChanged={() => {
+                    void queryClient.invalidateQueries({ queryKey: ['users'] })
+                    if (isSelf) void queryClient.invalidateQueries({ queryKey: meContextKey })
+                  }}
+                />
+              </CardContent>
+            </Card>
             {isSelf && canManage && (
               <Alert>This is your own account. Another administrator must change your roles, permissions or status. Manage your password under My account.</Alert>
             )}

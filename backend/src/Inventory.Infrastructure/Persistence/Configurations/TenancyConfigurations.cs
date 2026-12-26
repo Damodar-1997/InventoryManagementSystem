@@ -1,3 +1,4 @@
+using Inventory.Domain.Files;
 using Inventory.Domain.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -28,6 +29,10 @@ internal sealed class TenantConfiguration : IEntityTypeConfiguration<Tenant>
         b.Property(x => x.AddressLine1).HasMaxLength(200);
         b.Property(x => x.AddressLine2).HasMaxLength(200);
         b.Property(x => x.City).HasMaxLength(100);
+        // The logo must be a file of the same tenant.
+        b.HasOne<FileAttachment>().WithMany()
+            .HasForeignKey(x => new { x.Id, x.LogoFileId }).HasPrincipalKey(x => new { x.TenantId, x.Id })
+            .OnDelete(DeleteBehavior.Restrict);
         b.Property(x => x.PostalCode).HasMaxLength(10);
         b.Property(x => x.Phone).HasMaxLength(20);
         b.Property(x => x.Email).HasMaxLength(256);

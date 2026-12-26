@@ -2,12 +2,14 @@ import type { SessionInfo } from '@ims/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { PageHeader, QueryState } from '@/components/common'
 import { Alert } from '@/components/ui/alert'
+import { PictureField } from '@/components/pictures'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ChangePasswordForm, TwoFactorSetupForm } from '@/features/auth/SecurityForms'
 import { SessionTable } from '@/features/users/UserDetailPage'
 import { useMeContext } from '@/lib/access'
 import { api, errorMessage } from '@/lib/api'
+import { initialsOf } from '@/lib/pictures'
 import { meContextKey } from '@/lib/queryClient'
 
 const sessionsKey = ['auth', 'sessions'] as const
@@ -26,6 +28,24 @@ export function AccountPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-4">
       <PageHeader title="My account" description={me ? `${me.user.fullName} · ${me.user.userName}${me.user.email ? ` · ${me.user.email}` : ''}` : undefined} />
+      {me?.tenant && (
+        // Platform administrators belong to no business, so they have no stored picture.
+        <Card>
+          <CardContent className="pt-5">
+            <PictureField
+              label="Profile picture"
+              hint="Shown in the menu and to your administrators. JPEG, PNG or WebP, up to 2 MB."
+              path="/api/v1/me/photo"
+              pictureId={me.user.photoId}
+              uploadPath="/api/v1/me/photo"
+              canEdit
+              round
+              fallback={<span className="text-xl font-semibold text-muted-foreground">{initialsOf(me.user.fullName) || '?'}</span>}
+              onChanged={() => void queryClient.invalidateQueries({ queryKey: meContextKey })}
+            />
+          </CardContent>
+        </Card>
+      )}
       <Card>
         <CardHeader>
           <CardTitle>Password</CardTitle>

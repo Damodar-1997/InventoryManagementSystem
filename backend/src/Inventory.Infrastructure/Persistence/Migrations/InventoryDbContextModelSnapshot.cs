@@ -2899,6 +2899,10 @@ namespace Inventory.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("legal_name");
 
+                    b.Property<Guid?>("LogoFileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("logo_file_id");
+
                     b.Property<string>("Pan")
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)")
@@ -2963,6 +2967,9 @@ namespace Inventory.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("PlanId")
                         .HasDatabaseName("ix_tenants_plan_id");
+
+                    b.HasIndex("Id", "LogoFileId")
+                        .HasDatabaseName("ix_tenants_id_logo_file_id");
 
                     b.ToTable("tenants", "platform", t =>
                         {
@@ -3207,6 +3214,10 @@ namespace Inventory.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("phone_number_confirmed");
 
+                    b.Property<Guid?>("PhotoFileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("photo_file_id");
+
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("text")
                         .HasColumnName("security_stamp");
@@ -3251,6 +3262,9 @@ namespace Inventory.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId", "Id")
                         .IsUnique()
                         .HasDatabaseName("ux_users_tenant_id");
+
+                    b.HasIndex("TenantId", "PhotoFileId")
+                        .HasDatabaseName("ix_users_tenant_id_photo_file_id");
 
                     b.ToTable("users", "identity");
                 });
@@ -4205,6 +4219,13 @@ namespace Inventory.Infrastructure.Persistence.Migrations
                         .HasForeignKey("PlanId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_tenants_feature_plans_plan_id");
+
+                    b.HasOne("Inventory.Domain.Files.FileAttachment", null)
+                        .WithMany()
+                        .HasForeignKey("Id", "LogoFileId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_tenants_file_attachments_id_logo_file_id");
                 });
 
             modelBuilder.Entity("Inventory.Domain.Tenancy.TenantSetting", b =>
@@ -4244,6 +4265,13 @@ namespace Inventory.Infrastructure.Persistence.Migrations
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_users_tenants_tenant_id");
+
+                    b.HasOne("Inventory.Domain.Files.FileAttachment", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "PhotoFileId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_users_file_attachments_tenant_id_photo_file_id");
                 });
 
             modelBuilder.Entity("Inventory.Infrastructure.Identity.LoginHistory", b =>

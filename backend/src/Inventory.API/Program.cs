@@ -87,6 +87,7 @@ try
     api.MapSalesEndpoints();
     api.MapReportEndpoints();
     api.MapNotificationEndpoints();
+    api.MapPictureEndpoints();
     api.MapPlatformEndpoints();
 
     await app.RunAsync();

@@ -17,7 +17,8 @@ public class ReportsTests(PostgresApi api)
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private static readonly string Today = DateOnly.FromDateTime(DateTime.UtcNow).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    // Reports count days in the business's time zone (India), not UTC: the two dates differ from midnight to 05:30 IST.
+    private static readonly string Today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTime.UtcNow, "Asia/Kolkata")).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     private sealed record Shop(TestTenant Tenant, HttpClient Owner, Guid WarehouseId, Guid BranchId, Dictionary<string, Guid> Units, Dictionary<string, Guid> Methods) : IDisposable
     {
