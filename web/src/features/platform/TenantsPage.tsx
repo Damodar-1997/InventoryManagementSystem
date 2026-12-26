@@ -31,9 +31,10 @@ export function TenantsPage() {
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(25)
   const [creating, setCreating] = useState(false)
 
-  const params = { search: search.trim() || undefined, status: status || undefined, page, pageSize: 25 }
+  const params = { search: search.trim() || undefined, status: status || undefined, page, pageSize }
   const tenants = useQuery({
     queryKey: ['platform', 'tenants', 'list', params],
     queryFn: () => api.getJson<PagedResult<TenantSummary>>(`/api/v1/platform/tenants${toQuery(params)}`),
@@ -122,7 +123,7 @@ export function TenantsPage() {
                   ))}
                 </TBody>
               </Table>
-              <Pagination page={data.page} pageSize={data.pageSize} totalCount={data.totalCount} onPageChange={setPage} />
+              <Pagination page={data.page} pageSize={data.pageSize} totalCount={data.totalCount} onPageChange={setPage} onPageSizeChange={(size) => (setPageSize(size), setPage(1))} />
             </>
           )
         }

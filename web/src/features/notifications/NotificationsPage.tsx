@@ -15,7 +15,8 @@ export function NotificationsPage() {
   const { has } = useCan()
   const [unread, setUnread] = useState(false)
   const [page, setPage] = useState(1)
-  const list = useNotifications({ unread, page, pageSize: 25 })
+  const [pageSize, setPageSize] = useState(25)
+  const list = useNotifications({ unread, page, pageSize })
   const { one, all } = useMarkRead()
   return (
     <div className="mx-auto max-w-4xl space-y-4">
@@ -81,7 +82,7 @@ export function NotificationsPage() {
                   </ul>
                 </CardContent>
               </Card>
-              <Pagination page={data.page} pageSize={data.pageSize} totalCount={data.totalCount} onPageChange={setPage} />
+              <Pagination page={data.page} pageSize={data.pageSize} totalCount={data.totalCount} onPageChange={setPage} onPageSizeChange={(size) => (setPageSize(size), setPage(1))} />
             </>
           )
         }

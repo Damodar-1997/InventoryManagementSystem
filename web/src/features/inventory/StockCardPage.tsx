@@ -19,7 +19,7 @@ import { InventoryNav, WarehouseFilter } from './StockPage'
 export function StockCardPage() {
   const { productId = '' } = useParams()
   const { can } = useCan()
-  const { params, update, page } = useFilters()
+  const { params, update, page, pageSize, setPageSize } = useFilters(50)
   const warehouseId = params.get('warehouse') ?? ''
   const from = params.get('from') ?? ''
   const to = params.get('to') ?? ''
@@ -29,7 +29,7 @@ export function StockCardPage() {
     queryKey: inventoryKeys.product(productId, warehouseId),
     queryFn: () => api.getJson<ProductStockView>(`/api/v1/inventory/products/${productId}/stock${toQuery({ warehouseId: warehouseId || undefined })}`),
   })
-  const cardQuery = { warehouseId: warehouseId || undefined, from: from || undefined, to: to || undefined, page, pageSize: 50 }
+  const cardQuery = { warehouseId: warehouseId || undefined, from: from || undefined, to: to || undefined, page, pageSize }
   const card = useQuery({
     queryKey: inventoryKeys.card(productId, cardQuery),
     queryFn: () => api.getJson<StockCardView>(`/api/v1/inventory/products/${productId}/card${toQuery(cardQuery)}`),
@@ -103,7 +103,7 @@ export function StockCardPage() {
                     <Total label="Out" value={data.quantityOut} decimals={data.product.unitDecimals} />
                     <Total label="Closing" value={data.closing} decimals={data.product.unitDecimals} />
                   </dl>
-                  <MovementsTable movements={data.movements} decimals={data.product.unitDecimals} running onPageChange={(next) => update({ page: String(next) })} />
+                  <MovementsTable movements={data.movements} decimals={data.product.unitDecimals} running onPageChange={(next) => update({ page: String(next) })} onPageSizeChange={setPageSize} />
                 </>
               )}
             </QueryState>
@@ -166,12 +166,14 @@ export function MovementsTable({
   running = false,
   showProduct = false,
   onPageChange,
+  onPageSizeChange,
 }: {
   movements: PagedResult<MovementView>
   decimals?: number
   running?: boolean
   showProduct?: boolean
   onPageChange: (page: number) => void
+  onPageSizeChange?: (pageSize: number) => void
 }) {
   if (movements.items.length === 0) return <EmptyState>No movements in this period.</EmptyState>
   const cost = movements.items.some((m) => m.unitCost !== null)
@@ -236,19 +238,19 @@ export function MovementsTable({
           ))}
         </TBody>
       </Table>
-      <Pagination page={movements.page} pageSize={movements.pageSize} totalCount={movements.totalCount} onPageChange={onPageChange} />
+      <Pagination page={movements.page} pageSize={movements.pageSize} totalCount={movements.totalCount} onPageChange={onPageChange} onPageSizeChange={onPageSizeChange} />
     </>
   )
 }
 
 /** The whole ledger, newest first, filtered by type and dates. */
 export function MovementsPage() {
-  const { params, update, page } = useFilters()
+  const { params, update, page, pageSize, setPageSize } = useFilters(50)
   const warehouseId = params.get('warehouse') ?? ''
   const type = params.get('type') ?? ''
   const from = params.get('from') ?? ''
   const to = params.get('to') ?? ''
-  const query = { warehouseId: warehouseId || undefined, type: type || undefined, from: from || undefined, to: to || undefined, page, pageSize: 50 }
+  const query = { warehouseId: warehouseId || undefined, type: type || undefined, from: from || undefined, to: to || undefined, page, pageSize }
   const movements = useQuery({
     queryKey: ['inventory', 'movements', query],
     queryFn: () => api.getJson<PagedResult<MovementView>>(`/api/v1/inventory/movements${toQuery(query)}`),
@@ -271,7 +273,7 @@ export function MovementsPage() {
         <Input aria-label="From" type="date" className="w-40" value={from} onChange={(event) => update({ from: event.target.value })} />
         <Input aria-label="To" type="date" className="w-40" value={to} onChange={(event) => update({ to: event.target.value })} />
       </div>
-      <QueryState query={movements}>{(data) => <MovementsTable movements={data} showProduct onPageChange={(next) => update({ page: String(next) })} />}</QueryState>
+      <QueryState query={movements}>{(data) => <MovementsTable movements={data} showProduct onPageChange={(next) => update({ page: String(next) })} onPageSizeChange={setPageSize} />}</QueryState>
     </div>
   )
 }

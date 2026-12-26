@@ -32,9 +32,10 @@ export function UsersPage() {
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(25)
   const [creating, setCreating] = useState(false)
 
-  const params = { search: search.trim() || undefined, isActive: status === '' ? undefined : status === 'active', page, pageSize: 25 }
+  const params = { search: search.trim() || undefined, isActive: status === '' ? undefined : status === 'active', page, pageSize }
   const users = useQuery({
     queryKey: ['users', 'list', params],
     queryFn: () => api.getJson<PagedResult<UserSummary>>(`/api/v1/users${toQuery(params)}`),
@@ -122,7 +123,7 @@ export function UsersPage() {
                   ))}
                 </TBody>
               </Table>
-              <Pagination page={data.page} pageSize={data.pageSize} totalCount={data.totalCount} onPageChange={setPage} />
+              <Pagination page={data.page} pageSize={data.pageSize} totalCount={data.totalCount} onPageChange={setPage} onPageSizeChange={(size) => (setPageSize(size), setPage(1))} />
             </>
           )
         }

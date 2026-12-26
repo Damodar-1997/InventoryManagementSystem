@@ -114,11 +114,11 @@ export function CountSheetPage() {
 function Sheet({ count }: { count: AdjustmentView }) {
   const { can } = useCan()
   const queryClient = useQueryClient()
-  const { params, update, page } = useFilters()
+  const { params, update, page, pageSize, setPageSize } = useFilters(50)
   const { search, setSearch, q } = useSearchBox()
   const filter = params.get('filter') ?? ''
   const canCount = can({ permission: 'inventory.count' })
-  const query = { q: q || undefined, filter: filter || undefined, page, pageSize: 50 }
+  const query = { q: q || undefined, filter: filter || undefined, page, pageSize }
   const lines = useQuery({
     queryKey: inventoryKeys.countLines(count.id, query),
     queryFn: () => api.getJson<CountLinesPage>(`/api/v1/inventory/counts/${count.id}/lines${toQuery(query)}`),
@@ -229,7 +229,7 @@ function Sheet({ count }: { count: AdjustmentView }) {
                   ))}
                 </TBody>
               </Table>
-              <Pagination page={data.lines.page} pageSize={data.lines.pageSize} totalCount={data.lines.totalCount} onPageChange={(next) => update({ page: String(next) })} />
+              <Pagination page={data.lines.page} pageSize={data.lines.pageSize} totalCount={data.lines.totalCount} onPageChange={(next) => update({ page: String(next) })} onPageSizeChange={setPageSize} />
             </>
           )
         }

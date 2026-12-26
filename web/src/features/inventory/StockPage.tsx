@@ -68,7 +68,7 @@ export function WarehouseFilter({ value, onChange }: { value: string; onChange: 
 
 export function StockPage() {
   const { can } = useCan()
-  const { params, update, page } = useFilters()
+  const { params, update, page, pageSize, setPageSize } = useFilters()
   const { search, setSearch, q } = useSearchBox()
   const level = params.get('level') ?? ''
   const warehouseId = params.get('warehouse') ?? ''
@@ -76,7 +76,7 @@ export function StockPage() {
   const sort = params.get('sort') ?? 'name'
   const categories = useCategories()
 
-  const query = { q: q || undefined, level: level || undefined, warehouseId: warehouseId || undefined, categoryId: categoryId || undefined, sort, page, pageSize: 25 }
+  const query = { q: q || undefined, level: level || undefined, warehouseId: warehouseId || undefined, categoryId: categoryId || undefined, sort, page, pageSize }
   const stock = useQuery({
     queryKey: inventoryKeys.stock(query),
     queryFn: () => api.getJson<PagedResult<StockRow>>(`/api/v1/inventory/stock${toQuery(query)}`),
@@ -182,7 +182,7 @@ export function StockPage() {
                   ))}
                 </TBody>
               </Table>
-              <Pagination page={data.page} pageSize={data.pageSize} totalCount={data.totalCount} onPageChange={(next) => update({ page: String(next) })} />
+              <Pagination page={data.page} pageSize={data.pageSize} totalCount={data.totalCount} onPageChange={(next) => update({ page: String(next) })} onPageSizeChange={setPageSize} />
             </>
           )
         }

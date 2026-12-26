@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, useSearchParams } from 'react-router'
 import { ListExportButtons } from '@/components/ExportButtons'
 import { EmptyState, PageHeader, Pagination, QueryState } from '@/components/common'
+import { pageSizeFrom } from '@/lib/paging'
 import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { Input, Select } from '@/components/ui/form'
@@ -60,6 +61,7 @@ export function ProductsPage() {
   const status = params.get('status') ?? ''
   const sort = params.get('sort') ?? 'name'
   const page = Number(params.get('page') ?? '1') || 1
+  const pageSize = pageSizeFrom(params.get('pageSize'))
   const categories = useCategories()
 
   // The search, filters and page live in the address, so a reload or a link keeps them.
@@ -81,7 +83,7 @@ export function ProductsPage() {
     setParams(next, { replace: true })
   }, [q, params, setParams])
 
-  const query = { q: q || undefined, categoryId: categoryId || undefined, status: status || undefined, sort, page, pageSize: 25 }
+  const query = { q: q || undefined, categoryId: categoryId || undefined, status: status || undefined, sort, page, pageSize }
   const products = useQuery({
     queryKey: productKeys.list(query),
     queryFn: () => api.getJson<PagedResult<ProductListItem>>(`/api/v1/products${toQuery(query)}`),
@@ -196,7 +198,7 @@ export function ProductsPage() {
                   ))}
                 </TBody>
               </Table>
-              <Pagination page={data.page} pageSize={data.pageSize} totalCount={data.totalCount} onPageChange={(next) => update({ page: String(next) })} />
+              <Pagination page={data.page} pageSize={data.pageSize} totalCount={data.totalCount} onPageChange={(next) => update({ page: String(next) })} onPageSizeChange={(size) => update({ pageSize: size === 25 ? '' : String(size) })} />
             </>
           )
         }

@@ -34,6 +34,7 @@ function dayBoundary(date: string, end: boolean): string | undefined {
 export function AuditLogView({ endpoint, showTenant = false, scope }: { endpoint: string; showTenant?: boolean; scope?: { entityType: string; entityId: string } }) {
   const [filters, setFilters] = useState({ from: '', to: '', action: '', entityType: '' })
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(25)
   const [open, setOpen] = useState<string | null>(null)
 
   const params = {
@@ -42,7 +43,7 @@ export function AuditLogView({ endpoint, showTenant = false, scope }: { endpoint
     action: filters.action.trim() || undefined,
     entityType: filters.entityType.trim() || undefined,
     page,
-    pageSize: 25,
+    pageSize,
   }
   const scoped = scope ? { ...params, ...scope } : params
   const logs = useQuery({
@@ -126,7 +127,7 @@ export function AuditLogView({ endpoint, showTenant = false, scope }: { endpoint
                   ))}
                 </TBody>
               </Table>
-              <Pagination page={data.page} pageSize={data.pageSize} totalCount={data.totalCount} onPageChange={setPage} />
+              <Pagination page={data.page} pageSize={data.pageSize} totalCount={data.totalCount} onPageChange={setPage} onPageSizeChange={(size) => (setPageSize(size), setPage(1))} />
             </>
           )
         }

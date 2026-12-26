@@ -484,9 +484,10 @@ function SessionsTab({ userId, readOnly }: { userId: string; readOnly: boolean }
 
 function LoginHistoryTab({ userId }: { userId: string }) {
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(25)
   const history = useQuery({
-    queryKey: ['users', 'login-history', userId, page],
-    queryFn: () => api.getJson<PagedResult<LoginHistoryItem>>(`/api/v1/users/${userId}/login-history?page=${page}&pageSize=20`),
+    queryKey: ['users', 'login-history', userId, page, pageSize],
+    queryFn: () => api.getJson<PagedResult<LoginHistoryItem>>(`/api/v1/users/${userId}/login-history?page=${page}&pageSize=${pageSize}`),
     placeholderData: (previous) => previous,
   })
 
@@ -520,7 +521,7 @@ function LoginHistoryTab({ userId }: { userId: string }) {
                 ))}
               </TBody>
             </Table>
-            <Pagination page={data.page} pageSize={data.pageSize} totalCount={data.totalCount} onPageChange={setPage} />
+            <Pagination page={data.page} pageSize={data.pageSize} totalCount={data.totalCount} onPageChange={setPage} onPageSizeChange={(size) => (setPageSize(size), setPage(1))} />
           </div>
         )
       }

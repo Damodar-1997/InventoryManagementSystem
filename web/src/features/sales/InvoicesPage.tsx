@@ -44,17 +44,17 @@ export function SalesNav() {
 
 export function InvoicesPage() {
   const { can } = useCan()
-  const { params, update, page } = useFilters()
+  const { params, update, page, pageSize, setPageSize } = useFilters()
   const { search, setSearch, q } = useSearchBox()
   const status = params.get('status') ?? ''
   const payment = params.get('payment') ?? ''
   const from = params.get('from') ?? ''
   const to = params.get('to') ?? ''
-  const query = { q, status, payment, from, to, page }
+  const query = { q, status, payment, from, to, page, pageSize }
   const invoices = useQuery({
     queryKey: salesKeys.invoices(query),
     queryFn: () => {
-      const search = new URLSearchParams({ page: String(page), pageSize: '25' })
+      const search = new URLSearchParams({ page: String(page), pageSize: String(pageSize) })
       for (const [key, value] of Object.entries({ q, status, payment, from, to })) if (value) search.set(key, value)
       return api.getJson<PagedResult<InvoiceListItem>>(`/api/v1/sales/invoices?${search}`)
     },
@@ -137,7 +137,7 @@ export function InvoicesPage() {
                   ))}
                 </TBody>
               </Table>
-              <Pagination page={data.page} pageSize={data.pageSize} totalCount={data.totalCount} onPageChange={(p) => update({ page: String(p) })} />
+              <Pagination page={data.page} pageSize={data.pageSize} totalCount={data.totalCount} onPageChange={(p) => update({ page: String(p) })} onPageSizeChange={setPageSize} />
             </>
           )
         }
@@ -147,13 +147,13 @@ export function InvoicesPage() {
 }
 
 export function PaymentsPage() {
-  const { params, update, page } = useFilters()
+  const { params, update, page, pageSize, setPageSize } = useFilters()
   const from = params.get('from') ?? ''
   const to = params.get('to') ?? ''
   const payments = useQuery({
-    queryKey: salesKeys.payments({ from, to, page }),
+    queryKey: salesKeys.payments({ from, to, page, pageSize }),
     queryFn: () => {
-      const search = new URLSearchParams({ page: String(page), pageSize: '25' })
+      const search = new URLSearchParams({ page: String(page), pageSize: String(pageSize) })
       if (from) search.set('from', from)
       if (to) search.set('to', to)
       return api.getJson<PagedResult<PaymentView>>(`/api/v1/sales/payments?${search}`)
@@ -168,12 +168,12 @@ export function PaymentsPage() {
         <Input type="date" aria-label="From" value={from} onChange={(e) => update({ from: e.target.value })} className="w-40" />
         <Input type="date" aria-label="To" value={to} onChange={(e) => update({ to: e.target.value })} className="w-40" />
       </div>
-      <QueryState query={payments}>{(data) => <PaymentsTable data={data} onPage={(p) => update({ page: String(p) })} />}</QueryState>
+      <QueryState query={payments}>{(data) => <PaymentsTable data={data} onPage={(p) => update({ page: String(p) })} onPageSize={setPageSize} />}</QueryState>
     </div>
   )
 }
 
-export function PaymentsTable({ data, onPage }: { data: PagedResult<PaymentView>; onPage: (page: number) => void }) {
+export function PaymentsTable({ data, onPage, onPageSize }: { data: PagedResult<PaymentView>; onPage: (page: number) => void; onPageSize?: (pageSize: number) => void }) {
   if (data.items.length === 0) return <EmptyState>No payments yet.</EmptyState>
   return (
     <>
@@ -232,7 +232,7 @@ export function PaymentsTable({ data, onPage }: { data: PagedResult<PaymentView>
           ))}
         </TBody>
       </Table>
-      <Pagination page={data.page} pageSize={data.pageSize} totalCount={data.totalCount} onPageChange={onPage} />
+      <Pagination page={data.page} pageSize={data.pageSize} totalCount={data.totalCount} onPageChange={onPage} onPageSizeChange={onPageSize} />
     </>
   )
 }

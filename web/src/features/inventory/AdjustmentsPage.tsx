@@ -16,12 +16,12 @@ import { InventoryNav, WarehouseFilter } from './StockPage'
 /** Posted stock documents (opening, in, out, damage, expiry, correction), or physical counts with `counts`. */
 export function AdjustmentsPage({ counts = false }: { counts?: boolean }) {
   const { can } = useCan()
-  const { params, update, page } = useFilters()
+  const { params, update, page, pageSize, setPageSize } = useFilters()
   const { search, setSearch, q } = useSearchBox()
   const type = counts ? 'physical_count' : (params.get('type') ?? '')
   const status = params.get('status') ?? ''
   const warehouseId = params.get('warehouse') ?? ''
-  const query = { type: type || undefined, status: status || undefined, warehouseId: warehouseId || undefined, q: q || undefined, page, pageSize: 25 }
+  const query = { type: type || undefined, status: status || undefined, warehouseId: warehouseId || undefined, q: q || undefined, page, pageSize }
   const list = useQuery({
     queryKey: inventoryKeys.adjustments(query),
     queryFn: () => api.getJson<PagedResult<AdjustmentListItem>>(`/api/v1/inventory/adjustments${toQuery(query)}`),
@@ -118,7 +118,7 @@ export function AdjustmentsPage({ counts = false }: { counts?: boolean }) {
                   ))}
                 </TBody>
               </Table>
-              <Pagination page={data.page} pageSize={data.pageSize} totalCount={data.totalCount} onPageChange={(next) => update({ page: String(next) })} />
+              <Pagination page={data.page} pageSize={data.pageSize} totalCount={data.totalCount} onPageChange={(next) => update({ page: String(next) })} onPageSizeChange={setPageSize} />
             </>
           )
         }

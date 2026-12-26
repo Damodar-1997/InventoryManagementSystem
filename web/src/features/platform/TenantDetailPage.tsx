@@ -188,8 +188,9 @@ function StatusActions({ tenant }: { tenant: TenantDetail }) {
 function TenantUsers({ tenantId }: { tenantId: string }) {
   const { has } = useCan()
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(25)
   const [resetting, setResetting] = useState<UserSummary | null>(null)
-  const params = { page, pageSize: 25 }
+  const params = { page, pageSize }
   const users = useQuery({
     queryKey: ['platform', 'tenants', tenantId, 'users', params],
     queryFn: () => api.getJson<PagedResult<UserSummary>>(`/api/v1/platform/tenants/${tenantId}/users${toQuery(params)}`),
@@ -239,7 +240,7 @@ function TenantUsers({ tenantId }: { tenantId: string }) {
                 ))}
               </TBody>
             </Table>
-            <Pagination page={data.page} pageSize={data.pageSize} totalCount={data.totalCount} onPageChange={setPage} />
+            <Pagination page={data.page} pageSize={data.pageSize} totalCount={data.totalCount} onPageChange={setPage} onPageSizeChange={(size) => (setPageSize(size), setPage(1))} />
             <ResetPasswordDialog
               open={resetting !== null}
               onClose={() => setResetting(null)}

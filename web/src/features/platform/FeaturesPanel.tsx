@@ -296,11 +296,12 @@ function PlanCard({ tenantId, onApplied }: { tenantId: string; onApplied: (resul
 function FeatureHistory({ tenantId, names }: { tenantId: string; names: Names }) {
   const [featureCode, setFeatureCode] = useState('')
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(25)
   const history = useQuery({
-    queryKey: ['platform', 'tenants', tenantId, 'feature-history', featureCode, page],
+    queryKey: ['platform', 'tenants', tenantId, 'feature-history', featureCode, page, pageSize],
     queryFn: () =>
       api.getJson<PagedResult<FeatureHistoryItem>>(
-        `/api/v1/platform/tenants/${tenantId}/features/history?page=${page}&pageSize=20${featureCode ? `&featureCode=${encodeURIComponent(featureCode)}` : ''}`,
+        `/api/v1/platform/tenants/${tenantId}/features/history?page=${page}&pageSize=${pageSize}${featureCode ? `&featureCode=${encodeURIComponent(featureCode)}` : ''}`,
       ),
     placeholderData: (previous) => previous,
   })
@@ -354,7 +355,7 @@ function FeatureHistory({ tenantId, names }: { tenantId: string; names: Names })
                     </li>
                   ))}
                 </ol>
-                <Pagination page={data.page} pageSize={data.pageSize} totalCount={data.totalCount} onPageChange={setPage} />
+                <Pagination page={data.page} pageSize={data.pageSize} totalCount={data.totalCount} onPageChange={setPage} onPageSizeChange={(size) => (setPageSize(size), setPage(1))} />
               </div>
             )
           }

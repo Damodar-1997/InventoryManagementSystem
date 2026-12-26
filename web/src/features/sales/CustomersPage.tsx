@@ -26,14 +26,14 @@ import { balanceText, customerKeys, customerTypeLabels, ledgerTypeLabels, useMes
 
 export function CustomersPage() {
   const { can } = useCan()
-  const { params, update, page } = useFilters()
+  const { params, update, page, pageSize, setPageSize } = useFilters()
   const { search, setSearch, q } = useSearchBox()
   const status = params.get('status') ?? ''
   const due = params.get('due') === 'true'
   const customers = useQuery({
-    queryKey: customerKeys.list({ q, status, due, page }),
+    queryKey: customerKeys.list({ q, status, due, page, pageSize }),
     queryFn: () => {
-      const search = new URLSearchParams({ page: String(page), pageSize: '25' })
+      const search = new URLSearchParams({ page: String(page), pageSize: String(pageSize) })
       if (q) search.set('q', q)
       if (status) search.set('status', status)
       if (due) search.set('due', 'true')
@@ -100,7 +100,7 @@ export function CustomersPage() {
                   ))}
                 </TBody>
               </Table>
-              <Pagination page={data.page} pageSize={data.pageSize} totalCount={data.totalCount} onPageChange={(p) => update({ page: String(p) })} />
+              <Pagination page={data.page} pageSize={data.pageSize} totalCount={data.totalCount} onPageChange={(p) => update({ page: String(p) })} onPageSizeChange={setPageSize} />
             </>
           )
         }
@@ -313,9 +313,10 @@ function CustomerEditor({ customer, actions }: { customer: CustomerView | null; 
 
 function Ledger({ customer }: { customer: CustomerView }) {
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(25)
   const ledger = useQuery({
-    queryKey: customerKeys.ledger(customer.id, { page, v: customer.version }),
-    queryFn: () => api.getJson<CustomerLedgerView>(`/api/v1/customers/${customer.id}/ledger?page=${page}&pageSize=25`),
+    queryKey: customerKeys.ledger(customer.id, { page, pageSize, v: customer.version }),
+    queryFn: () => api.getJson<CustomerLedgerView>(`/api/v1/customers/${customer.id}/ledger?page=${page}&pageSize=${pageSize}`),
     placeholderData: keepPreviousData,
   })
   return (
@@ -365,7 +366,7 @@ function Ledger({ customer }: { customer: CustomerView }) {
                     ))}
                   </TBody>
                 </Table>
-                <Pagination page={data.entries.page} pageSize={data.entries.pageSize} totalCount={data.entries.totalCount} onPageChange={setPage} />
+                <Pagination page={data.entries.page} pageSize={data.entries.pageSize} totalCount={data.entries.totalCount} onPageChange={setPage} onPageSizeChange={(size) => (setPageSize(size), setPage(1))} />
               </>
             )
           }
