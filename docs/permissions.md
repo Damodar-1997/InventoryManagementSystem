@@ -116,6 +116,8 @@ Rules enforced by the API:
   has a credit limit and the new balance stays within it (`422 credit_not_allowed` / `credit_limit_exceeded`).
   Changing a credit limit needs `customers.credit_limit.manage`.
 - **Warehouses.** As for inventory: a user bills only from the warehouses of their assigned branches.
+- **Batches.** Without a chosen batch, a bill line takes stock from unexpired batches, earliest expiry first, across
+  several batches if needed, then from stock held without a batch. Expired batches are never sold.
 - **Cancelling.** Only in the month of the invoice, and only before any return against it. The stock comes back at the
   original cost; money received becomes the customer's credit, or is paid back (a walk-in is always paid back).
   Invoices are never edited or deleted: the database refuses it for every role.

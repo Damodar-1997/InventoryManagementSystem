@@ -113,7 +113,14 @@ public sealed record BillingSetup(
     string? SellerStateCode,
     bool CanOverridePrice,
     bool CanDiscountAboveLimit,
-    bool CanManageCustomers);
+    bool CanManageCustomers,
+    IReadOnlyList<SaleCategory> Categories);
+
+/// <summary>An active category with active products in it: a tab on the billing screen.</summary>
+public sealed record SaleCategory(Guid Id, string Name, int ProductCount);
+
+/// <summary>Products for the billing screen: a search (barcode, name, SKU) or, with no search, browsing (optionally one category).</summary>
+public sealed record SaleProductQuery(string? Q, Guid? WarehouseId, Guid? CategoryId, bool? Browse);
 
 public sealed record BillingWarehouse(Guid Id, string Name, Guid BranchId, string BranchName, string? StateCode, bool IsDefault);
 
@@ -134,7 +141,10 @@ public sealed record SaleProduct(
     IReadOnlyList<SaleUnit> Units,
     IReadOnlyList<SaleBatch> Batches,
     string? MatchedBarcode,
-    Guid? MatchedUnitId);
+    Guid? MatchedUnitId,
+    Guid? CategoryId,
+    // ImageId changes when the picture changes, so the screen knows to fetch it again. Null: no picture.
+    Guid? ImageId);
 
 // ---- Invoices ------------------------------------------------------------------------------------------------------
 
@@ -254,7 +264,7 @@ public interface IInvoiceService
 {
     Task<Result<BillingSetup>> SetupAsync(CancellationToken cancellationToken);
 
-    Task<Result<IReadOnlyList<SaleProduct>>> FindProductsAsync(string? q, Guid? warehouseId, CancellationToken cancellationToken);
+    Task<Result<IReadOnlyList<SaleProduct>>> FindProductsAsync(SaleProductQuery query, CancellationToken cancellationToken);
 
     Task<Result<InvoiceCreated>> CreateAsync(CreateInvoiceRequest request, CancellationToken cancellationToken);
 

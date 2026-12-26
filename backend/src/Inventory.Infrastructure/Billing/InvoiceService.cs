@@ -41,7 +41,8 @@ internal sealed class InvoiceService(
     ITenantContext context,
     IClock clock) : IInvoiceService
 {
-    private const int ProductLimit = 15;
+    private const int ProductLimit = 40;
+    private const int BrowseLimit = 120;
     private const int MaxPayments = 6;
 
     public async Task<Result<BillingSetup>> SetupAsync(CancellationToken cancellationToken)
@@ -64,21 +65,47 @@ internal sealed class InvoiceService(
             tax?.SellerStateCode,
             effective.Contains(PermissionCodes.SalesPriceOverride),
             effective.Contains(PermissionCodes.SalesDiscountAboveLimit),
-            customersOn && effective.Contains(PermissionCodes.CustomersManage));
+            customersOn && effective.Contains(PermissionCodes.CustomersManage),
+            await CategoriesAsync(cancellationToken).ConfigureAwait(false));
     }
 
-    public async Task<Result<IReadOnlyList<SaleProduct>>> FindProductsAsync(string? q, Guid? warehouseId, CancellationToken cancellationToken)
+    private async Task<List<SaleCategory>> CategoriesAsync(CancellationToken cancellationToken)
     {
-        var term = q?.Trim();
-        if (string.IsNullOrEmpty(term))
+        var counts = await db.Products.AsNoTracking().Where(p => p.Status == ProductStatus.Active && p.CategoryId != null)
+            .GroupBy(p => p.CategoryId!.Value).Select(g => new { Id = g.Key, Count = g.Count() })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        var ids = counts.Select(c => c.Id).ToList();
+        var names = await db.Categories.AsNoTracking().Where(c => c.IsActive && ids.Contains(c.Id))
+            .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken).ConfigureAwait(false);
+        return counts.Where(c => names.ContainsKey(c.Id)).Select(c => new SaleCategory(c.Id, names[c.Id], c.Count))
+            .OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
+    public async Task<Result<IReadOnlyList<SaleProduct>>> FindProductsAsync(SaleProductQuery query, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        var term = query.Q?.Trim();
+        if (string.IsNullOrEmpty(term) && query.Browse != true)
         {
             return Array.Empty<SaleProduct>();
         }
 
-        var warehouse = warehouseId is { } wid ? await warehouses.FindAsync(wid, cancellationToken).ConfigureAwait(false) : null;
+        var warehouse = query.WarehouseId is { } wid ? await warehouses.FindAsync(wid, cancellationToken).ConfigureAwait(false) : null;
         if (warehouse is null)
         {
             return FieldErrors.For("warehouseId", "Choose the warehouse you are selling from.");
+        }
+
+        if (string.IsNullOrEmpty(term))
+        {
+            var active = db.Products.AsNoTracking().Where(p => p.Status == ProductStatus.Active);
+            if (query.CategoryId is { } categoryId)
+            {
+                active = active.Where(p => p.CategoryId == categoryId);
+            }
+
+            var browsed = await active.OrderBy(p => p.Name).Take(BrowseLimit).Select(p => p.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+            return await DescribeAsync(browsed, warehouse.Id, null, cancellationToken).ConfigureAwait(false);
         }
 
         // An exact barcode wins and says which pack was scanned.
@@ -91,9 +118,14 @@ internal sealed class InvoiceService(
             .Where(p => p.Id == scannedId || EF.Functions.ILike(p.Name, pattern, "\\") || EF.Functions.ILike(p.Sku, pattern, "\\"))
             .OrderBy(p => p.Id == scannedId ? 0 : 1).ThenBy(p => p.Name).Take(ProductLimit).Select(p => p.Id)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return await DescribeAsync(ids, warehouse.Id, scanned is null ? null : (scanned.ProductId, scanned.Code, scanned.UnitId), cancellationToken).ConfigureAwait(false);
+    }
 
+    private async Task<List<SaleProduct>> DescribeAsync(List<Guid> ids, Guid warehouseId, (Guid ProductId, string Code, Guid? UnitId)? scanned, CancellationToken cancellationToken)
+    {
+        var scannedId = scanned?.ProductId;
         var products = await StockLines.LoadProductsAsync(db, ids, cancellationToken).ConfigureAwait(false);
-        var balances = await db.StockBalances.AsNoTracking().Where(b => b.WarehouseId == warehouse.Id && ids.Contains(b.ProductId))
+        var balances = await db.StockBalances.AsNoTracking().Where(b => b.WarehouseId == warehouseId && ids.Contains(b.ProductId))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         var batchIds = balances.Where(b => b.BatchId != null).Select(b => b.BatchId!.Value).ToList();
         var batches = await db.ProductBatches.AsNoTracking().Where(b => batchIds.Contains(b.Id)).ToDictionaryAsync(b => b.Id, cancellationToken).ConfigureAwait(false);
@@ -120,7 +152,7 @@ internal sealed class InvoiceService(
             var isScanned = id == scannedId;
             result.Add(new SaleProduct(
                 p.Id, p.Sku, p.Name, p.HsnCode, p.GstRate, p.PriceIncludesTax, CatalogNames.Of(p.TrackingMode), own.Sum(b => b.Available),
-                SaleUnits(sp), saleBatches, isScanned ? scanned!.Code : null, isScanned ? scanned!.UnitId : null));
+                SaleUnits(sp), saleBatches, isScanned ? scanned!.Value.Code : null, isScanned ? scanned!.Value.UnitId : null, p.CategoryId, p.ImageFileId));
         }
 
         return result;
@@ -287,8 +319,15 @@ internal sealed class InvoiceService(
                 var item = invoice.AddItem(new SalesInvoiceItemData(
                     p.Id, p.Name, p.HsnCode, line.BatchId, line.Unit.UnitId, line.Unit.Factor, line.Quantity, line.BaseQuantity, line.Mrp,
                     line.ListPrice, line.UnitPrice, line.PriceChanged ? context.UserId : null, line.DiscountPercent), result, now);
-                movements.Add(new StockMovementRequest(
-                    warehouse.Id, p.Id, line.BatchId, -line.BaseQuantity, null, StockTxnType.Sale, line.Unit.UnitId, -line.Quantity, line.Unit.Factor, item.Id));
+                // One stock row per batch the line draws on; the quantity entered (in the sale unit) is split the same way.
+                foreach (var portion in line.Portions)
+                {
+                    var entered = line.Portions.Count == 1
+                        ? line.Quantity
+                        : decimal.Round(portion.BaseQuantity / line.Unit.Factor, StockMath.QuantityDecimals, MidpointRounding.AwayFromZero);
+                    movements.Add(new StockMovementRequest(
+                        warehouse.Id, p.Id, portion.BatchId, -portion.BaseQuantity, null, StockTxnType.Sale, line.Unit.UnitId, -entered, line.Unit.Factor, item.Id));
+                }
             }
 
             var postedStock = await posting.PostAsync(
@@ -298,9 +337,14 @@ internal sealed class InvoiceService(
                 return Rollback(postedStock.Error!);
             }
 
-            foreach (var (item, movement) in invoice.Items.Zip(postedStock.Value!))
+            // A line's cost is the weighted cost of the stock rows it drew on.
+            var byLine = postedStock.Value!.ToLookup(m => m.ReferenceLineId);
+            foreach (var item in invoice.Items)
             {
-                invoice.RecordCost(item, movement.UnitCost);
+                var rows = byLine[item.Id].ToList();
+                var quantity = rows.Sum(r => -r.Quantity);
+                var cost = quantity == 0 ? 0 : decimal.Round(rows.Sum(r => -r.Quantity * r.UnitCost) / quantity, StockMath.CostDecimals, MidpointRounding.AwayFromZero);
+                invoice.RecordCost(item, cost);
             }
 
             db.SalesInvoices.Add(invoice);
@@ -606,9 +650,16 @@ internal sealed class InvoiceService(
 
     // ---- Lines ---------------------------------------------------------------------------------------------------------
 
+    /// <summary>
+    /// A bill line. <see cref="BatchId"/> is the batch printed on the invoice line when its stock comes from one batch;
+    /// <see cref="Portions"/> say where the stock comes from (several batches, and stock without a batch, may share a line).
+    /// </summary>
     private sealed record PlannedLine(
-        StockProduct Product, StockUnit Unit, Guid? BatchId, decimal Quantity, decimal BaseQuantity, decimal ListPrice, decimal UnitPrice,
-        bool PriceChanged, decimal? Mrp, decimal DiscountPercent, decimal? DiscountAmount);
+        StockProduct Product, StockUnit Unit, Guid? BatchId, IReadOnlyList<StockPortion> Portions, decimal Quantity, decimal BaseQuantity, decimal ListPrice,
+        decimal UnitPrice, bool PriceChanged, decimal? Mrp, decimal DiscountPercent, decimal? DiscountAmount);
+
+    /// <summary>Part of a line's stock, in the base unit, from one batch (null: stock held without a batch).</summary>
+    private sealed record StockPortion(Guid? BatchId, decimal BaseQuantity);
 
     private async Task<Result<List<PlannedLine>>> PlanLinesAsync(
         IReadOnlyList<InvoiceLineRequest> lines, Dictionary<Guid, StockProduct> products, AccessibleWarehouse warehouse, SalesSettings settings,
@@ -619,8 +670,11 @@ internal sealed class InvoiceService(
         var batchProducts = products.Values.Where(p => batchOn && p.IsBatchTracked).Select(p => p.Product.Id).ToList();
         var batches = await StockLines.LoadBatchesAsync(db, batchProducts, ct).ConfigureAwait(false);
         var batchStock = await db.StockBalances.AsNoTracking()
-            .Where(b => b.WarehouseId == warehouse.Id && batchProducts.Contains(b.ProductId) && b.BatchId != null)
+            .Where(b => b.WarehouseId == warehouse.Id && batchProducts.Contains(b.ProductId))
             .ToListAsync(ct).ConfigureAwait(false);
+        // What is left in each balance as earlier lines of this bill take their share (read before the posting locks the
+        // rows; the posting checks again and refuses a shortage).
+        var left = batchStock.ToDictionary(b => (b.ProductId, b.BatchId), b => b.Available);
         var canOverride = effective.Contains(PermissionCodes.SalesPriceOverride);
         var canDiscount = effective.Contains(PermissionCodes.SalesDiscountAboveLimit);
 
@@ -687,10 +741,11 @@ internal sealed class InvoiceService(
                 return DiscountDenied(settings, i);
             }
 
+            var productId = product.Product.Id;
             Guid? batchId = null;
+            List<StockPortion> portions = [new StockPortion(null, baseQuantity)];
             if (batchOn && product.IsBatchTracked)
             {
-                var stock = batchStock.Where(b => b.ProductId == product.Product.Id && b.BatchId is { } bid && batches.ContainsKey(bid)).ToList();
                 if (line.BatchId is { } chosen)
                 {
                     if (!batches.TryGetValue(chosen, out var batch) || batch.ProductId != product.Product.Id)
@@ -706,31 +761,69 @@ internal sealed class InvoiceService(
                     }
 
                     batchId = chosen;
+                    portions = [new StockPortion(chosen, baseQuantity)];
+                    left[(productId, chosen)] = left.GetValueOrDefault((productId, chosen)) - baseQuantity;
                 }
                 else
                 {
-                    // First expiry first: the earliest unexpired batch that has enough stock for the whole line.
-                    var needed = baseQuantity + planned.Where(p => p.Product.Product.Id == product.Product.Id).Sum(p => p.BaseQuantity);
-                    var pick = stock.Select(b => (Balance: b, Batch: batches[b.BatchId!.Value]))
-                        .Where(x => x.Batch.ExpiryDate is null || x.Batch.ExpiryDate >= today)
-                        .Where(x => x.Balance.Available >= needed)
-                        .OrderBy(x => x.Batch.ExpiryDate ?? DateOnly.MaxValue).ThenBy(x => x.Batch.BatchNo)
-                        .Select(x => (Guid?)x.Batch.Id).FirstOrDefault();
-                    if (pick is null)
-                    {
-                        errors.Add($"{field}.batchId", $"Choose the batch of {product.Product.Name}: no single batch has {needed:0.###} in stock.");
-                        continue;
-                    }
-
-                    batchId = pick;
+                    portions = Allocate(productId, baseQuantity, batchStock, batches, left, today);
+                    batchId = portions is [{ BatchId: { } only }] ? only : null;
                 }
             }
 
             var mrpOfBatch = batchId is { } b2 && batches[b2].Mrp is { } bm ? decimal.Round(bm * unit.Factor, 2, MidpointRounding.AwayFromZero) : saleUnit.Mrp;
-            planned.Add(new PlannedLine(product, unit, batchId, line.Quantity, baseQuantity, saleUnit.Price, price, changed, mrpOfBatch, amount is null ? percent : 0, amount));
+            planned.Add(new PlannedLine(product, unit, batchId, portions, line.Quantity, baseQuantity, saleUnit.Price, price, changed, mrpOfBatch,
+                amount is null ? percent : 0, amount));
         }
 
         return planned;
+    }
+
+    /// <summary>
+    /// Where a batch-tracked line takes its stock when no batch is chosen: unexpired batches, earliest expiry first, then
+    /// stock held without a batch (recorded before batch tracking was switched on). Whatever is still missing is put on
+    /// the no-batch stock, so the posting refuses it as a shortage unless the business allows stock below zero.
+    /// </summary>
+    private static List<StockPortion> Allocate(
+        Guid productId, decimal needed, List<StockBalance> stock, Dictionary<Guid, ProductBatch> batches, Dictionary<(Guid, Guid?), decimal> left, DateOnly today)
+    {
+        var order = stock
+            .Where(s => s.ProductId == productId && s.BatchId is { } id && batches.TryGetValue(id, out var batch) && (batch.ExpiryDate is null || batch.ExpiryDate >= today))
+            .Select(s => batches[s.BatchId!.Value])
+            .OrderBy(b => b.ExpiryDate ?? DateOnly.MaxValue).ThenBy(b => b.BatchNo, StringComparer.Ordinal)
+            .Select(b => (Guid?)b.Id)
+            .Append(null);
+
+        var portions = new List<StockPortion>();
+        foreach (var batchId in order)
+        {
+            var available = left.GetValueOrDefault((productId, batchId));
+            var take = Math.Min(available, needed);
+            if (take <= 0)
+            {
+                continue;
+            }
+
+            portions.Add(new StockPortion(batchId, take));
+            left[(productId, batchId)] = available - take;
+            needed -= take;
+            if (needed == 0)
+            {
+                return portions;
+            }
+        }
+
+        if (portions.Count > 0 && portions[^1].BatchId is null)
+        {
+            portions[^1] = portions[^1] with { BaseQuantity = portions[^1].BaseQuantity + needed };
+        }
+        else
+        {
+            portions.Add(new StockPortion(null, needed));
+        }
+
+        left[(productId, null)] = left.GetValueOrDefault((productId, null)) - needed;
+        return portions;
     }
 
     /// <summary>Price, minimum and MRP of a product in a unit: the unit's own price, else the base price × factor.</summary>

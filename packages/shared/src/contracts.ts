@@ -891,6 +891,14 @@ export interface BillingSetup {
   canOverridePrice: boolean
   canDiscountAboveLimit: boolean
   canManageCustomers: boolean
+  /** Active categories with active products: the tabs of the billing screen. */
+  categories: SaleCategory[]
+}
+
+export interface SaleCategory {
+  id: string
+  name: string
+  productCount: number
 }
 
 export interface SaleUnit {
@@ -924,6 +932,9 @@ export interface SaleProduct {
   batches: SaleBatch[]
   matchedBarcode: string | null
   matchedUnitId: string | null
+  categoryId: string | null
+  /** Changes when the picture changes; null when there is none. */
+  imageId: string | null
 }
 
 export interface InvoiceLineRequest {

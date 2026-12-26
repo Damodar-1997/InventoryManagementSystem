@@ -57,9 +57,21 @@ parallel identical requests give one 201 and four 200s in the tests).
 rate, amount in words) and an 80 mm receipt layout, chosen at the counter and remembered on that computer. No PDF
 library is needed for this; PDF comes with part B.
 
-**Counter screen.** Built for the keyboard: F2 search or scan, Enter adds, +/− change the quantity, F4 customer,
-F6 bill discount, F8 payment, F12 or Ctrl+Enter save and print, Esc clear. A barcode scanner types the code and Enter;
-an exact barcode match adds the product in the scanned pack unit.
+**Batches.** For a batch-tracked product the cashier may pick a batch; otherwise the line takes its stock from
+unexpired batches, earliest expiry first, across as many batches as it needs, then from stock held without a batch
+(recorded before batch tracking was switched on). The invoice keeps one line, priced as on the screen, with one stock
+row per batch behind it; the line names each batch and its quantity ("SOON × 2, LATE × 3"), its cost is the weighted cost
+of those rows, and cancelling reverses each row. A shortage in total is still refused (`409 insufficient_stock`) unless
+the business allows stock below zero.
+
+**Counter screen.** A touch-friendly product grid in the style of a self-order kiosk: category tabs (active categories
+with active products, from the billing setup), tiles with the product picture (or its initials), price, stock and the
+quantity already in the order; a tap adds one. Pictures are fetched with the user's token only for tiles on screen and
+shrunk to small thumbnails in the browser. The order sits on the right, and payment opens in its own window with the
+notes likely handed over and the change to return. The keyboard still works: F2 search or scan, Enter adds, +/−
+change the quantity, F4 customer, F6 bill discount, F8 payment, F12 or Ctrl+Enter save (a walk-in cash bill saves at
+once), Esc clear. A barcode scanner types the code and Enter; an exact barcode match adds the product in the scanned
+pack unit.
 
 ## Consequences
 

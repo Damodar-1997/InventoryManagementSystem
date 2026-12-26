@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -119,6 +120,117 @@ public class SalesTests(PostgresApi api)
 
     private Task<decimal> CashAsync(Shop shop) =>
         ScalarAsync<decimal>("SELECT current_balance FROM finance.money_accounts WHERE tenant_id = @t AND name = 'Counter cash'", shop.Tenant.Id);
+
+    [Fact]
+    public async Task A_line_takes_its_stock_from_several_batches_first_expiry_first_then_from_stock_without_a_batch()
+    {
+        api.RequireDatabase();
+        using var shop = await ShopAsync();
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var syrup = (await ReadAsync(await shop.Owner.PostAsJsonAsync(U("/api/v1/products"), new
+        {
+            name = "Cough Syrup", baseUnitId = shop.Units["PCS"], purchasePrice = 40m, sellingPrice = 100m, gstRate = 12m, priceIncludesTax = true,
+            trackingMode = "batch", trackExpiry = true,
+        }, Ct), HttpStatusCode.Created)).GetProperty("id").GetGuid();
+
+        // 4 recorded while batch tracking was off (no batch), then two batches once it is back on.
+        await SetFeatureAsync(api, shop.Tenant.Id, "BATCH_TRACKING", enable: false, cascade: true);
+        await Opening(new { productId = syrup, quantity = 4m, unitCost = 40m });
+        await SetFeatureAsync(api, shop.Tenant.Id, "BATCH_TRACKING", enable: true, cascade: true);
+        await SetFeatureAsync(api, shop.Tenant.Id, "EXPIRY", enable: true, cascade: true);
+        await Opening(
+            new { productId = syrup, quantity = 3m, unitCost = 50m, batchNo = "late", expiryDate = today.AddDays(200) },
+            new { productId = syrup, quantity = 2m, unitCost = 60m, batchNo = "soon", expiryDate = today.AddDays(20) });
+
+        // 7 on one line: no single batch has 7, so it takes 2 (soon) + 3 (late) + 2 without a batch. Priced as one line.
+        var invoice = await SellAsync(shop.Owner, Bill(shop, [Line(syrup, 7)], [Pay(shop.Methods["CASH"], 700m)]));
+        invoice.GetProperty("grandTotal").GetDecimal().ShouldBe(700m);
+        var line = invoice.GetProperty("lines")[0];
+        line.GetProperty("quantity").GetDecimal().ShouldBe(7m);
+        line.GetProperty("batchNo").GetString().ShouldBe("SOON × 2, LATE × 3, no batch × 2");
+        line.GetProperty("expiryDate").GetString().ShouldBe(today.AddDays(20).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        (await OnHandAsync(shop, syrup)).ShouldBe(2m);
+        (await BatchStockAsync()).ShouldBe(new Dictionary<string, decimal> { ["SOON"] = 0m, ["LATE"] = 0m });
+
+        // The cost is the weighted cost of what left: (2 × 60 + 3 × 50 + 2 × 40) / 7 = 50.
+        await using (var db = new NpgsqlConnection(api.OwnerConnectionString))
+        {
+            await db.OpenAsync(Ct);
+            await using var cmd = new NpgsqlCommand("SELECT cost_total FROM sales.sales_invoices WHERE id = @id", db);
+            cmd.Parameters.AddWithValue("id", invoice.GetProperty("id").GetGuid());
+            ((decimal)(await cmd.ExecuteScalarAsync(Ct))!).ShouldBe(350m);
+        }
+
+        // Cancelling puts every part back where it came from.
+        await ReadAsync(await shop.Owner.PostAsJsonAsync(U($"/api/v1/sales/invoices/{invoice.GetProperty("id").GetGuid()}/cancel"), new { reason = "Wrong bill" }, Ct));
+        (await OnHandAsync(shop, syrup)).ShouldBe(9m);
+        (await BatchStockAsync()).ShouldBe(new Dictionary<string, decimal> { ["SOON"] = 2m, ["LATE"] = 3m });
+
+        // More than there is in total is still refused.
+        await PostBillAsync(shop.Owner, Bill(shop, [Line(syrup, 10)], [Pay(shop.Methods["CASH"], 1000m)])).ShouldFailAsync(HttpStatusCode.Conflict, "insufficient_stock");
+
+        // A batch chosen at the counter is used as it is.
+        var late = (await ReadAsync(await shop.Owner.GetAsync(U($"/api/v1/inventory/products/{syrup}/batches"), Ct))).EnumerateArray()
+            .Single(b => b.GetProperty("batchNo").GetString() == "LATE").GetProperty("id").GetGuid();
+        var chosen = await SellAsync(shop.Owner, Bill(shop, [new { productId = syrup, quantity = 1m, batchId = late }], [Pay(shop.Methods["CASH"], 100m)]));
+        chosen.GetProperty("lines")[0].GetProperty("batchNo").GetString().ShouldBe("LATE");
+        (await BatchStockAsync())["LATE"].ShouldBe(2m);
+
+        (await ReadAsync(await shop.Owner.GetAsync(U("/api/v1/inventory/reconciliation"), Ct))).GetProperty("mismatches").GetArrayLength().ShouldBe(0);
+
+        async Task Opening(params object[] lines) => await ReadAsync(await shop.Owner.PostAsJsonAsync(U("/api/v1/inventory/adjustments"), new
+        {
+            type = "opening", warehouseId = shop.WarehouseId, reason = "Opening", requestId = Guid.NewGuid(), lines,
+        }, Ct), HttpStatusCode.Created);
+
+        async Task<Dictionary<string, decimal>> BatchStockAsync() =>
+            (await ReadAsync(await shop.Owner.GetAsync(U($"/api/v1/inventory/products/{syrup}/batches"), Ct))).EnumerateArray()
+                .ToDictionary(b => b.GetProperty("batchNo").GetString()!, b => b.GetProperty("onHand").GetDecimal());
+    }
+
+    [Fact]
+    public async Task The_billing_screen_browses_products_by_category_with_pictures()
+    {
+        api.RequireDatabase();
+        using var shop = await ShopAsync();
+        var drinks = (await ReadAsync(await shop.Owner.PostAsJsonAsync(U("/api/v1/categories"), new { name = "Drinks" }, Ct), HttpStatusCode.Created)).GetProperty("id").GetGuid();
+        var snacks = (await ReadAsync(await shop.Owner.PostAsJsonAsync(U("/api/v1/categories"), new { name = "Snacks" }, Ct), HttpStatusCode.Created)).GetProperty("id").GetGuid();
+        await ReadAsync(await shop.Owner.PostAsJsonAsync(U("/api/v1/categories"), new { name = "Empty shelf" }, Ct), HttpStatusCode.Created);
+        var cola = (await ReadAsync(await shop.Owner.PostAsJsonAsync(U("/api/v1/products"), CatalogTests.NewProduct(shop.Units["PCS"], "Cola 500 ml", categoryId: drinks), Ct), HttpStatusCode.Created)).GetProperty("id").GetGuid();
+        await ReadAsync(await shop.Owner.PostAsJsonAsync(U("/api/v1/products"), CatalogTests.NewProduct(shop.Units["PCS"], "Lemonade", categoryId: drinks), Ct), HttpStatusCode.Created);
+        await ReadAsync(await shop.Owner.PostAsJsonAsync(U("/api/v1/products"), CatalogTests.NewProduct(shop.Units["PCS"], "Chips", categoryId: snacks), Ct), HttpStatusCode.Created);
+        await ProductAsync(shop, "Loose sugar");
+        using (var form = CatalogTests.Upload(CatalogTests.Png, "cola.png", "image/png"))
+        {
+            await ReadAsync(await shop.Owner.PutAsync(U($"/api/v1/products/{cola}/image"), form, Ct));
+        }
+
+        // Categories with active products become tabs; an empty category does not.
+        var setup = await ReadAsync(await shop.Owner.GetAsync(U("/api/v1/sales/billing/setup"), Ct));
+        setup.GetProperty("categories").EnumerateArray().Select(c => (c.GetProperty("name").GetString(), c.GetProperty("productCount").GetInt32()))
+            .ShouldBe([("Drinks", 2), ("Snacks", 1)]);
+
+        // No search and no browse: nothing (the old search box behaviour).
+        (await ReadAsync(await shop.Owner.GetAsync(U($"/api/v1/sales/billing/products?warehouseId={shop.WarehouseId}"), Ct))).GetArrayLength().ShouldBe(0);
+
+        var all = await ReadAsync(await shop.Owner.GetAsync(U($"/api/v1/sales/billing/products?browse=true&warehouseId={shop.WarehouseId}"), Ct));
+        all.EnumerateArray().Select(p => p.GetProperty("name").GetString()).ShouldBe(["Chips", "Cola 500 ml", "Lemonade", "Loose sugar"]);
+
+        var inDrinks = await ReadAsync(await shop.Owner.GetAsync(U($"/api/v1/sales/billing/products?browse=true&categoryId={drinks}&warehouseId={shop.WarehouseId}"), Ct));
+        inDrinks.EnumerateArray().Select(p => p.GetProperty("name").GetString()).ShouldBe(["Cola 500 ml", "Lemonade"]);
+        var colaTile = inDrinks.EnumerateArray().First();
+        colaTile.GetProperty("categoryId").GetGuid().ShouldBe(drinks);
+        colaTile.GetProperty("imageId").ValueKind.ShouldBe(JsonValueKind.String);
+        inDrinks.EnumerateArray().Last().GetProperty("imageId").ValueKind.ShouldBe(JsonValueKind.Null);
+
+        // A cashier can fetch the picture (products.view), and another business sees none of these products.
+        var (_, cashierToken) = await CreateUserAsync(api, shop.Tenant, [shop.BranchId], "BILLING_OPERATOR");
+        using var cashier = api.ClientWith(cashierToken);
+        (await cashier.GetAsync(U($"/api/v1/products/{cola}/image"), Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        using var other = await ShopAsync();
+        (await ReadAsync(await other.Owner.GetAsync(U($"/api/v1/sales/billing/products?browse=true&categoryId={drinks}&warehouseId={other.WarehouseId}"), Ct))).GetArrayLength().ShouldBe(0);
+        (await ReadAsync(await other.Owner.GetAsync(U("/api/v1/sales/billing/setup"), Ct))).GetProperty("categories").GetArrayLength().ShouldBe(0);
+    }
 
     [Fact]
     public async Task A_paid_bill_takes_stock_out_and_splits_gst_within_the_state()

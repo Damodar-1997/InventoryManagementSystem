@@ -60,10 +60,10 @@ internal static class SalesEndpoints
             .RequirePermission(PermissionCodes.SalesInvoiceCreate)
             .WithSummary("Warehouses, payment methods, tax mode, settings and what the user may do on the billing screen.");
 
-        sales.MapGet("/billing/products", async (string? q, Guid? warehouseId, IInvoiceService service, CancellationToken ct) =>
-                (await service.FindProductsAsync(q, warehouseId, ct)).ToHttp())
+        sales.MapGet("/billing/products", async ([AsParameters] SaleProductQuery query, IInvoiceService service, CancellationToken ct) =>
+                (await service.FindProductsAsync(query, ct)).ToHttp())
             .RequirePermission(PermissionCodes.SalesInvoiceCreate)
-            .WithSummary("Products by barcode (exact), name or SKU, with prices per unit and stock in the warehouse.");
+            .WithSummary("Products by barcode (exact), name or SKU; or, with browse=true and no search, the products of a category (or all), by name. With prices per unit and stock in the warehouse.");
 
         sales.MapGet("/settings", async (IInvoiceService service, CancellationToken ct) => (await service.GetSettingsAsync(ct)).ToHttp())
             .RequirePermission(PermissionCodes.SalesView);

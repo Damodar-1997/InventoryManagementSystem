@@ -178,7 +178,16 @@ internal sealed class InvoiceViews(InventoryDbContext db)
         var branch = await db.BranchSet.AsNoTracking().FirstAsync(b => b.Id == invoice.BranchId, ct).ConfigureAwait(false);
         var unitIds = invoice.Items.Select(i => i.UnitId).Distinct().ToList();
         var units = await db.Units.AsNoTracking().Where(u => unitIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Code, ct).ConfigureAwait(false);
-        var batchIds = invoice.Items.Where(i => i.BatchId != null).Select(i => i.BatchId!.Value).Distinct().ToList();
+        // A line that drew on several batches (or partly on stock without a batch) names each, with its quantity.
+        var stockRows = await db.StockTransactions.AsNoTracking()
+            .Where(t => t.ReferenceType == BillingReferences.Invoice && t.ReferenceId == id && t.ReversalOfId == null && t.ReferenceLineId != null)
+            .OrderBy(t => t.Id)
+            .Select(t => new { LineId = t.ReferenceLineId!.Value, t.BatchId, t.Quantity, t.EnteredQuantity })
+            .ToListAsync(ct).ConfigureAwait(false);
+        var split = stockRows.GroupBy(r => r.LineId).Where(g => g.Count() > 1).ToDictionary(g => g.Key, g => g.ToList());
+        var batchIds = invoice.Items.Where(i => i.BatchId != null).Select(i => i.BatchId!.Value)
+            .Concat(split.Values.SelectMany(rows => rows).Where(r => r.BatchId != null).Select(r => r.BatchId!.Value))
+            .Distinct().ToList();
         var batches = await db.ProductBatches.AsNoTracking().Where(b => batchIds.Contains(b.Id)).ToDictionaryAsync(b => b.Id, ct).ConfigureAwait(false);
         var createdBy = invoice.CreatedBy is { } userId
             ? await db.Users.AsNoTracking().Where(u => u.Id == userId).Select(u => u.FullName).FirstOrDefaultAsync(ct).ConfigureAwait(false)
@@ -194,8 +203,20 @@ internal sealed class InvoiceViews(InventoryDbContext db)
         var lines = invoice.Items.OrderBy(i => i.LineNo).Select(i =>
         {
             var batch = i.BatchId is { } b ? batches.GetValueOrDefault(b) : null;
+            var batchNo = batch?.BatchNo;
+            var expiry = batch?.ExpiryDate;
+            if (split.TryGetValue(i.Id, out var rows))
+            {
+                // In the order the stock was taken: earliest expiry first, stock without a batch last.
+                rows = rows.OrderBy(r => r.BatchId is { } ob && batches.TryGetValue(ob, out var o) ? (o.ExpiryDate ?? DateOnly.MaxValue).DayNumber : int.MaxValue)
+                    .ThenBy(r => r.BatchId is { } nb && batches.TryGetValue(nb, out var n) ? n.BatchNo : "~", StringComparer.Ordinal).ToList();
+                batchNo = string.Join(", ", rows.Select(r =>
+                    $"{(r.BatchId is { } rb && batches.TryGetValue(rb, out var rowBatch) ? rowBatch.BatchNo : "no batch")} × {(-(r.EnteredQuantity ?? r.Quantity)).ToString("0.###", CultureInfo.InvariantCulture)}"));
+                expiry = rows.Where(r => r.BatchId is { } rb && batches.ContainsKey(rb)).Select(r => batches[r.BatchId!.Value].ExpiryDate).Where(e => e != null).Min();
+            }
+
             return new InvoiceLineView(
-                i.LineNo, i.ProductId, i.ProductName, i.HsnCode, batch?.BatchNo, batch?.ExpiryDate, units.GetValueOrDefault(i.UnitId, "?"),
+                i.LineNo, i.ProductId, i.ProductName, i.HsnCode, batchNo, expiry, units.GetValueOrDefault(i.UnitId, "?"),
                 i.Quantity, i.Mrp, i.UnitPrice, i.PriceOverriddenBy is not null, i.DiscountPercent, i.DiscountAmount, i.InvoiceDiscountShare,
                 i.TaxableAmount, i.GstRate, i.CgstAmount, i.SgstAmount, i.IgstAmount, i.LineTotal);
         }).ToList();

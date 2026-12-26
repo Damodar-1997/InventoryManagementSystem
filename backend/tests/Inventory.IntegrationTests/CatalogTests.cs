@@ -14,7 +14,7 @@ public class CatalogTests(PostgresApi api)
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     // A 1×1 PNG.
-    private static readonly byte[] Png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
+    internal static readonly byte[] Png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
 
     internal static async Task<Dictionary<string, Guid>> UnitsAsync(HttpClient client)
     {
@@ -329,7 +329,7 @@ public class CatalogTests(PostgresApi api)
         return await ReadAsync(await client.PostAsync(U($"/api/v1/products/import?dryRun={dryRun}&updateExisting={updateExisting}"), form, Ct));
     }
 
-    private static MultipartFormDataContent Upload(byte[] bytes, string fileName, string contentType)
+    internal static MultipartFormDataContent Upload(byte[] bytes, string fileName, string contentType)
     {
         var form = new MultipartFormDataContent();
         var file = new ByteArrayContent(bytes);
