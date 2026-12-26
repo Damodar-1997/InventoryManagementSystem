@@ -1,70 +1,276 @@
-import { screen, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { renderApp } from '@/test/renderApp'
-import { navigation } from './navigation'
+import type { TokenResponse } from '@ims/shared'
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { api } from '@/lib/api'
+import { auth } from '@/lib/auth'
+import { queryClient } from '@/lib/queryClient'
+import { json, meContext, mockApi, platformContext, problem, renderApp, signIn } from '@/test/renderApp'
 
-function mockApi({ apiUp, dbReady }: { apiUp: boolean; dbReady: boolean }) {
-  vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
-    const url = String(input)
-    if (url.endsWith('/api/v1/system/info')) {
-      if (!apiUp) throw new TypeError('Failed to fetch')
-      return new Response(JSON.stringify({ name: 'Inventory Management System API', version: '0.1.0+41a3f6e', healthCheck: 'database' }), {
-        status: 200,
-        headers: { 'content-type': 'application/json' },
-      })
-    }
-    if (url.endsWith('/health/ready')) {
-      if (!apiUp) throw new TypeError('Failed to fetch')
-      return new Response(dbReady ? 'Healthy' : 'Unhealthy', { status: dbReady ? 200 : 503 })
-    }
-    throw new Error(`Unexpected request ${url}`)
-  })
+const systemInfo = {
+  'GET /api/v1/system/info': () => json({ name: 'Inventory Management System API', version: '0.1.0+41a3f6e', healthCheck: 'database' }),
+  'GET /health/ready': () => new Response('Healthy', { status: 200 }),
 }
 
-describe('app shell', () => {
-  beforeEach(() => mockApi({ apiUp: true, dbReady: true }))
+function navLabels() {
+  return within(screen.getByRole('navigation', { name: 'Main navigation' }))
+    .getAllByRole('link')
+    .map((link) => link.textContent)
+}
 
-  it('shows every module from the design in the sidebar, in order', () => {
-    renderApp('/')
-    const nav = screen.getByRole('navigation')
-    const labels = within(nav).getAllByRole('link').map((link) => link.textContent)
-    expect(labels).toEqual(navigation.map((item) => item.label))
+describe('signing in and out', () => {
+  beforeEach(() => auth.reset())
+
+  it('sends a signed-out visitor to the sign-in page', async () => {
+    mockApi({ ...systemInfo })
+    renderApp('/users')
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
   })
 
-  it('marks the current page as active', () => {
+  it('restores the session from the refresh cookie after a reload', async () => {
+    auth.reset({ status: 'loading' })
+    const tokens: TokenResponse = {
+      accessToken: 'fresh',
+      accessTokenExpiresAt: '2026-12-26T10:15:00Z',
+      refreshToken: null,
+      refreshTokenExpiresAt: null,
+      requires: null,
+      user: { id: 'u-1', fullName: 'Asha Patel', userName: 'asha', tenantId: 't-1', isPlatformAdmin: false },
+    }
+    const fetch = mockApi({
+      ...systemInfo,
+      'POST /api/v1/auth/refresh': () => json(tokens),
+      'GET /api/v1/me/context': () => json(meContext({ permissions: ['dashboard.view'] })),
+    })
     renderApp('/')
-    expect(within(screen.getByRole('navigation')).getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page')
+    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
+    const refresh = fetch.mock.calls.find(([url]) => String(url).endsWith('/auth/refresh'))
+    expect(JSON.parse(String(refresh?.[1]?.body))).toEqual({ clientType: 'web' })
+    const me = fetch.mock.calls.find(([url]) => String(url).endsWith('/me/context'))
+    expect((me![1]!.headers as Record<string, string>).Authorization).toBe('Bearer fresh')
   })
 
-  it('shows a phase placeholder for modules that are not built yet', () => {
+  it('shows the sign-in page when the refresh cookie is no longer valid', async () => {
+    auth.reset({ status: 'loading' })
+    mockApi({ 'POST /api/v1/auth/refresh': () => problem(401, 'invalid_refresh_token', 'Your session has ended. Sign in again.') })
+    renderApp('/')
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+  })
+
+  it('signs in, then goes back to the page that asked for it', async () => {
+    const fetch = mockApi({
+      'POST /api/v1/auth/login': () =>
+        json({
+          accessToken: 'a',
+          accessTokenExpiresAt: '',
+          refreshToken: null,
+          refreshTokenExpiresAt: null,
+          requires: null,
+          user: { id: 'u-1', fullName: 'Asha Patel', userName: 'asha', tenantId: 't-1', isPlatformAdmin: false },
+        }),
+      'GET /api/v1/me/context': () => json(meContext({ permissions: ['settings.view'] })),
+      'GET /api/v1/settings/business': () =>
+        json({
+          legalName: 'Sharma Stores Pvt Ltd',
+          displayName: 'Sharma Stores',
+          addressLine1: null,
+          addressLine2: null,
+          city: null,
+          postalCode: null,
+          phone: null,
+          email: null,
+          timeZone: 'Asia/Kolkata',
+          currencyCode: 'INR',
+          fiscalYearStartMonth: 4,
+          gstScheme: 'unregistered',
+          gstin: null,
+          pan: null,
+          stateCode: null,
+        }),
+    })
+    renderApp('/settings')
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText('User name'), 'asha')
+    await user.type(screen.getByLabelText('Password'), 'secret-password-1')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+
+    expect(await screen.findByRole('heading', { name: 'Business Settings' })).toBeInTheDocument()
+    const login = fetch.mock.calls.find(([url]) => String(url).endsWith('/auth/login'))
+    expect(JSON.parse(String(login?.[1]?.body))).toMatchObject({ userName: 'asha', password: 'secret-password-1', clientType: 'web' })
+  })
+
+  it('asks for the authenticator code when the account has two-factor sign-in', async () => {
+    let attempts = 0
+    const fetch = mockApi({
+      'POST /api/v1/auth/login': ({ body }) => {
+        attempts++
+        return (body as { twoFactorCode: string | null }).twoFactorCode
+          ? json({ accessToken: 'a', accessTokenExpiresAt: '', refreshToken: null, refreshTokenExpiresAt: null, requires: null, user: { id: 'sa-1', fullName: 'Platform Admin', userName: 'superadmin', tenantId: null, isPlatformAdmin: true } })
+          : problem(401, 'two_factor_required', 'Enter the code from your authenticator app.')
+      },
+      'GET /api/v1/me/context': () => json(platformContext(['platform.tenants.view'])),
+      'GET /api/v1/platform/tenants': () => json({ items: [], page: 1, pageSize: 25, totalCount: 0 }),
+    })
+    renderApp('/login')
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText('User name'), 'superadmin')
+    await user.type(screen.getByLabelText('Password'), 'secret-password-1')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+
+    expect(await screen.findByText('Enter the code from your authenticator app.')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Authenticator code'), '123 456')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+
+    expect(await screen.findByRole('heading', { name: 'Businesses' })).toBeInTheDocument()
+    expect(attempts).toBe(2)
+    const last = fetch.mock.calls.filter(([url]) => String(url).endsWith('/auth/login')).at(-1)
+    expect(JSON.parse(String(last?.[1]?.body))).toMatchObject({ twoFactorCode: '123456' })
+  })
+
+  it('sends a user with a temporary password to choose a new one before anything else', async () => {
+    mockApi({
+      'POST /api/v1/auth/login': () =>
+        json({ accessToken: 'limited', accessTokenExpiresAt: '', refreshToken: null, refreshTokenExpiresAt: null, requires: 'password_change', user: { id: 'u-1', fullName: 'Asha Patel', userName: 'asha', tenantId: 't-1', isPlatformAdmin: false } }),
+    })
+    const { router } = renderApp('/login')
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText('User name'), 'asha')
+    await user.type(screen.getByLabelText('Password'), 'Temporary-1x')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+
+    expect(await screen.findByRole('heading', { name: 'Choose a new password' })).toBeInTheDocument()
+    await router.navigate('/users')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/setup'))
+    expect(screen.getByRole('heading', { name: 'Choose a new password' })).toBeInTheDocument()
+  })
+
+  it('logs out: tells the server and returns to the sign-in page', async () => {
+    signIn()
+    const fetch = mockApi({
+      ...systemInfo,
+      'GET /api/v1/me/context': () => json(meContext({ permissions: ['dashboard.view'] })),
+      'POST /api/v1/auth/logout': () => new Response(null, { status: 204 }),
+    })
+    renderApp('/')
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Logout' }))
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()
+    expect(fetch.mock.calls.some(([url, init]) => String(url).endsWith('/auth/logout') && init?.method === 'POST')).toBe(true)
+    expect(auth.accessToken).toBeNull()
+  })
+})
+
+describe('menus and pages follow the business features and user permissions', () => {
+  beforeEach(() => signIn())
+
+  it('shows only modules that are enabled for the business AND allowed for the user', async () => {
+    mockApi({
+      ...systemInfo,
+      'GET /api/v1/me/context': () =>
+        json(
+          meContext({
+            enabledFeatures: ['PRODUCTS', 'INVENTORY', 'AUDIT_LOGS'],
+            // inventory.view missing: Inventory stays hidden although the feature is on.
+            // purchases.view granted: Purchases stays hidden because the feature is off.
+            permissions: ['dashboard.view', 'products.view', 'purchases.view', 'users.view', 'audit.view'],
+          }),
+        ),
+    })
+    renderApp('/')
+    await screen.findByRole('heading', { name: 'Dashboard' })
+    expect(navLabels()).toEqual(['Dashboard', 'Products', 'User Management', 'Audit Logs'])
+    expect(screen.getByTestId('context-label')).toHaveTextContent('Sharma Stores · Main branch')
+  })
+
+  it('marks the current page as active', async () => {
+    mockApi({ ...systemInfo, 'GET /api/v1/me/context': () => json(meContext({ permissions: ['dashboard.view'] })) })
+    renderApp('/')
+    await screen.findByRole('heading', { name: 'Dashboard' })
+    expect(within(screen.getByRole('navigation', { name: 'Main navigation' })).getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('explains a feature the business has not enabled, even when typed into the address bar', async () => {
+    mockApi({ 'GET /api/v1/me/context': () => json(meContext({ permissions: ['audit.view', 'purchases.view'] })) })
+    renderApp('/audit')
+    expect(await screen.findByRole('heading', { name: 'This feature is not enabled' })).toBeInTheDocument()
+  })
+
+  it('explains a missing permission', async () => {
+    mockApi({ 'GET /api/v1/me/context': () => json(meContext({ enabledFeatures: ['PRODUCTS'], permissions: [] })) })
+    renderApp('/users')
+    expect(await screen.findByRole('heading', { name: 'You do not have access to this page' })).toBeInTheDocument()
+  })
+
+  it('shows a phase placeholder for allowed modules that are not built yet', async () => {
+    mockApi({ 'GET /api/v1/me/context': () => json(meContext({ enabledFeatures: ['PURCHASES'], permissions: ['purchases.view'] })) })
     renderApp('/purchases/orders')
-    expect(screen.getByRole('heading', { name: 'Purchases is not built yet' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Purchases is not built yet' })).toBeInTheDocument()
     expect(screen.getByText('It is scheduled for Phase 4 of the roadmap.')).toBeInTheDocument()
   })
 
-  it('handles unknown addresses without crashing', () => {
+  it('handles unknown addresses without crashing', async () => {
+    mockApi({ 'GET /api/v1/me/context': () => json(meContext()) })
     renderApp('/no-such-page')
-    expect(screen.getByRole('heading', { name: 'This page is not built yet' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'This page is not built yet' })).toBeInTheDocument()
+  })
+
+  it('reloads menus when the server reports a newer context version (a feature was switched)', async () => {
+    let version = 1
+    mockApi({
+      ...systemInfo,
+      'GET /api/v1/me/context': () =>
+        json(
+          meContext({ contextVersion: version, enabledFeatures: version > 1 ? ['PRODUCTS'] : [], permissions: ['dashboard.view', 'products.view'] }),
+          200,
+          { 'X-Context-Version': String(version) },
+        ),
+      'GET /api/v1/roles': () => json([], 200, { 'X-Context-Version': String(version) }),
+    })
+    renderApp('/')
+    await screen.findByRole('heading', { name: 'Dashboard' })
+    expect(navLabels()).toEqual(['Dashboard'])
+
+    version = 2 // e.g. a Super Admin switched PRODUCTS on; the next API answer carries the new version
+    await api.getJson('/api/v1/roles')
+    await waitFor(() => expect(navLabels()).toEqual(['Dashboard', 'Products']))
+  })
+
+  it('sends a platform administrator to the business list, with the platform menu', async () => {
+    signIn({ user: { id: 'sa-1', fullName: 'Platform Admin', userName: 'superadmin', tenantId: null, isPlatformAdmin: true } })
+    mockApi({
+      'GET /api/v1/me/context': () => json(platformContext(['platform.tenants.view', 'platform.audit.view'])),
+      'GET /api/v1/platform/tenants': () => json({ items: [], page: 1, pageSize: 25, totalCount: 0 }),
+    })
+    renderApp('/')
+    expect(await screen.findByRole('heading', { name: 'Businesses' })).toBeInTheDocument()
+    expect(navLabels()).toEqual(['Businesses', 'Platform audit'])
+    expect(screen.getByTestId('context-label')).toHaveTextContent('Platform administration')
+    expect(queryClient.getQueryData(['me', 'context'])).toBeDefined()
   })
 })
 
 describe('system status card', () => {
+  beforeEach(() => signIn())
+  const me = { 'GET /api/v1/me/context': () => json(meContext({ permissions: ['dashboard.view'] })) }
+
   it('reports API and database as healthy', async () => {
-    mockApi({ apiUp: true, dbReady: true })
+    mockApi({ ...me, ...systemInfo })
     renderApp('/')
     expect(await screen.findByText('Connected · v0.1.0')).toBeInTheDocument()
     expect(await screen.findByText('Ready')).toBeInTheDocument()
   })
 
   it('reports the database as not ready when readiness returns 503', async () => {
-    mockApi({ apiUp: true, dbReady: false })
+    mockApi({ ...me, ...systemInfo, 'GET /health/ready': () => new Response('Unhealthy', { status: 503 }) })
     renderApp('/')
     expect(await screen.findByText('Connected · v0.1.0')).toBeInTheDocument()
     expect(await screen.findByText('Not ready')).toBeInTheDocument()
   })
 
   it('reports the API as not reachable when the network fails', async () => {
-    mockApi({ apiUp: false, dbReady: false })
+    const offline = () => {
+      throw new TypeError('Failed to fetch')
+    }
+    mockApi({ ...me, 'GET /api/v1/system/info': offline, 'GET /health/ready': offline })
     renderApp('/')
     expect(await screen.findByText('Not reachable')).toBeInTheDocument()
     expect(await screen.findByText('Not ready')).toBeInTheDocument()

@@ -2,8 +2,10 @@ import {
   Bell,
   Boxes,
   Building2,
+  Building,
   ClipboardList,
   FileText,
+  History,
   LayoutDashboard,
   type LucideIcon,
   Package,
@@ -47,10 +49,16 @@ export const navigation: readonly NavItem[] = [
   { label: 'Finance', path: '/finance', icon: Wallet, feature: 'FINANCE', permission: 'finance.view', phase: 6 },
   { label: 'Reports', path: '/reports', icon: BarChart3, permission: 'reports.view', phase: 7 },
   { label: 'Notifications', path: '/notifications', icon: Bell, feature: 'NOTIFICATIONS', phase: 7 },
-  { label: 'Branches & Warehouses', path: '/org', icon: Building2, permission: 'org.manage', phase: 8 },
-  { label: 'User Management', path: '/users', icon: UserCog, permission: 'users.manage', phase: 1 },
+  { label: 'Branches & Warehouses', path: '/org', icon: Building2, permission: 'org.view', phase: 8 },
+  { label: 'User Management', path: '/users', icon: UserCog, permission: 'users.view', phase: 1 },
   { label: 'Audit Logs', path: '/audit', icon: ScrollText, feature: 'AUDIT_LOGS', permission: 'audit.view', phase: 1 },
-  { label: 'Business Settings', path: '/settings', icon: Settings, permission: 'settings.manage', phase: 1 },
+  { label: 'Business Settings', path: '/settings', icon: Settings, permission: 'settings.view', phase: 1 },
+]
+
+/** Platform (Super Admin) menu. Platform users belong to no business, so the tenant menu above is empty for them. */
+export const platformNavigation: readonly NavItem[] = [
+  { label: 'Businesses', path: '/platform/tenants', icon: Building, permission: 'platform.tenants.view', phase: 1 },
+  { label: 'Platform audit', path: '/platform/audit', icon: History, permission: 'platform.audit.view', phase: 1 },
 ]
 
 export const brandIcon = ReceiptIndianRupee

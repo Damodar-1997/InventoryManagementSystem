@@ -1,0 +1,27 @@
+using Inventory.Shared.Results;
+
+namespace Inventory.Application.Identity;
+
+public sealed record MeUser(Guid Id, string FullName, string UserName, string? Email, bool IsPlatformAdmin, bool TwoFactorEnabled);
+
+public sealed record MeTenant(Guid Id, string Code, string DisplayName, string LegalName, string GstScheme, string? StateCode, string CurrencyCode, string TimeZone);
+
+public sealed record MeBranch(Guid Id, string Code, string Name, bool IsDefault);
+
+/// <summary>
+/// <c>GET /api/v1/me/context</c> (docs/design/03 §3.3): what the clients use to build menus and route guards.
+/// The server repeats every check anyway. <see cref="ContextVersion"/> changes whenever features or permissions do.
+/// </summary>
+public sealed record MeContext(
+    MeUser User,
+    MeTenant? Tenant,
+    IReadOnlyList<MeBranch> Branches,
+    Guid? DefaultBranchId,
+    IReadOnlyList<string> EnabledFeatures,
+    IReadOnlyList<string> Permissions,
+    long ContextVersion);
+
+public interface IMeService
+{
+    Task<Result<MeContext>> GetContextAsync(CancellationToken cancellationToken);
+}

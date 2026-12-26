@@ -1,0 +1,54 @@
+namespace Inventory.Application.Abstractions;
+
+/// <summary>
+/// Stages audit records in the current unit of work, so they commit (or roll back) with the change they describe.
+/// User, tenant, IP, user agent and correlation id come from <see cref="ITenantContext"/>.
+/// </summary>
+public interface IAuditTrail
+{
+    /// <param name="action">Dotted verb, e.g. <c>feature.enabled</c>, <c>user.created</c>, <c>login.failed</c>.</param>
+    /// <param name="entityType">What was changed, e.g. <c>tenant</c>, <c>user</c>.</param>
+    /// <param name="entityId">Id of the changed row.</param>
+    /// <param name="oldValues">Snapshot before the change (serialized as JSON). Never pass secrets.</param>
+    /// <param name="newValues">Snapshot after the change (serialized as JSON). Never pass secrets.</param>
+    /// <param name="tenantId">Tenant the action concerns; defaults to the current tenant. Platform actions on a tenant pass it explicitly.</param>
+    /// <param name="userId">Acting user; defaults to the current user (login records the user before a token exists).</param>
+    void Record(
+        string action,
+        string? entityType = null,
+        Guid? entityId = null,
+        object? oldValues = null,
+        object? newValues = null,
+        Guid? tenantId = null,
+        Guid? userId = null);
+}
+
+/// <summary>Audit action names used across modules.</summary>
+public static class AuditActions
+{
+    public const string LoginSucceeded = "login.succeeded";
+    public const string LoginFailed = "login.failed";
+    public const string Logout = "logout";
+    public const string SessionRevoked = "session.revoked";
+    public const string RefreshTokenReuse = "refresh_token.reuse_detected";
+    public const string PasswordChanged = "password.changed";
+    public const string PasswordReset = "password.reset";
+    public const string TwoFactorEnabled = "two_factor.enabled";
+    public const string AccessDenied = "access_denied";
+
+    public const string TenantCreated = "tenant.created";
+    public const string TenantUpdated = "tenant.updated";
+    public const string TenantStatusChanged = "tenant.status_changed";
+    public const string SettingsUpdated = "settings.updated";
+
+    public const string FeatureEnabled = "feature.enabled";
+    public const string FeatureDisabled = "feature.disabled";
+    public const string PlanApplied = "plan.applied";
+
+    public const string UserCreated = "user.created";
+    public const string UserUpdated = "user.updated";
+    public const string UserDeactivated = "user.deactivated";
+    public const string UserActivated = "user.activated";
+    public const string UserRolesChanged = "user.roles_changed";
+    public const string UserPermissionsChanged = "user.permissions_changed";
+}

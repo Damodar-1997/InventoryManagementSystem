@@ -1,0 +1,7 @@
+# EF Core generates the migration and snapshot files here: analyzers treat them as generated code.
+# Hand-written files in this folder (SecuritySql.cs) are excluded below and keep the full rule set.
+[*.cs]
+generated_code = true
+
+[SecuritySql.cs]
+generated_code = false

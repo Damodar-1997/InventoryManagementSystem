@@ -15,7 +15,7 @@ internal static class SystemEndpoints
     public static IEndpointRouteBuilder MapHealthEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false })
-           .ExcludeFromDescription();
+           .AllowAnonymous().ExcludeFromDescription();
 
         app.MapHealthChecks("/health/ready", new HealthCheckOptions
         {
@@ -26,14 +26,14 @@ internal static class SystemEndpoints
                 [HealthStatus.Degraded] = StatusCodes.Status200OK,
                 [HealthStatus.Unhealthy] = StatusCodes.Status503ServiceUnavailable,
             },
-        }).ExcludeFromDescription();
+        }).AllowAnonymous().ExcludeFromDescription();
 
         return app;
     }
 
     public static RouteGroupBuilder MapSystemEndpoints(this RouteGroupBuilder api)
     {
-        var group = api.MapGroup("/system").WithTags("System");
+        var group = api.MapGroup("/system").WithTags("System").AllowAnonymous();
 
         group.MapGet("/info", () => TypedResults.Ok(SystemInfo.Current))
              .WithName("GetSystemInfo")

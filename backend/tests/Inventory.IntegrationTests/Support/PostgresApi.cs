@@ -1,0 +1,140 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Npgsql;
+using Testcontainers.PostgreSql;
+
+[assembly: AssemblyFixture(typeof(Inventory.IntegrationTests.Support.PostgresApi))]
+
+namespace Inventory.IntegrationTests.Support;
+
+/// <summary>
+/// The real API on a throwaway PostgreSQL 17 (Testcontainers), with the production role split: migrations as the
+/// owner, tenant requests as ims_app (RLS), platform work as ims_platform (BYPASSRLS). One container per test run.
+/// Without Docker the database tests are skipped locally; on CI (CI=true) a missing Docker fails the run instead.
+/// All passwords here are throwaway test values for this container only.
+/// </summary>
+public sealed class PostgresApi : WebApplicationFactory<Program>, IAsyncLifetime
+{
+    internal const string SuperAdminUserName = "superadmin";
+    internal const string BootstrapPassword = "bootstrap-pass-123";
+    internal const string SuperAdminPassword = "superadmin-pass-456";
+    private const string AppPassword = "app_test_pw";
+    private const string PlatformPassword = "platform_test_pw";
+
+    private PostgreSqlContainer? _container;
+    private string? _superAdminKey;
+
+    public bool Available { get; private set; }
+
+    public string? UnavailableReason { get; private set; }
+
+    internal string OwnerConnectionString => _container!.GetConnectionString();
+
+    internal string AppConnectionString => new NpgsqlConnectionStringBuilder(OwnerConnectionString) { Username = "ims_app", Password = AppPassword }.ConnectionString;
+
+    /// <summary>An access token of the fully enrolled Super Admin.</summary>
+    internal string SuperAdminToken { get; private set; } = string.Empty;
+
+    public async ValueTask InitializeAsync()
+    {
+        try
+        {
+            _container = new PostgreSqlBuilder("postgres:17-alpine")
+                .WithDatabase("inventory")
+                .WithUsername("ims_owner")
+                .WithPassword("owner_test_pw")
+                .Build();
+            await _container.StartAsync();
+        }
+        catch (Exception ex) when (Environment.GetEnvironmentVariable("CI") is null)
+        {
+            UnavailableReason = $"Docker is not available ({ex.GetType().Name}); install Docker Desktop to run the database tests.";
+            return;
+        }
+
+        // What deploy/postgres/init does: the runtime roles get logins; the migration only creates them NOLOGIN if absent.
+        await using (var connection = new NpgsqlConnection(OwnerConnectionString))
+        {
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = $"""
+                CREATE ROLE ims_app LOGIN PASSWORD '{AppPassword}';
+                CREATE ROLE ims_platform LOGIN BYPASSRLS PASSWORD '{PlatformPassword}';
+                """;
+            await command.ExecuteNonQueryAsync();
+        }
+
+        _ = Server; // builds the host: migrations, catalogue sync and the bootstrap Super Admin run here
+        Available = true;
+        SuperAdminToken = await EnrolSuperAdminAsync();
+    }
+
+    public override async ValueTask DisposeAsync()
+    {
+        await base.DisposeAsync();
+        if (_container is not null)
+        {
+            await _container.DisposeAsync();
+        }
+    }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Testing");
+        builder.UseSetting("ConnectionStrings:InventoryOwner", OwnerConnectionString);
+        builder.UseSetting("ConnectionStrings:Inventory", AppConnectionString);
+        builder.UseSetting("ConnectionStrings:InventoryPlatform",
+            new NpgsqlConnectionStringBuilder(OwnerConnectionString) { Username = "ims_platform", Password = PlatformPassword }.ConnectionString);
+        builder.UseSetting("Database:ApplyMigrationsOnStartup", "true");
+        builder.UseSetting("Bootstrap:SuperAdmin:UserName", SuperAdminUserName);
+        builder.UseSetting("Bootstrap:SuperAdmin:Password", BootstrapPassword);
+        builder.UseSetting("Auth:RateLimit:PermitPerMinute", "100000");
+    }
+
+    /// <summary>Skips the calling test when Docker is not available locally.</summary>
+    internal void RequireDatabase() => Assert.SkipUnless(Available, UnavailableReason ?? "Database not available.");
+
+    internal HttpClient ClientWith(string? token)
+    {
+        var client = CreateClient();
+        if (token is not null)
+        {
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        }
+
+        return client;
+    }
+
+    /// <summary>A fresh Super Admin session (new access token).</summary>
+    internal async Task<string> SuperAdminSignInAsync()
+    {
+        using var client = CreateClient();
+        var body = await Api.LoginAsync(client, SuperAdminUserName, SuperAdminPassword, Totp.Code(_superAdminKey!, DateTimeOffset.UtcNow));
+        return body.GetProperty("accessToken").GetString()!;
+    }
+
+    /// <summary>First sign-in of the bootstrap account: enrol two-factor, then replace the bootstrap password.</summary>
+    private async Task<string> EnrolSuperAdminAsync()
+    {
+        using var client = CreateClient();
+        var first = await Api.LoginAsync(client, SuperAdminUserName, BootstrapPassword);
+        first.GetProperty("requires").GetString().ShouldBe("two_factor_setup");
+
+        using var limited = ClientWith(first.GetProperty("accessToken").GetString());
+        var setup = await Api.ReadAsync(await limited.PostAsync(new Uri("/api/v1/auth/two-factor/setup", UriKind.Relative), null));
+        _superAdminKey = setup.GetProperty("sharedKey").GetString()!;
+
+        var enabled = await Api.ReadAsync(await limited.PostAsJsonAsync(new Uri("/api/v1/auth/two-factor/enable", UriKind.Relative),
+            new { code = Totp.Code(_superAdminKey, DateTimeOffset.UtcNow), clientType = "mobile" }));
+        enabled.GetProperty("requires").GetString().ShouldBe("password_change");
+
+        using var changing = ClientWith(enabled.GetProperty("accessToken").GetString());
+        var changed = await Api.ReadAsync(await changing.PostAsJsonAsync(new Uri("/api/v1/auth/change-password", UriKind.Relative),
+            new { currentPassword = BootstrapPassword, newPassword = SuperAdminPassword, clientType = "mobile" }));
+        changed.GetProperty("requires").ValueKind.ShouldBe(JsonValueKind.Null);
+        return changed.GetProperty("accessToken").GetString()!;
+    }
+}

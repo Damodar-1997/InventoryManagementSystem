@@ -10,8 +10,9 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!-- CS1591: XML doc comments encouraged, not mandatory on every member.
-         CA1716: 'Shared' is a VB.NET keyword; this C#-only solution keeps the Inventory.Shared name from the design. -->
-    <NoWarn>$(NoWarn);CS1591;CA1848;CA1515;CA1716</NoWarn>
+         CA1716: 'Shared' is a VB.NET keyword; this C#-only solution keeps the Inventory.Shared name from the design.
+          CA1711: RBAC types Permission/RolePermission/UserPermission are named after their tables, not .NET security permissions. -->
+    <NoWarn>$(NoWarn);CS1591;CA1848;CA1515;CA1716;CA1711</NoWarn>
     <InvariantGlobalization>false</InvariantGlobalization>
     <Deterministic>true</Deterministic>
   </PropertyGroup>
@@ -19,8 +20,8 @@
   <PropertyGroup Condition="'$(MSBuildProjectName.EndsWith(`Tests`))' == 'true'">
     <IsPackable>false</IsPackable>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
-    <!-- Test method names use underscores; test classes need not be sealed -->
-    <NoWarn>$(NoWarn);CA1707;CA1515;CA1852;CA2007</NoWarn>
+    <!-- Test method names use underscores; test classes need not be sealed; inline arrays in assertions are fine (CA1861) -->
+    <NoWarn>$(NoWarn);CA1707;CA1515;CA1852;CA2007;CA1861</NoWarn>
   </PropertyGroup>
 
   <ItemGroup Condition="'$(MSBuildProjectName.EndsWith(`Tests`))' == 'true'">

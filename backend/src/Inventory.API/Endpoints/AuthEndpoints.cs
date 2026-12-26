@@ -1,0 +1,145 @@
+using Inventory.API.Infrastructure;
+using Inventory.API.Security;
+using Inventory.Application.Abstractions;
+using Inventory.Application.Identity;
+using Inventory.Shared.Results;
+
+namespace Inventory.API.Endpoints;
+
+/// <summary>
+/// /api/v1/auth (docs/design/04 §2). The web client gets its refresh token only as an HttpOnly, Secure,
+/// SameSite=Strict cookie scoped to this path, so page scripts can never read it. The mobile client
+/// (<c>clientType: "mobile"</c>) gets it in the body and keeps it in the platform's secure storage.
+/// </summary>
+internal static class AuthEndpoints
+{
+    public const string RefreshCookie = "ims_refresh";
+    private const string CookiePath = "/api/v1/auth";
+
+    public sealed record LoginBody(string UserName, string Password, string? TwoFactorCode, ClientType ClientType = ClientType.Web, Guid? DeviceId = null);
+
+    public sealed record RefreshBody(string? RefreshToken, ClientType ClientType = ClientType.Web);
+
+    public sealed record ChangePasswordBody(string CurrentPassword, string NewPassword, ClientType ClientType = ClientType.Web);
+
+    public sealed record TwoFactorCodeBody(string Code, ClientType ClientType = ClientType.Web);
+
+    /// <summary>What the client receives. <see cref="RefreshToken"/> is null for web (cookie) and for limited tokens.</summary>
+    public sealed record TokenResponse(
+        string AccessToken,
+        DateTimeOffset AccessTokenExpiresAt,
+        string? RefreshToken,
+        DateTimeOffset? RefreshTokenExpiresAt,
+        string? Requires,
+        AuthenticatedUser User);
+
+    public static RouteGroupBuilder MapAuthEndpoints(this RouteGroupBuilder api)
+    {
+        var auth = api.MapGroup("/auth").WithTags("Auth");
+
+        auth.MapPost("/login", async (LoginBody body, IAuthService service, HttpContext http, CancellationToken ct) =>
+            {
+                var result = await service.LoginAsync(new LoginRequest(body.UserName ?? string.Empty, body.Password ?? string.Empty, body.TwoFactorCode, body.ClientType, body.DeviceId), ct);
+                return Respond(result, body.ClientType, http);
+            })
+            .AllowAnonymous()
+            .WithSystemScope()
+            .RequireRateLimiting(AuthenticationSetup.AuthRateLimit)
+            .WithSummary("Sign in with user name (or email) and password; Super Admins also send a TOTP code.");
+
+        auth.MapPost("/refresh", async (RefreshBody? body, IAuthService service, HttpContext http, CancellationToken ct) =>
+            {
+                var clientType = body?.ClientType ?? ClientType.Web;
+                var token = clientType == ClientType.Web ? http.Request.Cookies[RefreshCookie] : body?.RefreshToken;
+                var result = await service.RefreshAsync(token ?? string.Empty, clientType, ct);
+                if (result.IsFailure && clientType == ClientType.Web)
+                {
+                    ClearCookie(http);
+                }
+
+                return Respond(result, clientType, http);
+            })
+            .AllowAnonymous()
+            .WithSystemScope()
+            .RequireRateLimiting(AuthenticationSetup.AuthRateLimit)
+            .WithSummary("Exchange a refresh token for new tokens. The old refresh token stops working.");
+
+        auth.MapPost("/logout", async (IAuthService service, HttpContext http, CancellationToken ct) =>
+            {
+                var result = await service.LogoutAsync(ct);
+                ClearCookie(http);
+                return result.ToHttp();
+            })
+            .AllowingInactiveTenant()
+            .AllowingLimitedToken(TokenLimit.PasswordChange)
+            .WithSummary("End the current session.");
+
+        auth.MapGet("/sessions", async (IAuthService service, ITenantContext context, CancellationToken ct) =>
+                (await service.ListSessionsAsync(context.UserId!.Value, ct)).ToHttp())
+            .WithSummary("List the current user's active sessions.");
+
+        auth.MapDelete("/sessions/{sessionId:guid}", async (Guid sessionId, IAuthService service, ITenantContext context, CancellationToken ct) =>
+                (await service.RevokeSessionAsync(context.UserId!.Value, sessionId, ct)).ToHttp())
+            .WithSummary("Sign out one of the current user's sessions.");
+
+        auth.MapPost("/change-password", async (ChangePasswordBody body, IAuthService service, HttpContext http, CancellationToken ct) =>
+                Respond(await service.ChangePasswordAsync(body.CurrentPassword ?? string.Empty, body.NewPassword ?? string.Empty, body.ClientType, ct), body.ClientType, http))
+            .AllowingLimitedToken(TokenLimit.PasswordChange)
+            .RequireRateLimiting(AuthenticationSetup.AuthRateLimit)
+            .WithSummary("Change the current user's password. Ends every other session.");
+
+        auth.MapPost("/two-factor/setup", async (IAuthService service, CancellationToken ct) =>
+                (await service.BeginTwoFactorSetupAsync(ct)).ToHttp())
+            .AllowingLimitedToken(TokenLimit.TwoFactorSetup)
+            .WithSummary("Get the authenticator key and otpauth:// URI to enrol two-factor.");
+
+        auth.MapPost("/two-factor/enable", async (TwoFactorCodeBody body, IAuthService service, HttpContext http, CancellationToken ct) =>
+                Respond(await service.EnableTwoFactorAsync(body.Code ?? string.Empty, body.ClientType, ct), body.ClientType, http))
+            .AllowingLimitedToken(TokenLimit.TwoFactorSetup)
+            .RequireRateLimiting(AuthenticationSetup.AuthRateLimit)
+            .WithSummary("Confirm the first authenticator code and turn two-factor on.");
+
+        return api;
+    }
+
+    private static IResult Respond(Result<AuthTokens> result, ClientType clientType, HttpContext http)
+    {
+        if (result.IsFailure)
+        {
+            return ResultHttp.Problem(result.Error!);
+        }
+
+        var tokens = result.Value;
+        string? bodyToken = tokens.RefreshToken;
+        if (clientType == ClientType.Web && tokens.RefreshToken is not null)
+        {
+            http.Response.Cookies.Append(RefreshCookie, tokens.RefreshToken, new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = true,
+                SameSite = SameSiteMode.Strict,
+                Path = CookiePath,
+                Expires = tokens.RefreshTokenExpiresAt,
+                IsEssential = true,
+            });
+            bodyToken = null;
+        }
+
+        http.Response.Headers.CacheControl = "no-store";
+        return TypedResults.Ok(new TokenResponse(
+            tokens.AccessToken,
+            tokens.AccessTokenExpiresAt,
+            bodyToken,
+            tokens.RefreshTokenExpiresAt,
+            tokens.Limit switch
+            {
+                TokenLimit.PasswordChange => "password_change",
+                TokenLimit.TwoFactorSetup => "two_factor_setup",
+                _ => null,
+            },
+            tokens.User));
+    }
+
+    private static void ClearCookie(HttpContext http) =>
+        http.Response.Cookies.Delete(RefreshCookie, new CookieOptions { Path = CookiePath, Secure = true, HttpOnly = true, SameSite = SameSiteMode.Strict });
+}

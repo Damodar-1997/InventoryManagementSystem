@@ -19,7 +19,7 @@ internal static class CorsSetup
                       .AllowAnyHeader()
                       .AllowAnyMethod()
                       .AllowCredentials()
-                      .WithExposedHeaders(CorrelationIdMiddleware.HeaderName);
+                      .WithExposedHeaders(CorrelationIdMiddleware.HeaderName, "X-Context-Version");
             }
         }));
         return services;

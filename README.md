@@ -37,6 +37,10 @@ A multi-tenant inventory, billing and accounting platform for small businesses (
 docker compose -f deploy/docker-compose.dev.yml up -d
 ```
 
+> **Without Docker:** with PostgreSQL installed locally (16 or newer, port 5432), run `scripts/dev-db-setup.sql` once as the `postgres` superuser instead:
+> `& "C:\Program Files\PostgreSQL\19\bin\psql.exe" -U postgres -h localhost -f scripts/dev-db-setup.sql`
+> (Stack Builder add-ons such as PEM are not needed.)
+
 ```powershell
 # 2. API on http://localhost:5080 (Swagger UI at /swagger)
 dotnet run --project backend/src/Inventory.API

@@ -15,9 +15,13 @@ services:
       POSTGRES_DB: inventory
       POSTGRES_USER: ims_owner
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in deploy/.env}
+      PLATFORM_DB_PASSWORD: ${PLATFORM_DB_PASSWORD:?set PLATFORM_DB_PASSWORD in deploy/.env}
       TZ: UTC
     volumes:
       - pgdata:/var/lib/postgresql/data
+      # Creates the ims_app / ims_platform logins on first start (empty data directory only).
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ims_owner -d inventory"]
       interval: 5s
@@ -37,7 +41,19 @@ services:
         condition: service_healthy
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      ConnectionStrings__Inventory: "Host=postgres;Port=5432;Database=inventory;Username=ims_owner;Password=${POSTGRES_PASSWORD}"
+      # One connection per role: tenant requests (RLS), platform work (BYPASSRLS), migrations (owner).
+      ConnectionStrings__Inventory: "Host=postgres;Port=5432;Database=inventory;Username=ims_app;Password=${APP_DB_PASSWORD}"
+      ConnectionStrings__InventoryPlatform: "Host=postgres;Port=5432;Database=inventory;Username=ims_platform;Password=${PLATFORM_DB_PASSWORD}"
+      ConnectionStrings__InventoryOwner: "Host=postgres;Port=5432;Database=inventory;Username=ims_owner;Password=${POSTGRES_PASSWORD}"
+      Database__ApplyMigrationsOnStartup: "true"
+      Jwt__SigningKeyFile: /run/secrets/jwt-signing-key.pem
+      # First start only: creates the Super Admin, who must change this password and enrol two-factor at first sign-in.
+      # Remove both values from deploy/.env afterwards.
+      Bootstrap__SuperAdmin__UserName: ${SUPER_ADMIN_USERNAME:-}
+      Bootstrap__SuperAdmin__Password: ${SUPER_ADMIN_PASSWORD:-}
+      Tenancy__AutoApproveRegistrations: ${AUTO_APPROVE_REGISTRATIONS:-false}
+    secrets:
+      - jwt-signing-key.pem
     volumes:
       - uploads:/app/uploads
 
@@ -56,6 +72,11 @@ services:
       - ../web/dist:/srv:ro
       - caddy_data:/data
       - caddy_config:/config
+
+secrets:
+  # ES256 key that signs access tokens. Create it once (see deploy/.env.example); never commit it.
+  jwt-signing-key.pem:
+    file: ./secrets/jwt-signing-key.pem
 
 volumes:
   pgdata:

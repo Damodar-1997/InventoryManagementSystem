@@ -1,0 +1,45 @@
+namespace Inventory.Shared.Results;
+
+/// <summary>Stable error codes returned in problem details (<c>code</c> field). Clients may switch on these.</summary>
+public static class ErrorCodes
+{
+    public const string ValidationFailed = "validation_failed";
+    public const string NotFound = "not_found";
+    public const string Conflict = "conflict";
+
+    // Request gates (docs/design/03 §3.1), in the order they are checked
+    public const string Unauthenticated = "unauthenticated";
+    public const string TenantInactive = "tenant_inactive";
+    public const string FeatureDisabled = "feature_disabled";
+    public const string PermissionDenied = "permission_denied";
+
+    // Authentication
+    public const string InvalidCredentials = "invalid_credentials";
+    public const string LockedOut = "locked_out";
+    public const string UserInactive = "user_inactive";
+    public const string TwoFactorRequired = "two_factor_required";
+    public const string TwoFactorSetupRequired = "two_factor_setup_required";
+    public const string InvalidTwoFactorCode = "invalid_two_factor_code";
+    public const string PasswordChangeRequired = "password_change_required";
+    public const string InvalidRefreshToken = "invalid_refresh_token";
+    public const string PasswordRejected = "password_rejected";
+    public const string TooManyRequests = "too_many_requests";
+
+    // Tenancy
+    public const string DuplicateTenantCode = "duplicate_tenant_code";
+    public const string DuplicateUserName = "duplicate_user_name";
+    public const string InvalidStatusTransition = "invalid_status_transition";
+
+    // Feature management
+    public const string UnknownFeature = "unknown_feature";
+    public const string CoreFeature = "core_feature";
+    public const string MissingDependencies = "missing_dependencies";
+    public const string HasDependents = "has_dependents";
+    public const string FeatureInUse = "feature_in_use";
+
+    // RBAC
+    public const string PlatformScope = "platform_scope";
+    public const string ExceedsOwnPermissions = "exceeds_own_permissions";
+    public const string LastTenantAdmin = "last_tenant_admin";
+    public const string CannotChangeSelf = "cannot_change_self";
+}

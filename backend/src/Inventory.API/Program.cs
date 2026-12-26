@@ -2,6 +2,9 @@ using Inventory.API.Diagnostics;
 using Inventory.API.Infrastructure;
 using Inventory.Application;
 using Inventory.Infrastructure;
+using Inventory.Infrastructure.Persistence;
+using Inventory.API.Endpoints;
+using Inventory.API.Security;
 using Serilog;
 using Serilog.Formatting.Compact;
 
@@ -13,13 +16,27 @@ try
 {
     var builder = WebApplication.CreateBuilder(args);
 
-    builder.Services.AddSerilog((services, logger) => logger
-        .ReadFrom.Configuration(builder.Configuration)
-        .ReadFrom.Services(services)
-        .Enrich.FromLogContext()
-        .WriteTo.Console(new RenderedCompactJsonFormatter()));
+    // JSON lines for log collectors on servers; plain readable lines on a developer's console.
+    var readableConsole = builder.Environment.IsDevelopment();
+    builder.Services.AddSerilog((services, logger) =>
+    {
+        logger
+            .ReadFrom.Configuration(builder.Configuration)
+            .ReadFrom.Services(services)
+            .Enrich.FromLogContext();
+        if (readableConsole)
+        {
+            logger.WriteTo.Console(outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj} <{SourceContext}>{NewLine}{Exception}", formatProvider: System.Globalization.CultureInfo.InvariantCulture);
+        }
+        else
+        {
+            logger.WriteTo.Console(new RenderedCompactJsonFormatter());
+        }
+    });
 
     builder.Services.AddProblemDetails();
+    // Enums travel as camelCase strings ("clientType": "mobile"), never as numbers.
+    builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter(System.Text.Json.JsonNamingPolicy.CamelCase)));
     builder.Services.AddOpenApi("v1", options => options.AddDocumentTransformer((document, _, _) =>
     {
         document.Info.Title = SystemInfo.Current.Name;
@@ -30,9 +47,13 @@ try
     builder.Services.AddCorsPolicy(builder.Configuration);
 
     builder.Services.AddApplication();
-    builder.Services.AddInfrastructure(builder.Configuration.GetConnectionString("Inventory"));
+    builder.Services.AddInfrastructure(builder.Configuration);
+    builder.Services.AddApiSecurity(builder.Configuration);
 
     var app = builder.Build();
+
+    // Migrations (when enabled), catalogue sync and bootstrap data, before the first request.
+    await app.Services.InitializeDatabaseAsync();
 
     app.UseMiddleware<CorrelationIdMiddleware>();
     app.UseExceptionHandler();
@@ -40,8 +61,13 @@ try
     app.UseSerilogRequestLogging();
     app.UseSecurityHeaders();
     app.UseCors(CorsSetup.PolicyName);
+    app.UseRateLimiter();
+    app.UseAuthentication();
+    app.UseMiddleware<TenantContextMiddleware>();
+    app.UseAuthorization();
+    app.UseMiddleware<EndpointGateMiddleware>();
 
-    app.MapOpenApi("/openapi/{documentName}.json");
+    app.MapOpenApi("/openapi/{documentName}.json").AllowAnonymous();
     if (app.Environment.IsDevelopment())
     {
         app.UseSwaggerUI(options =>
@@ -52,7 +78,11 @@ try
     }
 
     app.MapHealthEndpoints();
-    app.MapGroup("/api/v1").MapSystemEndpoints();
+    var api = app.MapGroup("/api/v1");
+    api.MapSystemEndpoints();
+    api.MapAuthEndpoints();
+    api.MapTenantEndpoints();
+    api.MapPlatformEndpoints();
 
     await app.RunAsync();
 }
