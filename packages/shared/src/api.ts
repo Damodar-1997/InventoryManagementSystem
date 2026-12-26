@@ -116,6 +116,17 @@ export function createApiClient({ baseUrl, fetch: fetchImpl = defaultFetch, getA
     return (text ? JSON.parse(text) : undefined) as T
   }
 
+  /** Sends a multipart form (file uploads) and returns the JSON answer. The browser sets the boundary header. */
+  async function upload<T>(method: HttpMethod, path: string, form: FormData, init?: RequestInit): Promise<T> {
+    const response = await request(path, { ...init, method, body: form })
+    return (await response.json()) as T
+  }
+
+  /** Downloads a file, e.g. a product image, as a Blob (pass it to URL.createObjectURL). */
+  async function getBlob(path: string, init?: RequestInit): Promise<Blob> {
+    return (await request(path, { ...init, headers: { Accept: '*/*', ...init?.headers } })).blob()
+  }
+
   /** Readiness never throws: a 503 is a valid answer ("Unhealthy"). */
   async function getHealth(kind: 'live' | 'ready', init?: RequestInit): Promise<HealthStatus> {
     const response = await fetchImpl(`${baseUrl}/health/${kind}`, { ...init, headers: { Accept: 'text/plain' } })
@@ -127,7 +138,7 @@ export function createApiClient({ baseUrl, fetch: fetchImpl = defaultFetch, getA
     return getJson<SystemInfo>('/api/v1/system/info', init)
   }
 
-  return { getJson, send, getHealth, getSystemInfo }
+  return { getJson, send, upload, getBlob, getHealth, getSystemInfo }
 }
 
 export type ApiClient = ReturnType<typeof createApiClient>

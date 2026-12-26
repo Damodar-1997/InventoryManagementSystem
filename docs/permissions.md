@@ -1,0 +1,145 @@
+# Permissions and features
+
+How access is decided, and every permission the API knows. The source of truth is the code:
+`backend/src/Inventory.Domain/Authorization/PermissionCatalog.cs` (permissions), `SystemRoles.cs` (roles) and
+`backend/src/Inventory.Domain/Features/FeatureCatalog.cs` (features). The API syncs them into the database at start-up.
+
+## How a request is checked
+
+1. **Signed in.** A valid access token; its `tid` claim is the business (tenant). The browser never sends a tenant id.
+2. **Feature on for the business.** Each endpoint declares its feature (`RequireFeature`), or that it is always on.
+   A feature switched off answers `403 feature_disabled`, whatever the user's role. Switching a feature off never
+   deletes its data; switching it back on brings everything back.
+3. **Permission held by the user.** Each endpoint declares a permission (`RequirePermission`). A user's effective
+   permissions are their roles' permissions, plus grants, minus denials set on the user, **limited to the features
+   that are on**. Missing: `403 permission_denied`.
+4. **Rules inside the operation.** Some fields need more than the endpoint's permission (see *Products* below), and every
+   query is filtered to the business by the database itself (row-level security), so another business's records are
+   simply not found (`404`).
+
+Features (what the business pays for) and permissions (what a person may do) are separate: a Super Admin manages
+features per business; the business owner manages roles and per-user overrides. An owner cannot grant a permission they
+do not hold themselves, or one whose feature is off (`403 exceeds_own_permissions`).
+
+The web and mobile apps hide what a user cannot use, but that is only for convenience: the API checks every request.
+
+## Roles
+
+| Role | For |
+|---|---|
+| Owner (Tenant Admin) | Everything in the business, including users, settings and the audit log. |
+| Manager | Daily operations; not users, settings, GST settings, branches or the audit log. |
+| Inventory Manager | Products, stock, transfers and purchase receiving. |
+| Billing Operator | Billing counter: invoices, payments, cash drawer, label printing. |
+| Accountant | Payments, expenses, receivables, payables, financial and GST reports. |
+| Staff | Basic billing and product lookup. |
+| Super Admin (platform) | Businesses, plans and feature switches. Cannot open a business's data. |
+
+## Products (Phase 2)
+
+| Permission | Owner | Manager | Inventory Manager | Billing Operator | Accountant | Staff |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| `products.view` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `products.manage` | ✓ | ✓ | ✓ | | | |
+| `products.import` | ✓ | ✓ | ✓ | | | |
+| `products.cost.view` | ✓ | ✓ | ✓ | | | |
+| `categories.manage` | ✓ | ✓ | ✓ | | | |
+| `units.manage` | ✓ | ✓ | ✓ | | | |
+| `barcodes.manage` (BARCODE feature) | ✓ | ✓ | ✓ | | | |
+| `labels.print` (BARCODE feature) | ✓ | ✓ | ✓ | ✓ | | |
+
+Field-level rules, enforced by the API:
+
+- **Purchase price** is returned as `null` to users without `products.cost.view`. Sending a different purchase price
+  without it is refused (`403`); leaving it out keeps the stored value.
+- **Barcodes** can be changed only with the BARCODE feature on and `barcodes.manage`; leaving them out of a save keeps
+  them. Existing barcodes stay stored if the feature is switched off.
+- **Batch tracking** needs the BATCH_TRACKING feature and **expiry tracking** the EXPIRY feature, for products switched
+  to them. Products already using them keep their setting if the feature is later switched off.
+- The CSV import follows the same rules: a file with a `purchase_price` or `barcode` value needs the same permissions.
+
+## All permissions
+
+"Feature" is the feature that must be on; *always on* means it belongs to the core of every business.
+
+| Permission | Feature | Allows |
+|---|---|---|
+| `dashboard.view` | always on | See the dashboard. |
+| `users.view` | always on | See users and their roles. |
+| `users.manage` | always on | Create users, assign roles and permissions, reset staff passwords, end sessions. |
+| `settings.view` | always on | See business settings. |
+| `settings.manage` | always on | Change business profile and settings. |
+| `org.view` | always on | See branches and warehouses. |
+| `org.manage` | always on | Create and change branches and warehouses. |
+| `reports.view` | always on | Open the basic reports allowed by enabled features. |
+| `products.view` | PRODUCTS | See products, categories and units. |
+| `products.manage` | PRODUCTS | Create, edit and archive products. |
+| `products.import` | PRODUCTS | Import products from CSV. |
+| `products.cost.view` | PRODUCTS | See purchase cost and margins. |
+| `categories.manage` | PRODUCTS | Manage categories. |
+| `units.manage` | PRODUCTS | Manage units and conversions. |
+| `barcodes.manage` | BARCODE | Assign and edit barcodes. |
+| `labels.print` | BARCODE | Print barcode and QR labels. |
+| `inventory.view` | INVENTORY | See stock levels. |
+| `inventory.ledger.view` | INVENTORY | See the stock ledger and stock card. |
+| `inventory.opening_stock` | INVENTORY | Enter opening stock. |
+| `inventory.stock_in` | INVENTORY | Record stock received outside purchases. |
+| `inventory.stock_out` | INVENTORY | Record stock issued outside sales. |
+| `inventory.adjust` | INVENTORY | Adjust stock for damage, expiry or correction. |
+| `inventory.count` | INVENTORY | Run and post physical stock counts. |
+| `inventory.batch.manage` | BATCH_TRACKING | Create and edit batches. |
+| `inventory.expiry.view` | EXPIRY | See expiry dates and near-expiry stock. |
+| `inventory.transfer` | STOCK_TRANSFER | Create and dispatch stock transfers. |
+| `inventory.transfer.receive` | STOCK_TRANSFER | Receive stock transfers. |
+| `suppliers.view` | SUPPLIERS | See suppliers and their ledger. |
+| `suppliers.manage` | SUPPLIERS | Create and edit suppliers. |
+| `purchases.view` | PURCHASES | See purchase documents. |
+| `purchases.order.create` | PURCHASES | Create purchase orders. |
+| `purchases.order.approve` | PURCHASES | Approve purchase orders. |
+| `purchases.receipt.create` | PURCHASES | Record goods receipts. |
+| `purchases.bill.create` | PURCHASES | Record supplier bills. |
+| `purchases.cancel` | PURCHASES | Cancel purchase documents. |
+| `purchases.return.create` | PURCHASES | Create purchase returns and debit notes. |
+| `purchases.payment.create` | PURCHASES | Record supplier payments. |
+| `customers.view` | CUSTOMERS | See customers and their ledger. |
+| `customers.manage` | CUSTOMERS | Create and edit customers. |
+| `customers.credit_limit.manage` | CUSTOMERS | Change customer credit limits. |
+| `sales.view` | SALES | See invoices, orders and returns. |
+| `sales.invoice.create` | SALES | Create sales invoices (billing). |
+| `sales.invoice.cancel` | SALES | Cancel sales invoices. |
+| `sales.invoice.reprint` | SALES | Reprint invoices. |
+| `sales.price.override` | SALES | Change the selling price while billing. |
+| `sales.discount.above_limit` | SALES | Give a discount above the configured limit. |
+| `sales.payment.collect` | SALES | Collect customer payments. |
+| `sales.return.create` | SALES | Accept sales returns. |
+| `sales.credit_note.create` | SALES | Issue credit notes. |
+| `sales.quotation.manage` | SALES | Create quotations and proforma invoices. |
+| `sales.order.manage` | SALES | Create and manage sales orders. |
+| `gst.settings.manage` | GST | Change GST settings and tax rates. |
+| `reports.gst.view` | GST | See GST reports. |
+| `finance.view` | FINANCE | See accounts and money movements. |
+| `finance.accounts.manage` | FINANCE | Manage cash and bank accounts. |
+| `finance.payment_methods.manage` | FINANCE | Manage payment methods. |
+| `finance.cash.open` | FINANCE | Open a cash session. |
+| `finance.cash.close` | FINANCE | Close a cash session. |
+| `finance.receivables.view` | FINANCE | See customer receivables. |
+| `finance.payables.view` | FINANCE | See supplier payables. |
+| `reports.financial.view` | FINANCE | See profit and loss and financial reports. |
+| `finance.expense.view` | EXPENSES | See expenses. |
+| `finance.expense.manage` | EXPENSES | Record and edit expenses. |
+| `finance.income.manage` | EXPENSES | Record other income. |
+| `reports.advanced.view` | ADVANCED_REPORTS | See advanced reports. |
+| `reports.export` | ADVANCED_REPORTS | Export reports to Excel, CSV or PDF. |
+| `notifications.view` | NOTIFICATIONS | See notifications. |
+| `notifications.settings.manage` | NOTIFICATIONS | Change notification settings. |
+| `audit.view` | AUDIT_LOGS | See the audit log. |
+| `mobile.use` | MOBILE_APP | Sign in to the mobile app. |
+| `devices.manage` | MOBILE_APP | Register and revoke mobile devices. |
+| `sales.offline.create` | OFFLINE_BILLING | Bill offline on the mobile app. |
+| `sync.conflicts.resolve` | OFFLINE_BILLING | Resolve offline sync conflicts. |
+| `platform.tenants.view` | platform | See all tenants. |
+| `platform.tenants.manage` | platform | Create, edit, suspend and deactivate tenants. |
+| `platform.features.manage` | platform | Switch tenant features on or off. |
+| `platform.plans.manage` | platform | Edit feature plans and the default plan. |
+| `platform.users.reset_password` | platform | Reset a Tenant Admin's password. |
+| `platform.audit.view` | platform | See the platform audit log. |

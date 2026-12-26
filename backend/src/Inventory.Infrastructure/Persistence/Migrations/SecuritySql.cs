@@ -118,6 +118,23 @@ internal static class SecuritySql
             """);
     }
 
+    /// <summary>
+    /// Phase 2 catalog schema. Products, categories and units are never deleted (archived or deactivated instead);
+    /// a product's alternate units and barcodes are replaced as a whole, so those two tables allow DELETE.
+    /// </summary>
+    public static void GrantCatalog(MigrationBuilder migrationBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(migrationBuilder);
+        migrationBuilder.Sql("""
+            GRANT USAGE ON SCHEMA catalog TO ims_app, ims_platform;
+            GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA catalog TO ims_app, ims_platform;
+            GRANT SELECT, INSERT, UPDATE ON sys.file_attachments TO ims_app, ims_platform;
+            GRANT DELETE ON catalog.product_units, catalog.product_barcodes TO ims_app, ims_platform;
+            ALTER DEFAULT PRIVILEGES IN SCHEMA catalog
+                GRANT SELECT, INSERT, UPDATE ON TABLES TO ims_app, ims_platform;
+            """);
+    }
+
     public static void ApplyTenantRls(MigrationBuilder migrationBuilder)
     {
         ArgumentNullException.ThrowIfNull(migrationBuilder);

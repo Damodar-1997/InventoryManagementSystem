@@ -42,4 +42,16 @@ public static class ErrorCodes
     public const string ExceedsOwnPermissions = "exceeds_own_permissions";
     public const string LastTenantAdmin = "last_tenant_admin";
     public const string CannotChangeSelf = "cannot_change_self";
+
+    // Concurrency: the row changed since the client read it (optimistic concurrency).
+    public const string ConcurrentEdit = "concurrent_edit";
+
+    // Catalog
+    public const string DuplicateSku = "duplicate_sku";
+    public const string DuplicateBarcode = "duplicate_barcode";
+    public const string DuplicateCategory = "duplicate_category";
+    public const string DuplicateUnit = "duplicate_unit";
+    public const string UnitInUse = "unit_in_use";
+    public const string CategoryInUse = "category_in_use";
+    public const string InvalidFile = "invalid_file";
 }

@@ -8,6 +8,12 @@ import { RegisterPage } from '@/features/auth/RegisterPage'
 import { SetupPage } from '@/features/auth/SetupPage'
 import { TenantDetailPage } from '@/features/platform/TenantDetailPage'
 import { TenantsPage } from '@/features/platform/TenantsPage'
+import { CategoriesPage } from '@/features/products/CategoriesPage'
+import { ImportPage } from '@/features/products/ImportPage'
+import { LabelsPage } from '@/features/products/LabelsPage'
+import { ProductEditorPage } from '@/features/products/ProductEditorPage'
+import { ProductsPage } from '@/features/products/ProductsPage'
+import { UnitsPage } from '@/features/products/UnitsPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 import { UserDetailPage } from '@/features/users/UserDetailPage'
 import { UsersPage } from '@/features/users/UsersPage'
@@ -16,7 +22,9 @@ import { Home } from './Home'
 import { GuestOnly, RequireAccess, RequireSession, SessionBootstrap } from './guards'
 import { navigation, type NavItem } from './navigation'
 
-const built = new Set(['/users', '/settings', '/audit'])
+const built = new Set(['/products', '/users', '/settings', '/audit'])
+
+const products = { feature: 'PRODUCTS', permission: 'products.view' }
 
 function gated(item: Pick<NavItem, 'feature' | 'permission'>, element: ReactNode) {
   return (
@@ -46,6 +54,13 @@ export const routes: RouteObject[] = [
             element: <AppLayout />,
             children: [
               { index: true, element: <Home /> },
+              { path: 'products', element: gated(products, <ProductsPage />) },
+              { path: 'products/new', element: gated({ ...products, permission: 'products.manage' }, <ProductEditorPage />) },
+              { path: 'products/categories', element: gated(products, <CategoriesPage />) },
+              { path: 'products/units', element: gated(products, <UnitsPage />) },
+              { path: 'products/import', element: gated({ ...products, permission: 'products.import' }, <ImportPage />) },
+              { path: 'products/labels', element: gated({ feature: 'BARCODE', permission: 'labels.print' }, <LabelsPage />) },
+              { path: 'products/:productId', element: gated(products, <ProductEditorPage />) },
               { path: 'users', element: gated({ permission: 'users.view' }, <UsersPage />) },
               { path: 'users/:userId', element: gated({ permission: 'users.view' }, <UserDetailPage />) },
               { path: 'settings', element: gated({ permission: 'settings.view' }, <SettingsPage />) },

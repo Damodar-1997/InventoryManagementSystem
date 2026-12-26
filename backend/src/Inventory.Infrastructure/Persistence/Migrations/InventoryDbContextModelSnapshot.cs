@@ -21,6 +21,7 @@ namespace Inventory.Infrastructure.Persistence.Migrations
                 .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("Inventory.Domain.Audit.AuditLog", b =>
@@ -94,6 +95,394 @@ namespace Inventory.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_audit_entity");
 
                     b.ToTable("audit_logs", "sys");
+                });
+
+            modelBuilder.Entity("Inventory.Domain.Catalog.Category", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("parent_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_categories");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_categories_tenant_id_id");
+
+                    b.HasIndex("TenantId", "ParentId")
+                        .HasDatabaseName("ix_categories_tenant_id_parent_id");
+
+                    b.ToTable("categories", "catalog");
+                });
+
+            modelBuilder.Entity("Inventory.Domain.Catalog.Product", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("BaseUnitId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("base_unit_id");
+
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("category_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("description");
+
+                    b.Property<decimal>("GstRate")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("gst_rate");
+
+                    b.Property<string>("HsnCode")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("hsn_code");
+
+                    b.Property<Guid?>("ImageFileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("image_file_id");
+
+                    b.Property<decimal?>("MaxStockLevel")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)")
+                        .HasColumnName("max_stock_level");
+
+                    b.Property<decimal?>("MinSellingPrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("min_selling_price");
+
+                    b.Property<decimal?>("MinStockLevel")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("numeric(18,3)")
+                        .HasColumnName("min_stock_level");
+
+                    b.Property<decimal?>("Mrp")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("mrp");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<bool>("PriceIncludesTax")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("price_includes_tax");
+
+                    b.Property<decimal>("PurchasePrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("purchase_price");
+
+                    b.Property<decimal>("SellingPrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("selling_price");
+
+                    b.Property<string>("Sku")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("sku");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<bool>("TrackExpiry")
+                        .HasColumnType("boolean")
+                        .HasColumnName("track_expiry");
+
+                    b.Property<string>("TrackingMode")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("tracking_mode");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_products");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_products_tenant_id_id");
+
+                    b.HasIndex("Name")
+                        .HasDatabaseName("ix_products_name_trgm");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Name"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Name"), new[] { "gin_trgm_ops" });
+
+                    b.HasIndex("Sku")
+                        .HasDatabaseName("ix_products_sku_trgm");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Sku"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Sku"), new[] { "gin_trgm_ops" });
+
+                    b.HasIndex("TenantId", "BaseUnitId")
+                        .HasDatabaseName("ix_products_tenant_id_base_unit_id");
+
+                    b.HasIndex("TenantId", "CategoryId")
+                        .HasDatabaseName("ix_products_tenant_category");
+
+                    b.HasIndex("TenantId", "ImageFileId")
+                        .HasDatabaseName("ix_products_tenant_id_image_file_id");
+
+                    b.HasIndex("TenantId", "Sku")
+                        .IsUnique()
+                        .HasDatabaseName("ux_products_sku");
+
+                    b.HasIndex("TenantId", "Status", "Name")
+                        .HasDatabaseName("ix_products_tenant_status_name");
+
+                    b.ToTable("products", "catalog", t =>
+                        {
+                            t.HasCheckConstraint("ck_products_expiry_needs_batch", "NOT track_expiry OR tracking_mode = 'batch'");
+
+                            t.HasCheckConstraint("ck_products_gst_rate", "gst_rate BETWEEN 0 AND 100");
+
+                            t.HasCheckConstraint("ck_products_prices", "purchase_price >= 0 AND selling_price >= 0 AND (min_selling_price IS NULL OR (min_selling_price >= 0 AND min_selling_price <= selling_price)) AND (mrp IS NULL OR mrp >= 0)");
+
+                            t.HasCheckConstraint("ck_products_status", "status IN ('active','inactive','archived')");
+
+                            t.HasCheckConstraint("ck_products_stock_levels", "(min_stock_level IS NULL OR min_stock_level >= 0) AND (max_stock_level IS NULL OR max_stock_level >= 0)");
+
+                            t.HasCheckConstraint("ck_products_tracking_mode", "tracking_mode IN ('none','batch','serial')");
+                        });
+                });
+
+            modelBuilder.Entity("Inventory.Domain.Catalog.ProductBarcode", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("barcode");
+
+                    b.Property<bool>("IsPrimary")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_primary");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.Property<Guid?>("ProductUnitId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_unit_id");
+
+                    b.Property<string>("Symbology")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("symbology");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_product_barcodes");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("ux_product_barcodes_code");
+
+                    b.HasIndex("TenantId", "ProductId")
+                        .HasDatabaseName("ix_product_barcodes_product");
+
+                    b.HasIndex("TenantId", "ProductUnitId")
+                        .HasDatabaseName("ix_product_barcodes_tenant_id_product_unit_id");
+
+                    b.ToTable("product_barcodes", "catalog", t =>
+                        {
+                            t.HasCheckConstraint("ck_product_barcodes_symbology", "symbology IN ('ean13','ean8','upca','code128','qr')");
+                        });
+                });
+
+            modelBuilder.Entity("Inventory.Domain.Catalog.ProductUnit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("ConversionFactor")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)")
+                        .HasColumnName("conversion_factor");
+
+                    b.Property<bool>("IsDefaultPurchase")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_default_purchase");
+
+                    b.Property<bool>("IsDefaultSale")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_default_sale");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.Property<decimal?>("SellingPrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("selling_price");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("UnitId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("unit_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_product_units");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_product_units_tenant_id_id");
+
+                    b.HasIndex("TenantId", "UnitId")
+                        .HasDatabaseName("ix_product_units_tenant_id_unit_id");
+
+                    b.HasIndex("TenantId", "ProductId", "UnitId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_product_units_unit");
+
+                    b.ToTable("product_units", "catalog", t =>
+                        {
+                            t.HasCheckConstraint("ck_product_units_factor", "conversion_factor > 0 AND (selling_price IS NULL OR selling_price >= 0)");
+                        });
+                });
+
+            modelBuilder.Entity("Inventory.Domain.Catalog.UnitOfMeasure", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("code");
+
+                    b.Property<short>("DecimalPlaces")
+                        .HasColumnType("smallint")
+                        .HasColumnName("decimal_places");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<bool>("IsSystem")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_system");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("UqcCode")
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("uqc_code");
+
+                    b.HasKey("Id")
+                        .HasName("pk_units");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_units_tenant_id_id");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("ux_units_code");
+
+                    b.ToTable("units", "catalog", t =>
+                        {
+                            t.HasCheckConstraint("ck_units_decimal_places", "decimal_places BETWEEN 0 AND 3");
+                        });
                 });
 
             modelBuilder.Entity("Inventory.Domain.Features.Feature", b =>
@@ -370,6 +759,84 @@ namespace Inventory.Infrastructure.Persistence.Migrations
                     b.ToTable("tenant_feature_history", "platform", t =>
                         {
                             t.HasCheckConstraint("ck_tenant_feature_history_source", "change_source IN ('manual','plan','cascade','tenant_created')");
+                        });
+                });
+
+            modelBuilder.Entity("Inventory.Domain.Files.FileAttachment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("content_type");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<string>("OriginalName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("original_name");
+
+                    b.Property<Guid?>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<string>("OwnerType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("owner_type");
+
+                    b.Property<byte[]>("Sha256")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("sha256");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)")
+                        .HasColumnName("storage_key");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_file_attachments");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_file_attachments_tenant_id_id");
+
+                    b.HasIndex("StorageKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_file_attachments_storage_key");
+
+                    b.HasIndex("TenantId", "OwnerType", "OwnerId")
+                        .HasDatabaseName("ix_file_attachments_owner");
+
+                    b.ToTable("file_attachments", "sys", t =>
+                        {
+                            t.HasCheckConstraint("ck_file_attachments_size", "size_bytes > 0");
                         });
                 });
 
@@ -1311,6 +1778,102 @@ namespace Inventory.Infrastructure.Persistence.Migrations
                     b.ToTable("user_tokens", "identity");
                 });
 
+            modelBuilder.Entity("Inventory.Domain.Catalog.Category", b =>
+                {
+                    b.HasOne("Inventory.Domain.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_categories_tenant_set_tenant_id");
+
+                    b.HasOne("Inventory.Domain.Catalog.Category", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ParentId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_categories_categories_tenant_id_parent_id");
+                });
+
+            modelBuilder.Entity("Inventory.Domain.Catalog.Product", b =>
+                {
+                    b.HasOne("Inventory.Domain.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_products_tenant_set_tenant_id");
+
+                    b.HasOne("Inventory.Domain.Catalog.UnitOfMeasure", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "BaseUnitId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_products_units_tenant_id_base_unit_id");
+
+                    b.HasOne("Inventory.Domain.Catalog.Category", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CategoryId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_products_categories_tenant_id_category_id");
+
+                    b.HasOne("Inventory.Domain.Files.FileAttachment", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ImageFileId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_products_file_attachments_tenant_id_image_file_id");
+                });
+
+            modelBuilder.Entity("Inventory.Domain.Catalog.ProductBarcode", b =>
+                {
+                    b.HasOne("Inventory.Domain.Catalog.Product", null)
+                        .WithMany("Barcodes")
+                        .HasForeignKey("TenantId", "ProductId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_product_barcodes_products_tenant_id_product_id");
+
+                    b.HasOne("Inventory.Domain.Catalog.ProductUnit", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ProductUnitId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_product_barcodes_product_units_tenant_id_product_unit_id");
+                });
+
+            modelBuilder.Entity("Inventory.Domain.Catalog.ProductUnit", b =>
+                {
+                    b.HasOne("Inventory.Domain.Catalog.Product", null)
+                        .WithMany("Units")
+                        .HasForeignKey("TenantId", "ProductId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_product_units_products_tenant_id_product_id");
+
+                    b.HasOne("Inventory.Domain.Catalog.UnitOfMeasure", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "UnitId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_product_units_units_tenant_id_unit_id");
+                });
+
+            modelBuilder.Entity("Inventory.Domain.Catalog.UnitOfMeasure", b =>
+                {
+                    b.HasOne("Inventory.Domain.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_units_tenants_tenant_id");
+                });
+
             modelBuilder.Entity("Inventory.Domain.Features.FeatureDependency", b =>
                 {
                     b.HasOne("Inventory.Domain.Features.Feature", null)
@@ -1377,6 +1940,16 @@ namespace Inventory.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_tenant_feature_history_tenants_tenant_id");
+                });
+
+            modelBuilder.Entity("Inventory.Domain.Files.FileAttachment", b =>
+                {
+                    b.HasOne("Inventory.Domain.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_file_attachments_tenant_set_tenant_id");
                 });
 
             modelBuilder.Entity("Inventory.Domain.Tenancy.Branch", b =>
@@ -1572,6 +2145,13 @@ namespace Inventory.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_user_tokens_users_user_id");
+                });
+
+            modelBuilder.Entity("Inventory.Domain.Catalog.Product", b =>
+                {
+                    b.Navigation("Barcodes");
+
+                    b.Navigation("Units");
                 });
 #pragma warning restore 612, 618
         }

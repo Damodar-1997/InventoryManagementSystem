@@ -30,7 +30,8 @@ function dayBoundary(date: string, end: boolean): string | undefined {
  * Audit trail viewer. `endpoint` is the tenant's own log (/api/v1/audit-logs), a tenant's log seen by the platform, or
  * the platform's own log. Entries are append-only: nothing here edits them.
  */
-export function AuditLogView({ endpoint, showTenant = false }: { endpoint: string; showTenant?: boolean }) {
+/** Audit entries with filters. `scope` pins filters the user cannot change, e.g. one product's history. */
+export function AuditLogView({ endpoint, showTenant = false, scope }: { endpoint: string; showTenant?: boolean; scope?: { entityType: string; entityId: string } }) {
   const [filters, setFilters] = useState({ from: '', to: '', action: '', entityType: '' })
   const [page, setPage] = useState(1)
   const [open, setOpen] = useState<string | null>(null)
@@ -43,9 +44,10 @@ export function AuditLogView({ endpoint, showTenant = false }: { endpoint: strin
     page,
     pageSize: 25,
   }
+  const scoped = scope ? { ...params, ...scope } : params
   const logs = useQuery({
-    queryKey: ['audit', endpoint, params],
-    queryFn: () => api.getJson<PagedResult<AuditLogItem>>(`${endpoint}${toQuery(params)}`),
+    queryKey: ['audit', endpoint, scoped],
+    queryFn: () => api.getJson<PagedResult<AuditLogItem>>(`${endpoint}${toQuery(scoped)}`),
     placeholderData: (previous) => previous,
   })
   const set = (name: keyof typeof filters) => (event: { target: { value: string } }) => {
@@ -59,7 +61,9 @@ export function AuditLogView({ endpoint, showTenant = false }: { endpoint: strin
         <Field label="From">{(props) => <Input {...props} type="date" value={filters.from} onChange={set('from')} />}</Field>
         <Field label="To">{(props) => <Input {...props} type="date" value={filters.to} onChange={set('to')} />}</Field>
         <Field label="Action">{(props) => <Input {...props} placeholder="e.g. user.created" value={filters.action} onChange={set('action')} />}</Field>
-        <Field label="Record type">{(props) => <Input {...props} placeholder="e.g. user" value={filters.entityType} onChange={set('entityType')} />}</Field>
+        {!scope && (
+          <Field label="Record type">{(props) => <Input {...props} placeholder="e.g. user" value={filters.entityType} onChange={set('entityType')} />}</Field>
+        )}
       </div>
       <QueryState query={logs}>
         {(data) =>

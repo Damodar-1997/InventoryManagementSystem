@@ -51,4 +51,14 @@ public static class AuditActions
     public const string UserActivated = "user.activated";
     public const string UserRolesChanged = "user.roles_changed";
     public const string UserPermissionsChanged = "user.permissions_changed";
+
+    public const string CategoryCreated = "category.created";
+    public const string CategoryUpdated = "category.updated";
+    public const string UnitCreated = "unit.created";
+    public const string UnitUpdated = "unit.updated";
+    public const string ProductCreated = "product.created";
+    public const string ProductUpdated = "product.updated";
+    public const string ProductStatusChanged = "product.status_changed";
+    public const string ProductImageChanged = "product.image_changed";
+    public const string ProductsImported = "products.imported";
 }

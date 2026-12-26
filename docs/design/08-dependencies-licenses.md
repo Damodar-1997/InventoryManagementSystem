@@ -27,7 +27,7 @@ Status: **Draft for review** · Covers item 14 of the First Task.
 | OpenTelemetry .NET (+ Prometheus exporter) | Metrics and traces | Apache-2.0 |
 | Quartz.NET | Scheduled background jobs | Apache-2.0 |
 | ClosedXML | Excel export | MIT |
-| CsvHelper | CSV import/export | MS-PL / Apache-2.0 (dual) |
+| CsvHelper | CSV import/export | MS-PL / Apache-2.0 (dual). *Not needed for import: Phase 2 uses its own RFC 4180 parser (ADR 0005); reconsider for export.* |
 | PDFsharp + MigraDoc (6.x) | PDF invoices and reports | MIT |
 | SkiaSharp | Image validation and re-encoding | MIT |
 | Dapper (optional, reports) | Lightweight SQL mapping | Apache-2.0 |
@@ -58,7 +58,7 @@ Status: **Draft for review** · Covers item 14 of the First Task.
 | decimal.js | Exact money math in the browser | MIT |
 | openapi-typescript + openapi-fetch *or* orval | Generated API client | MIT |
 | @zxing/browser | Camera barcode scan on web (optional) | Apache-2.0 / MIT (verify) |
-| JsBarcode, qrcode | Barcode / QR label generation | MIT |
+| ~~JsBarcode, qrcode~~ **bwip-js** (installed in Phase 2, 4.11) | Barcode / QR label generation (EAN, UPC, Code 128, QR), lazy-loaded | MIT, no dependencies (ADR 0005) |
 | i18next + react-i18next (later) | Translations (Hindi/Marathi etc.) | MIT |
 
 **Tests and tooling:** Vitest (MIT) · Testing Library (MIT) · jsdom (MIT) · MSW (MIT) · Playwright (Apache-2.0) · **oxlint** (MIT; the current Vite template's linter, replaces ESLint) · npm workspaces (Artistic-2.0, ships with Node; see ADR 0003).

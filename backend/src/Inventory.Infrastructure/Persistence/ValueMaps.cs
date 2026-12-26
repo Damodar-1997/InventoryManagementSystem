@@ -12,6 +12,7 @@ internal static class Schemas
     public const string Identity = "identity";
     public const string Org = "org";
     public const string Sys = "sys";
+    public const string Catalog = "catalog";
 }
 
 /// <summary>Enum ↔ database string mappings. Values match the CHECK constraints in the schema.</summary>
@@ -54,6 +55,15 @@ internal static class ValueMaps
         "tenant_created" => FeatureChangeSource.TenantCreated,
         _ => throw new ArgumentOutOfRangeException(nameof(value), value, null),
     };
+
+    public static Domain.Catalog.ProductStatus ProductStatusFromDb(string value) =>
+        Domain.Catalog.CatalogNames.ParseStatus(value) ?? throw new ArgumentOutOfRangeException(nameof(value), value, null);
+
+    public static Domain.Catalog.TrackingMode TrackingFromDb(string value) =>
+        Domain.Catalog.CatalogNames.ParseTracking(value) ?? throw new ArgumentOutOfRangeException(nameof(value), value, null);
+
+    public static Domain.Catalog.BarcodeSymbology SymbologyFromDb(string value) =>
+        Domain.Catalog.CatalogNames.ParseSymbology(value) ?? throw new ArgumentOutOfRangeException(nameof(value), value, null);
 
     // Callers only pass HttpContext.Connection.RemoteIpAddress strings; anything unparsable is stored as null.
     private static IPAddress? ParseIp(string value) => IPAddress.TryParse(value, out var ip) ? ip : null;

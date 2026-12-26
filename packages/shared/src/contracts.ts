@@ -304,3 +304,198 @@ export interface UpdateUserRequest {
   phone: string | null
   defaultBranchId: string | null
 }
+
+// ---- Products (Phase 2) ----------------------------------------------------------------------------------------
+
+export type ProductStatus = 'active' | 'inactive' | 'archived'
+export type TrackingMode = 'none' | 'batch' | 'serial'
+export type BarcodeSymbology = 'ean13' | 'ean8' | 'upca' | 'code128' | 'qr'
+
+/** GET /api/v1/categories: two levels; parentId null for a top-level category. */
+export interface CategoryView {
+  id: string
+  parentId: string | null
+  name: string
+  isActive: boolean
+  /** Products not archived. */
+  productCount: number
+}
+
+export interface SaveCategoryRequest {
+  name: string
+  parentId?: string | null
+}
+
+/** GET /api/v1/units. uqcCode is the GST Unique Quantity Code printed on invoices and returns. */
+export interface UnitView {
+  id: string
+  code: string
+  name: string
+  decimalPlaces: number
+  uqcCode: string | null
+  isSystem: boolean
+  isActive: boolean
+}
+
+export interface CreateUnitRequest {
+  code: string
+  name: string
+  decimalPlaces?: number | null
+  uqcCode?: string | null
+}
+
+export interface UpdateUnitRequest {
+  name: string
+  decimalPlaces?: number | null
+  uqcCode?: string | null
+}
+
+/** Query of GET /api/v1/products. status: active | inactive | archived | all (default: not archived). */
+export interface ProductListQuery {
+  q?: string
+  categoryId?: string
+  status?: ProductStatus | 'all'
+  /** name | sku | price | updated, with a leading - for descending. */
+  sort?: string
+  page?: number
+  pageSize?: number
+}
+
+export interface ProductListItem {
+  id: string
+  sku: string
+  name: string
+  categoryId: string | null
+  categoryName: string | null
+  baseUnitCode: string
+  sellingPrice: number
+  mrp: number | null
+  gstRate: number
+  status: ProductStatus
+  primaryBarcode: string | null
+  hasImage: boolean
+}
+
+/** GET /api/v1/products/lookup?q=: search-as-you-type and barcode scans (active products, up to 20). */
+export interface ProductLookupItem {
+  id: string
+  sku: string
+  name: string
+  baseUnitCode: string
+  sellingPrice: number
+  mrp: number | null
+  gstRate: number
+  primaryBarcode: string | null
+  /** Set when q was a barcode: the code, and the pack unit it belongs to (null = base unit). */
+  matchedBarcode: string | null
+  matchedUnitId: string | null
+}
+
+export interface ProductUnitView {
+  unitId: string
+  unitCode: string
+  /** How many base units one of this unit holds, e.g. 12 PCS in a BOX. */
+  conversionFactor: number
+  sellingPrice: number | null
+  isDefaultSale: boolean
+  isDefaultPurchase: boolean
+}
+
+export interface ProductBarcodeView {
+  code: string
+  symbology: BarcodeSymbology
+  /** The pack the barcode is printed on; null = the base unit. */
+  unitId: string | null
+  isPrimary: boolean
+}
+
+export interface ProductDetail {
+  id: string
+  sku: string
+  name: string
+  description: string | null
+  categoryId: string | null
+  baseUnitId: string
+  baseUnitCode: string
+  /** null when the user may not see costs (products.cost.view). */
+  purchasePrice: number | null
+  sellingPrice: number
+  minSellingPrice: number | null
+  mrp: number | null
+  priceIncludesTax: boolean
+  gstRate: number
+  hsnCode: string | null
+  minStockLevel: number | null
+  maxStockLevel: number | null
+  trackingMode: TrackingMode
+  trackExpiry: boolean
+  status: ProductStatus
+  hasImage: boolean
+  units: ProductUnitView[]
+  barcodes: ProductBarcodeView[]
+  /** Send back on update; a 409 concurrent_edit means someone else saved in between. */
+  version: number
+  createdAt: string
+  updatedAt: string | null
+}
+
+export interface ProductUnitRequest {
+  unitId: string
+  conversionFactor: number
+  sellingPrice?: number | null
+  isDefaultSale: boolean
+  isDefaultPurchase: boolean
+}
+
+export interface ProductBarcodeRequest {
+  code: string
+  symbology?: BarcodeSymbology | null
+  unitId?: string | null
+  isPrimary: boolean
+}
+
+/**
+ * POST /api/v1/products and PUT /api/v1/products/{id}. On update, purchasePrice, units and barcodes left out (undefined)
+ * keep their current values; sku left empty is generated on create (P00001…).
+ */
+export interface SaveProductRequest {
+  sku?: string | null
+  name: string
+  description?: string | null
+  categoryId?: string | null
+  baseUnitId: string
+  purchasePrice?: number | null
+  sellingPrice: number
+  minSellingPrice?: number | null
+  mrp?: number | null
+  priceIncludesTax?: boolean
+  gstRate: number
+  hsnCode?: string | null
+  minStockLevel?: number | null
+  maxStockLevel?: number | null
+  trackingMode?: TrackingMode
+  trackExpiry?: boolean
+  units?: ProductUnitRequest[]
+  barcodes?: ProductBarcodeRequest[]
+  version?: number
+}
+
+export interface ImportRowError {
+  /** Line in the file (the header is line 1). */
+  row: number
+  column: string | null
+  message: string
+}
+
+/** POST /api/v1/products/import?dryRun=&updateExisting= (multipart, field "file"). */
+export interface ImportResult {
+  totalRows: number
+  created: number
+  updated: number
+  categoriesCreated: number
+  errors: ImportRowError[]
+  committed: boolean
+}
+
+/** GST rates the API accepts (percent). */
+export const GST_RATES = [0, 0.1, 0.25, 1.5, 3, 5, 12, 18, 28, 40] as const

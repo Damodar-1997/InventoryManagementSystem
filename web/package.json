@@ -15,6 +15,7 @@
   "dependencies": {
     "@ims/shared": "*",
     "@tanstack/react-query": "^5.108.10",
+    "bwip-js": "^4.11.4",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.96.0",

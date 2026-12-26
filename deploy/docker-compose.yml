@@ -52,6 +52,8 @@ services:
       Bootstrap__SuperAdmin__UserName: ${SUPER_ADMIN_USERNAME:-}
       Bootstrap__SuperAdmin__Password: ${SUPER_ADMIN_PASSWORD:-}
       Tenancy__AutoApproveRegistrations: ${AUTO_APPROVE_REGISTRATIONS:-false}
+      # Product pictures and other uploads, on the "uploads" volume (back it up with the database).
+      Storage__Root: /app/uploads
     secrets:
       - jwt-signing-key.pem
     volumes:

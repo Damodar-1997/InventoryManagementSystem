@@ -2,17 +2,21 @@ using Inventory.Application.Abstractions;
 using Inventory.Application.Administration;
 using Inventory.Application.Audit;
 using Inventory.Application.Authorization;
+using Inventory.Application.Catalog;
 using Inventory.Application.Features;
 using Inventory.Application.Identity;
 using Inventory.Application.Tenancy;
 using Inventory.Infrastructure.Administration;
 using Inventory.Infrastructure.Authorization;
+using Inventory.Infrastructure.Catalog;
+using Inventory.Infrastructure.Files;
 using Inventory.Infrastructure.Identity;
-using Inventory.Infrastructure.Platform;
 using Inventory.Infrastructure.Persistence;
+using Inventory.Infrastructure.Platform;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Npgsql;
 
 namespace Inventory.Infrastructure;
@@ -68,6 +72,28 @@ public static class DependencyInjection
         services.AddScoped<IUserAdminService, UserAdminService>();
         services.AddScoped<IMeService, MeService>();
         services.AddScoped<IAuditQueryService, AuditQueryService>();
+
+        // Products module (Phase 2) and file storage.
+        services.AddSingleton(provider =>
+        {
+            var storage = new FileStorageOptions();
+            configuration.GetSection("Storage").Bind(storage);
+            // A relative folder belongs next to the API, wherever it was started from.
+            if (!Path.IsPathRooted(storage.Root))
+            {
+                storage.Root = Path.Combine(provider.GetRequiredService<IHostEnvironment>().ContentRootPath, storage.Root);
+            }
+
+            return storage;
+        });
+        services.AddSingleton<IFileStorage, LocalFileStorage>();
+        services.AddScoped<DefaultUnitsProvisioningStep>();
+        services.AddScoped<ITenantProvisioningStep>(sp => sp.GetRequiredService<DefaultUnitsProvisioningStep>());
+        services.AddScoped<IStartupSeeder, DefaultUnitsBackfill>();
+        services.AddScoped<ICategoryService, CategoryService>();
+        services.AddScoped<IUnitService, UnitService>();
+        services.AddScoped<IProductService, ProductService>();
+        services.AddScoped<IProductImportService, ProductImportService>();
         services.AddHealthChecks()
             .AddCheck<DatabaseHealthCheck>(DatabaseHealthCheckName, tags: ["ready"], timeout: TimeSpan.FromSeconds(5));
 

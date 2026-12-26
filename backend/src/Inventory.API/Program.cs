@@ -82,6 +82,7 @@ try
     api.MapSystemEndpoints();
     api.MapAuthEndpoints();
     api.MapTenantEndpoints();
+    api.MapCatalogEndpoints();
     api.MapPlatformEndpoints();
 
     await app.RunAsync();

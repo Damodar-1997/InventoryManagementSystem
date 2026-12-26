@@ -48,3 +48,6 @@ appsettings.*.local.json
 deploy/data/
 deploy/backups/
 uploads/
+
+# ---- Uploaded files in development (product images) ----
+App_Data/

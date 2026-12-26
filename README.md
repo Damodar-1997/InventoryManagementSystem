@@ -98,6 +98,14 @@ docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
 
 Caddy serves the web app and proxies `/api`, `/health` and `/openapi` to the API on `https://localhost` (or on your domain, with automatic HTTPS, when `SITE_ADDRESS` is set).
 
+The database tests (tenant isolation, products, the 50,000-product search timing) run against a throwaway PostgreSQL in Docker (Testcontainers); without Docker Desktop they are skipped. To see the search timings, set `$env:IMS_PERF_REPORT = "$PWD\perf.txt"` before `dotnet test`.
+
+## Where things are
+
+- **Uploaded files** (product pictures) are stored under `Storage:Root`, by default `App_Data/files` next to the API (ignored by git). Back this folder up together with the database.
+- **Permissions and features:** [docs/permissions.md](docs/permissions.md).
+- **Decisions taken while building** (and where the code differs from the design): [docs/adr](docs/adr).
+
 ## Rules that apply to every change
 
 - The tenant always comes from the authenticated token, never from a request field.

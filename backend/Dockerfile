@@ -24,6 +24,8 @@ ENV ASPNETCORE_HTTP_PORTS=8080 \
     DOTNET_CLI_TELEMETRY_OPTOUT=1 \
     DOTNET_gcServer=0
 COPY --from=build /app ./
+# The uploads volume is mounted here; created now so the non-root user owns it.
+RUN mkdir -p /app/uploads && chown "$APP_UID" /app/uploads
 # Built-in non-root user of the official .NET images.
 USER $APP_UID
 EXPOSE 8080

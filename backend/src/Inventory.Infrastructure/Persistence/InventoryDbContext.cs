@@ -1,6 +1,8 @@
 using Inventory.Application.Abstractions;
 using Inventory.Domain.Audit;
+using Inventory.Domain.Catalog;
 using Inventory.Domain.Common;
+using Inventory.Domain.Files;
 using Inventory.Domain.Features;
 using Inventory.Domain.Tenancy;
 using Inventory.Infrastructure.Identity;
@@ -60,6 +62,18 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
 
     public DbSet<LoginHistory> LoginHistory => Set<LoginHistory>();
 
+    public DbSet<Category> Categories => Set<Category>();
+
+    public DbSet<UnitOfMeasure> Units => Set<UnitOfMeasure>();
+
+    public DbSet<Product> Products => Set<Product>();
+
+    public DbSet<ProductUnit> ProductUnits => Set<ProductUnit>();
+
+    public DbSet<ProductBarcode> ProductBarcodes => Set<ProductBarcode>();
+
+    public DbSet<FileAttachment> Files => Set<FileAttachment>();
+
     IQueryable<Tenant> IAppDbContext.Tenants => TenantSet;
 
     IQueryable<TenantSetting> IAppDbContext.TenantSettings => TenantSettingSet;
@@ -115,6 +129,9 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        // Trigram matching for product search (a trusted extension: the database owner can create it).
+        builder.HasPostgresExtension("pg_trgm");
         builder.ApplyConfigurationsFromAssembly(typeof(InventoryDbContext).Assembly);
         IdentityModel.Configure(builder);
 

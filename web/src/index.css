@@ -83,3 +83,19 @@
     outline-offset: 2px;
   }
 }
+
+/* Label printing (Products → Print labels): only the label sheet goes to the printer. */
+@media print {
+  body:has(#label-sheet) * {
+    visibility: hidden;
+  }
+  body:has(#label-sheet) #label-sheet,
+  body:has(#label-sheet) #label-sheet * {
+    visibility: visible;
+  }
+  body:has(#label-sheet) #label-sheet {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+}
