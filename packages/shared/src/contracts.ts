@@ -1,3 +1,5 @@
+import type { PagedResult } from './paging.ts'
+
 /**
  * Phase 1 API contracts (backend/src/Inventory.Application/*Contracts.cs), written by hand to match the JSON the API
  * sends (camelCase, enums as camelCase strings). The OpenAPI document at /openapi/v1.json is the reference.
@@ -499,3 +501,268 @@ export interface ImportResult {
 
 /** GST rates the API accepts (percent). */
 export const GST_RATES = [0, 0.1, 0.25, 1.5, 3, 5, 12, 18, 28, 40] as const
+
+// ---- Inventory (Phase 3) -------------------------------------------------------------------------------------------
+
+export type StockLevel = 'ok' | 'low' | 'out'
+export type AdjustmentType = 'opening' | 'stock_in' | 'stock_out' | 'damage' | 'expiry' | 'correction' | 'physical_count'
+export type AdjustmentStatus = 'draft' | 'posted' | 'cancelled'
+
+/** GET /api/v1/inventory/warehouses: warehouses the current user may work in. */
+export interface WarehouseView {
+  id: string
+  code: string
+  name: string
+  branchId: string
+  branchName: string
+  isDefault: boolean
+}
+
+/** GET /api/v1/inventory/stock?q=&warehouseId=&categoryId=&level=low|out|ok|attention&sort=&page=&pageSize= */
+export interface StockRow {
+  productId: string
+  sku: string
+  name: string
+  categoryName: string | null
+  unitCode: string
+  unitDecimals: number
+  productStatus: ProductStatus
+  trackingMode: TrackingMode
+  onHand: number
+  reserved: number
+  available: number
+  minStockLevel: number | null
+  level: StockLevel
+  /** Null without products.cost.view. */
+  averageCost: number | null
+  stockValue: number | null
+}
+
+export interface StockSummary {
+  productCount: number
+  lowCount: number
+  outCount: number
+  stockValue: number | null
+}
+
+export interface StockPositionView {
+  warehouseId: string
+  warehouseName: string
+  batchId: string | null
+  batchNo: string | null
+  expiryDate: string | null
+  onHand: number
+  reserved: number
+  available: number
+  averageCost: number | null
+  stockValue: number | null
+}
+
+/** GET /api/v1/inventory/products/{id}/stock */
+export interface ProductStockView {
+  productId: string
+  sku: string
+  name: string
+  baseUnitId: string
+  unitCode: string
+  unitDecimals: number
+  trackingMode: TrackingMode
+  trackExpiry: boolean
+  minStockLevel: number | null
+  onHand: number
+  available: number
+  level: StockLevel
+  stockValue: number | null
+  positions: StockPositionView[]
+}
+
+export interface MovementView {
+  id: string
+  occurredAt: string
+  type: string
+  productId: string
+  sku: string
+  productName: string
+  warehouseId: string
+  warehouseName: string
+  batchNo: string | null
+  /** Signed, in the base unit. */
+  quantity: number
+  enteredUnitCode: string | null
+  enteredQuantity: number | null
+  unitCost: number | null
+  totalCost: number | null
+  balanceAfter: number
+  /** On the stock card only: the balance of the selection after this movement. */
+  runningBalance: number | null
+  referenceType: string
+  referenceId: string
+  referenceNo: string | null
+  reason: string | null
+  isReversal: boolean
+  createdByName: string | null
+}
+
+/** GET /api/v1/inventory/products/{id}/card?warehouseId=&from=&to=&page=&pageSize= */
+export interface StockCardView {
+  product: ProductStockView
+  from: string | null
+  to: string | null
+  opening: number
+  quantityIn: number
+  quantityOut: number
+  closing: number
+  movements: PagedResult<MovementView>
+}
+
+export interface BatchView {
+  id: string
+  productId: string
+  batchNo: string
+  mfgDate: string | null
+  expiryDate: string | null
+  mrp: number | null
+  onHand: number
+  daysToExpiry: number | null
+}
+
+/** GET /api/v1/inventory/expiring?days=&warehouseId= */
+export interface ExpiringBatchView {
+  batchId: string
+  batchNo: string
+  expiryDate: string
+  /** Negative once expired. */
+  daysToExpiry: number
+  productId: string
+  sku: string
+  productName: string
+  unitCode: string
+  warehouseId: string
+  warehouseName: string
+  onHand: number
+  stockValue: number | null
+}
+
+export interface AdjustmentListItem {
+  id: string
+  adjustmentNo: string
+  type: AdjustmentType
+  status: AdjustmentStatus
+  adjustmentDate: string
+  warehouseId: string
+  warehouseName: string
+  reason: string | null
+  lineCount: number
+  createdAt: string
+  createdByName: string | null
+}
+
+export interface AdjustmentLineView {
+  id: string
+  lineNo: number
+  productId: string
+  sku: string
+  productName: string
+  baseUnitCode: string
+  unitDecimals: number
+  batchId: string | null
+  batchNo: string | null
+  expiryDate: string | null
+  enteredUnitCode: string | null
+  enteredQuantity: number | null
+  quantity: number
+  unitCost: number | null
+  lineValue: number | null
+  systemQty: number | null
+  countedQty: number | null
+  variance: number | null
+}
+
+export interface AdjustmentView {
+  id: string
+  adjustmentNo: string
+  type: AdjustmentType
+  status: AdjustmentStatus
+  adjustmentDate: string
+  warehouseId: string
+  warehouseName: string
+  categoryId: string | null
+  categoryName: string | null
+  reason: string | null
+  postedAt: string | null
+  postedByName: string | null
+  cancelledAt: string | null
+  cancelledByName: string | null
+  cancelReason: string | null
+  lineCount: number
+  totalValue: number | null
+  createdAt: string
+  createdByName: string | null
+  lines: AdjustmentLineView[]
+}
+
+/** A line: quantity in unitId (base unit when null); a correction is signed. Batch-tracked products need batchId or batchNo. */
+export interface AdjustmentLineRequest {
+  productId: string
+  unitId?: string | null
+  quantity: number
+  unitCost?: number | null
+  batchId?: string | null
+  batchNo?: string | null
+  mfgDate?: string | null
+  expiryDate?: string | null
+}
+
+/** POST /api/v1/inventory/adjustments: 201 when posted, 200 with the same document when requestId was already used. */
+export interface CreateAdjustmentRequest {
+  type: Exclude<AdjustmentType, 'physical_count'>
+  warehouseId: string
+  date?: string | null
+  reason?: string | null
+  requestId: string
+  lines: AdjustmentLineRequest[]
+}
+
+export interface CountProgress {
+  lines: number
+  counted: number
+  withVariance: number
+}
+
+/** GET /api/v1/inventory/counts/{id}/lines?q=&filter=all|counted|uncounted|variance */
+export interface CountLinesPage {
+  progress: CountProgress
+  lines: PagedResult<AdjustmentLineView>
+}
+
+export interface CountEntry {
+  productId: string
+  batchId: string | null
+  /** Null clears the count of the line. */
+  countedQty: number | null
+}
+
+export interface MovedDuringCount {
+  productId: string
+  sku: string
+  productName: string
+  quantity: number
+}
+
+export interface CountPosted {
+  adjustment: AdjustmentView
+  movedDuringCount: MovedDuringCount[]
+}
+
+export interface InventorySettings {
+  allowNegativeStock: boolean
+}
+
+/** Details of a 409 insufficient_stock problem. */
+export interface StockShortage {
+  productId: string
+  warehouseId: string
+  batchId: string | null
+  available: number
+  requested: number
+}

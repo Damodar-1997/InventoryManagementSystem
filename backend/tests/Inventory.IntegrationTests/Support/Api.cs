@@ -78,7 +78,10 @@ internal static class Api
     }
 
     /// <summary>The owner creates a user with the given roles; returns the user id and a signed-in token.</summary>
-    public static async Task<(Guid Id, string Token)> CreateUserAsync(PostgresApi api, TestTenant tenant, params string[] roles)
+    public static async Task<(Guid Id, string Token)> CreateUserAsync(PostgresApi api, TestTenant tenant, params string[] roles) =>
+        await CreateUserAsync(api, tenant, [], roles);
+
+    public static async Task<(Guid Id, string Token)> CreateUserAsync(PostgresApi api, TestTenant tenant, Guid[] branchIds, params string[] roles)
     {
         var userName = $"user{Guid.NewGuid():N}"[..20];
         using var owner = api.ClientWith(tenant.AdminToken);
@@ -90,7 +93,7 @@ internal static class Api
             phone = (string?)null,
             temporaryPassword = TemporaryPassword,
             roles,
-            branchIds = Array.Empty<Guid>(),
+            branchIds,
         }, Ct), HttpStatusCode.Created);
         return (user.GetProperty("id").GetGuid(), await FirstSignInAsync(api, userName, TemporaryPassword));
     }

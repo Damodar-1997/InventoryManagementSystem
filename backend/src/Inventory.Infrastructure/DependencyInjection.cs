@@ -5,6 +5,7 @@ using Inventory.Application.Authorization;
 using Inventory.Application.Catalog;
 using Inventory.Application.Features;
 using Inventory.Application.Identity;
+using Inventory.Application.Stock;
 using Inventory.Application.Tenancy;
 using Inventory.Infrastructure.Administration;
 using Inventory.Infrastructure.Authorization;
@@ -13,6 +14,7 @@ using Inventory.Infrastructure.Files;
 using Inventory.Infrastructure.Identity;
 using Inventory.Infrastructure.Persistence;
 using Inventory.Infrastructure.Platform;
+using Inventory.Infrastructure.Stock;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -94,6 +96,24 @@ public static class DependencyInjection
         services.AddScoped<IUnitService, UnitService>();
         services.AddScoped<IProductService, ProductService>();
         services.AddScoped<IProductImportService, ProductImportService>();
+
+        // Inventory module (Phase 3): the posting service is the only writer of stock balances and the stock ledger.
+        services.AddScoped<WarehouseAccess>();
+        services.AddScoped<TenantTime>();
+        services.AddScoped<DocumentNumbers>();
+        services.AddScoped<InventorySettingsStore>();
+        services.AddScoped<AdjustmentViews>();
+        services.AddScoped<StockReconciler>();
+        services.AddScoped<IStockPostingService, StockPostingService>();
+        services.AddScoped<IStockQueryService, StockQueryService>();
+        services.AddScoped<IStockAdjustmentService, StockAdjustmentService>();
+        services.AddScoped<IStockCountService, StockCountService>();
+        var reconciliation = configuration.GetSection(StockReconciliationOptions.SectionName).Get<StockReconciliationOptions>() ?? new StockReconciliationOptions();
+        services.AddSingleton(reconciliation);
+        if (database.IsConfigured && reconciliation.Enabled)
+        {
+            services.AddHostedService<StockReconciliationJob>();
+        }
         services.AddHealthChecks()
             .AddCheck<DatabaseHealthCheck>(DatabaseHealthCheckName, tags: ["ready"], timeout: TimeSpan.FromSeconds(5));
 

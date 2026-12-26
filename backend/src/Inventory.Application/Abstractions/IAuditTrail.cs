@@ -61,4 +61,11 @@ public static class AuditActions
     public const string ProductStatusChanged = "product.status_changed";
     public const string ProductImageChanged = "product.image_changed";
     public const string ProductsImported = "products.imported";
+
+    public const string StockAdjusted = "stock.adjusted";
+    public const string StockAdjustmentCancelled = "stock.adjustment_cancelled";
+    public const string StockCountStarted = "stock.count_started";
+    public const string StockCountPosted = "stock.count_posted";
+    public const string StockCountDiscarded = "stock.count_discarded";
+    public const string BatchUpdated = "batch.updated";
 }

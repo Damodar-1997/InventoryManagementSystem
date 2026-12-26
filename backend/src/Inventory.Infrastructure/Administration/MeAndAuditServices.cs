@@ -21,7 +21,7 @@ internal sealed class MeService(
     ITenantAccessCache tenantAccess) : IMeService
 {
     /// <summary>Owners and managers work in every branch; everybody else only in their assigned ones.</summary>
-    private static readonly string[] AllBranchRoles = [SystemRoles.TenantAdmin, SystemRoles.Manager];
+    private static readonly string[] AllBranchRoles = Stock.BranchAccessRules.AllBranchRoles;
 
     public async Task<Result<MeContext>> GetContextAsync(CancellationToken cancellationToken)
     {

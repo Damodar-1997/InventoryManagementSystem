@@ -135,6 +135,26 @@ internal static class SecuritySql
             """);
     }
 
+    /// <summary>
+    /// Phase 3 inventory schema. Nothing is deleted. The stock ledger is append-only: no UPDATE grant and a trigger
+    /// that rejects UPDATE and DELETE even for the owner (docs/design/04 §1.1).
+    /// </summary>
+    public static void GrantInventory(MigrationBuilder migrationBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(migrationBuilder);
+        migrationBuilder.Sql("""
+            GRANT USAGE ON SCHEMA inventory TO ims_app, ims_platform;
+            GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA inventory TO ims_app, ims_platform;
+            GRANT SELECT, INSERT, UPDATE ON sys.document_sequences TO ims_app, ims_platform;
+            REVOKE UPDATE, DELETE ON inventory.stock_transactions FROM ims_app, ims_platform;
+            ALTER DEFAULT PRIVILEGES IN SCHEMA inventory
+                GRANT SELECT, INSERT, UPDATE ON TABLES TO ims_app, ims_platform;
+
+            CREATE TRIGGER trg_stock_txn_immutable BEFORE UPDATE OR DELETE ON inventory.stock_transactions
+                FOR EACH ROW EXECUTE FUNCTION sys.forbid_change();
+            """);
+    }
+
     public static void ApplyTenantRls(MigrationBuilder migrationBuilder)
     {
         ArgumentNullException.ThrowIfNull(migrationBuilder);

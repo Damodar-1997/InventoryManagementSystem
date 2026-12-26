@@ -2,7 +2,7 @@
 
 A multi-tenant inventory, billing and accounting platform for small businesses (retail shops, wholesalers, distributors), with a web app and an offline-capable Android/iOS app. It uses free and open-source software only.
 
-**Status:** Phase 0 (tooling). See the [roadmap](docs/design/07-roadmap.md).
+**Status:** Phases 0–3 built (tooling, foundation, products, inventory). Next: Phase 4. See the [roadmap](docs/design/07-roadmap.md).
 
 ## Repository layout
 

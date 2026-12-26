@@ -3,6 +3,7 @@ using Inventory.Application.Abstractions;
 using Inventory.Domain.Audit;
 using Inventory.Domain.Common;
 using Inventory.Domain.Features;
+using Inventory.Domain.Stock;
 using Inventory.Shared;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
@@ -43,7 +44,7 @@ internal sealed class TenantGuardInterceptor(ITenantContext tenant, IClock clock
         var now = clock.UtcNow;
         foreach (var entry in context.ChangeTracker.Entries())
         {
-            if (entry.State is EntityState.Modified or EntityState.Deleted && entry.Entity is AuditLog or TenantFeatureHistory)
+            if (entry.State is EntityState.Modified or EntityState.Deleted && entry.Entity is AuditLog or TenantFeatureHistory or StockTransaction)
             {
                 throw new InvalidOperationException($"{entry.Metadata.ClrType.Name} is append-only.");
             }

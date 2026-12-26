@@ -6,6 +6,13 @@ import { AuditPage, PlatformAuditPage } from '@/features/audit/AuditPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RegisterPage } from '@/features/auth/RegisterPage'
 import { SetupPage } from '@/features/auth/SetupPage'
+import { AdjustmentDetailPage } from '@/features/inventory/AdjustmentDetailPage'
+import { AdjustmentsPage } from '@/features/inventory/AdjustmentsPage'
+import { CountSheetPage, StartCountPage } from '@/features/inventory/CountPages'
+import { ExpiryPage } from '@/features/inventory/ExpiryPage'
+import { NewAdjustmentPage } from '@/features/inventory/NewAdjustmentPage'
+import { MovementsPage, StockCardPage } from '@/features/inventory/StockCardPage'
+import { StockPage } from '@/features/inventory/StockPage'
 import { TenantDetailPage } from '@/features/platform/TenantDetailPage'
 import { TenantsPage } from '@/features/platform/TenantsPage'
 import { CategoriesPage } from '@/features/products/CategoriesPage'
@@ -22,9 +29,10 @@ import { Home } from './Home'
 import { GuestOnly, RequireAccess, RequireSession, SessionBootstrap } from './guards'
 import { navigation, type NavItem } from './navigation'
 
-const built = new Set(['/products', '/users', '/settings', '/audit'])
+const built = new Set(['/products', '/inventory', '/users', '/settings', '/audit'])
 
 const products = { feature: 'PRODUCTS', permission: 'products.view' }
+const inventory = { feature: 'INVENTORY', permission: 'inventory.view' }
 
 function gated(item: Pick<NavItem, 'feature' | 'permission'>, element: ReactNode) {
   return (
@@ -61,6 +69,16 @@ export const routes: RouteObject[] = [
               { path: 'products/import', element: gated({ ...products, permission: 'products.import' }, <ImportPage />) },
               { path: 'products/labels', element: gated({ feature: 'BARCODE', permission: 'labels.print' }, <LabelsPage />) },
               { path: 'products/:productId', element: gated(products, <ProductEditorPage />) },
+              { path: 'inventory', element: gated(inventory, <StockPage />) },
+              { path: 'inventory/products/:productId', element: gated(inventory, <StockCardPage />) },
+              { path: 'inventory/movements', element: gated({ ...inventory, permission: 'inventory.ledger.view' }, <MovementsPage />) },
+              { path: 'inventory/adjustments', element: gated(inventory, <AdjustmentsPage />) },
+              { path: 'inventory/adjustments/new', element: gated(inventory, <NewAdjustmentPage />) },
+              { path: 'inventory/adjustments/:adjustmentId', element: gated(inventory, <AdjustmentDetailPage />) },
+              { path: 'inventory/counts', element: gated(inventory, <AdjustmentsPage key="counts" counts />) },
+              { path: 'inventory/counts/new', element: gated({ ...inventory, permission: 'inventory.count' }, <StartCountPage />) },
+              { path: 'inventory/counts/:countId', element: gated(inventory, <CountSheetPage />) },
+              { path: 'inventory/expiry', element: gated({ feature: 'EXPIRY', permission: 'inventory.expiry.view' }, <ExpiryPage />) },
               { path: 'users', element: gated({ permission: 'users.view' }, <UsersPage />) },
               { path: 'users/:userId', element: gated({ permission: 'users.view' }, <UserDetailPage />) },
               { path: 'settings', element: gated({ permission: 'settings.view' }, <SettingsPage />) },

@@ -13,6 +13,7 @@ internal static class Schemas
     public const string Org = "org";
     public const string Sys = "sys";
     public const string Catalog = "catalog";
+    public const string Inventory = "inventory";
 }
 
 /// <summary>Enum ↔ database string mappings. Values match the CHECK constraints in the schema.</summary>
@@ -67,4 +68,17 @@ internal static class ValueMaps
 
     // Callers only pass HttpContext.Connection.RemoteIpAddress strings; anything unparsable is stored as null.
     private static IPAddress? ParseIp(string value) => IPAddress.TryParse(value, out var ip) ? ip : null;
+}
+
+/// <summary>Stock enum ↔ database string mappings.</summary>
+internal static class StockValueMaps
+{
+    public static Domain.Stock.StockTxnType TxnTypeFromDb(string value) =>
+        Domain.Stock.StockNames.ParseTxnType(value) ?? throw new ArgumentOutOfRangeException(nameof(value), value, null);
+
+    public static Domain.Stock.AdjustmentType AdjustmentTypeFromDb(string value) =>
+        Domain.Stock.StockNames.ParseAdjustmentType(value) ?? throw new ArgumentOutOfRangeException(nameof(value), value, null);
+
+    public static Domain.Stock.AdjustmentStatus AdjustmentStatusFromDb(string value) =>
+        Domain.Stock.StockNames.ParseAdjustmentStatus(value) ?? throw new ArgumentOutOfRangeException(nameof(value), value, null);
 }

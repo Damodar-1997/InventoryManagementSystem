@@ -92,6 +92,7 @@ public sealed class PostgresApi : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Bootstrap:SuperAdmin:UserName", SuperAdminUserName);
         builder.UseSetting("Bootstrap:SuperAdmin:Password", BootstrapPassword);
         builder.UseSetting("Auth:RateLimit:PermitPerMinute", "100000");
+        builder.UseSetting("Inventory:Reconciliation:Enabled", "false");
         builder.UseSetting("Storage:Root", Path.Combine(Path.GetTempPath(), "ims-tests", Guid.NewGuid().ToString("N")));
     }
 

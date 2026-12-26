@@ -349,24 +349,12 @@ internal sealed class ProductService(
 
     // ---- helpers ------------------------------------------------------------------------------------------------
 
-    private async Task<IQueryable<Product>> ApplySearchAsync(IQueryable<Product> products, string? q, CancellationToken cancellationToken)
-    {
-        var term = q?.Trim();
-        if (string.IsNullOrEmpty(term))
-        {
-            return products;
-        }
+    private Task<IQueryable<Product>> ApplySearchAsync(IQueryable<Product> products, string? q, CancellationToken cancellationToken) =>
+        ProductSearch.ApplyAsync(db, products, q, cancellationToken);
 
-        var barcodeProduct = await db.ProductBarcodes.Where(b => b.Code == term).Select(b => (Guid?)b.ProductId)
-            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
-        var pattern = ContainsPattern(term);
-        return products.Where(p => p.Id == barcodeProduct || EF.Functions.ILike(p.Name, pattern, "\\") || EF.Functions.ILike(p.Sku, pattern, "\\"));
-    }
+    private static string ContainsPattern(string term) => ProductSearch.ContainsPattern(term);
 
-    private static string ContainsPattern(string term) => "%" + EscapeLike(term) + "%";
-
-    private static string EscapeLike(string term) =>
-        term.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal);
+    private static string EscapeLike(string term) => ProductSearch.EscapeLike(term);
 
     private Task<Product?> LoadAsync(Guid id, bool tracked, CancellationToken cancellationToken)
     {
@@ -452,6 +440,20 @@ internal sealed class ProductService(
         if (details.TrackExpiry && current?.TrackExpiry != true && !await features.IsEnabledAsync(FeatureCodes.Expiry, ct).ConfigureAwait(false))
         {
             errors.Add("trackExpiry", "Expiry tracking is not switched on for your business.");
+        }
+
+        // Stock is held in the base unit, by batch for batch-tracked products (ADR 0005): once stock has been recorded,
+        // changing either would reinterpret every ledger row and balance.
+        if (current is not null && details.BaseUnitId != current.BaseUnitId
+            && await db.StockTransactions.AnyAsync(t => t.ProductId == current.Id, ct).ConfigureAwait(false))
+        {
+            errors.Add("baseUnitId", "Stock has been recorded in this product's unit, so it can no longer change. Add a pack unit instead.");
+        }
+
+        if (current is not null && details.TrackingMode != current.TrackingMode
+            && await db.StockBalances.AnyAsync(b => b.ProductId == current.Id && (b.QtyOnHand != 0 || b.QtyReserved != 0), ct).ConfigureAwait(false))
+        {
+            errors.Add("trackingMode", "This product has stock. Bring its stock to zero before changing how it is tracked.");
         }
 
         return details;

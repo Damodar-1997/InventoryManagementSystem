@@ -58,6 +58,35 @@ Field-level rules, enforced by the API:
   to them. Products already using them keep their setting if the feature is later switched off.
 - The CSV import follows the same rules: a file with a `purchase_price` or `barcode` value needs the same permissions.
 
+## Inventory (Phase 3)
+
+| Permission | Owner | Manager | Inventory Manager | Billing Operator | Accountant | Staff |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| `inventory.view` | ✓ | ✓ | ✓ | ✓ | | ✓ |
+| `inventory.ledger.view` (ledger, stock card, reconciliation) | ✓ | ✓ | ✓ | | | |
+| `inventory.opening_stock` | ✓ | ✓ | ✓ | | | |
+| `inventory.stock_in` | ✓ | ✓ | ✓ | | | |
+| `inventory.stock_out` | ✓ | ✓ | ✓ | | | |
+| `inventory.adjust` (damage, expiry, correction) | ✓ | ✓ | ✓ | | | |
+| `inventory.count` | ✓ | ✓ | ✓ | | | |
+| `inventory.batch.manage` (BATCH_TRACKING feature) | ✓ | ✓ | ✓ | | | |
+| `inventory.expiry.view` (EXPIRY feature) | ✓ | ✓ | ✓ | | | |
+| `settings.manage` (allow stock below zero) | ✓ | | | | | |
+
+Rules enforced by the API:
+
+- Every inventory endpoint needs the INVENTORY feature. Switching it off hides the module; no stock data is deleted.
+- **Warehouses.** Owners and Managers see every branch. Everyone else sees only the warehouses of the branches they are
+  assigned to; a user with no branch sees no stock. Asking for another branch's warehouse answers `404`.
+- **Adjustment type.** Creating or cancelling a document needs the permission of its type (table above), checked on the
+  server for each request.
+- **Costs.** Average cost, unit cost and stock value are `null` without `products.cost.view`. A cost sent without it is
+  refused (`403`).
+- **Batches and expiry.** Batch-tracked products need a batch on every line while BATCH_TRACKING is on; a new batch
+  needs its expiry date when the product tracks expiry and EXPIRY is on.
+- Once stock is recorded, a product's **base unit** cannot change, and its **tracking mode** cannot change while it has
+  stock.
+
 ## All permissions
 
 "Feature" is the feature that must be on; *always on* means it belongs to the core of every business.

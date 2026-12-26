@@ -2,8 +2,10 @@ using Inventory.Application.Abstractions;
 using Inventory.Domain.Audit;
 using Inventory.Domain.Catalog;
 using Inventory.Domain.Common;
+using Inventory.Domain.Documents;
 using Inventory.Domain.Files;
 using Inventory.Domain.Features;
+using Inventory.Domain.Stock;
 using Inventory.Domain.Tenancy;
 using Inventory.Infrastructure.Identity;
 using Inventory.Infrastructure.Persistence.Configurations;
@@ -73,6 +75,18 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
     public DbSet<ProductBarcode> ProductBarcodes => Set<ProductBarcode>();
 
     public DbSet<FileAttachment> Files => Set<FileAttachment>();
+
+    public DbSet<ProductBatch> ProductBatches => Set<ProductBatch>();
+
+    public DbSet<StockBalance> StockBalances => Set<StockBalance>();
+
+    public DbSet<StockTransaction> StockTransactions => Set<StockTransaction>();
+
+    public DbSet<StockAdjustment> StockAdjustments => Set<StockAdjustment>();
+
+    public DbSet<StockAdjustmentItem> StockAdjustmentItems => Set<StockAdjustmentItem>();
+
+    public DbSet<DocumentSequence> DocumentSequences => Set<DocumentSequence>();
 
     IQueryable<Tenant> IAppDbContext.Tenants => TenantSet;
 

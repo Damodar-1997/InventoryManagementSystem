@@ -54,4 +54,8 @@ public static class ErrorCodes
     public const string UnitInUse = "unit_in_use";
     public const string CategoryInUse = "category_in_use";
     public const string InvalidFile = "invalid_file";
+
+    // Inventory
+    public const string InsufficientStock = "insufficient_stock";
+    public const string StockExists = "stock_exists";
 }

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Field, Input, Select } from '@/components/ui/form'
 import { text } from '@/lib/formData'
+import { InventorySettingsCard } from '@/features/inventory/ExpiryPage'
 import { useCan } from '@/lib/access'
 import { api, errorMessage } from '@/lib/api'
 import { gstinPattern, gstStates } from '@/lib/india'
@@ -50,6 +51,7 @@ export function SettingsPage() {
               </CardContent>
             </Card>
             {can({ feature: 'GST' }) && <GstCard profile={data} readOnly={!has('gst.settings.manage')} onSaved={onSaved} />}
+            {can({ feature: 'INVENTORY', permission: 'inventory.view' }) && <InventorySettingsCard />}
           </>
         )}
       </QueryState>

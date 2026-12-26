@@ -12,6 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/form'
 import { Tabs } from '@/components/ui/tabs'
 import { AuditLogView } from '@/features/audit/AuditLogView'
+import { ProductStockNote } from '@/features/inventory/ExpiryPage'
 import { useCan } from '@/lib/access'
 import { api, errorCode, errorMessage } from '@/lib/api'
 import { text } from '@/lib/formData'
@@ -398,7 +399,9 @@ function ProductEditor({ product, units }: { product: ProductDetail | undefined;
         <Card>
           <CardHeader>
             <CardTitle>Stock</CardTitle>
-            <CardDescription>Opening stock is entered under Inventory once that module arrives (roadmap phase 3).</CardDescription>
+            <CardDescription>
+              <ProductStockNote productId={product?.id} />
+            </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <Field label={`Minimum stock (${baseUnit?.code ?? 'base unit'})`} error={errors.minStockLevel} hint="You are warned when stock falls to this.">
