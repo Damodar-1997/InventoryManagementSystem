@@ -100,8 +100,12 @@ public interface ICustomerService
 
 public sealed record PaymentMethodView(Guid Id, string Code, string Name, string MethodType, bool RequiresReference);
 
-/// <summary>Sales settings (platform.tenant_settings).</summary>
-public sealed record SalesSettings(bool RoundOff, decimal DiscountLimitPercent, bool AllowPriceEdit);
+/// <summary>
+/// Sales settings (platform.tenant_settings). <see cref="UpiId"/> is the business's UPI ID (VPA, e.g. shop@okhdfcbank):
+/// the billing screen shows a UPI QR code for it, with the amount to pay, when a customer pays by UPI.
+/// <see cref="UpiPayeeName"/> is the name the customer's UPI app shows; the business's display name when empty.
+/// </summary>
+public sealed record SalesSettings(bool RoundOff, decimal DiscountLimitPercent, bool AllowPriceEdit, string? UpiId = null, string? UpiPayeeName = null);
 
 /// <summary>What the billing screen needs: where it sells from, how it taxes, payment methods and what the user may do.</summary>
 public sealed record BillingSetup(

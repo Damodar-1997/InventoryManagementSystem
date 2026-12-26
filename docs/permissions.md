@@ -125,6 +125,19 @@ Rules enforced by the API:
 - **Retries.** Every bill and receipt carries a request id from the app. Sending it again returns the first result
   (`200`) instead of a second bill.
 
+## Reports and dashboard (Phase 7, part A)
+
+- **Dashboard.** Anyone with `dashboard.view` sees the dashboard, but each card needs its module: sales figures need
+  SALES and `sales.view`, stock figures INVENTORY and `inventory.view`, customer dues also CUSTOMERS and
+  `customers.view`; stock value and gross profit also need `products.cost.view`.
+- **Reports.** Every report needs `reports.view` plus its own features and permissions (ADR 0008): sales reports
+  `sales.view`; customer reports `customers.view`; stock reports `inventory.view` (stock movement also
+  `inventory.ledger.view`, inventory valuation also `products.cost.view`); fast, slow and dead stock ADVANCED_REPORTS and
+  `reports.advanced.view`; the GST summary GST and `reports.gst.view`. The server refuses a report the user may not
+  open, whatever the screen shows.
+- **Scope.** Figures cover only the warehouses and branches the user works in. Costs and profit columns appear only
+  with `products.cost.view`.
+
 ## All permissions
 
 "Feature" is the feature that must be on; *always on* means it belongs to the core of every business.

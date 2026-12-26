@@ -18,6 +18,7 @@ import { BillingPage } from '@/features/sales/BillingPage'
 import { CustomerDetailPage, CustomersPage } from '@/features/sales/CustomersPage'
 import { InvoiceDetailPage } from '@/features/sales/InvoiceDetailPage'
 import { InvoicesPage, PaymentsPage } from '@/features/sales/InvoicesPage'
+import { ReportPage, ReportsPage } from '@/features/reports/ReportsPage'
 import { TenantsPage } from '@/features/platform/TenantsPage'
 import { CategoriesPage } from '@/features/products/CategoriesPage'
 import { ImportPage } from '@/features/products/ImportPage'
@@ -33,7 +34,7 @@ import { Home } from './Home'
 import { GuestOnly, RequireAccess, RequireSession, SessionBootstrap } from './guards'
 import { navigation, type NavItem } from './navigation'
 
-const built = new Set(['/products', '/inventory', '/billing', '/sales', '/customers', '/users', '/settings', '/audit'])
+const built = new Set(['/products', '/inventory', '/billing', '/sales', '/customers', '/users', '/settings', '/audit', '/reports'])
 
 const products = { feature: 'PRODUCTS', permission: 'products.view' }
 const inventory = { feature: 'INVENTORY', permission: 'inventory.view' }
@@ -92,6 +93,8 @@ export const routes: RouteObject[] = [
               { path: 'customers', element: gated(customers, <CustomersPage />) },
               { path: 'customers/new', element: gated({ ...customers, permission: 'customers.manage' }, <CustomerDetailPage key="new" />) },
               { path: 'customers/:customerId', element: gated(customers, <CustomerDetailPage />) },
+              { path: 'reports', element: gated({ permission: 'reports.view' }, <ReportsPage />) },
+              { path: 'reports/:reportCode', element: gated({ permission: 'reports.view' }, <ReportPage />) },
               { path: 'users', element: gated({ permission: 'users.view' }, <UsersPage />) },
               { path: 'users/:userId', element: gated({ permission: 'users.view' }, <UserDetailPage />) },
               { path: 'settings', element: gated({ permission: 'settings.view' }, <SettingsPage />) },

@@ -233,6 +233,38 @@ public class SalesTests(PostgresApi api)
     }
 
     [Fact]
+    public async Task The_business_upi_id_reaches_the_billing_screen_for_the_upi_qr_code()
+    {
+        using var shop = await ShopAsync();
+        var settings = await ReadAsync(await shop.Owner.GetAsync(U("/api/v1/sales/settings"), Ct));
+        settings.GetProperty("upiId").ValueKind.ShouldBe(JsonValueKind.Null);
+
+        await shop.Owner.PutAsJsonAsync(U("/api/v1/sales/settings"), new { roundOff = true, discountLimitPercent = 10, allowPriceEdit = false, upiId = "not a upi id" }, Ct)
+            .ShouldFailAsync(HttpStatusCode.BadRequest, "validation_failed");
+        await shop.Owner.PutAsJsonAsync(U("/api/v1/sales/settings"), new { roundOff = true, discountLimitPercent = 10, allowPriceEdit = false, upiId = "shop@okhdfcbank", upiPayeeName = new string('A', 51) }, Ct)
+            .ShouldFailAsync(HttpStatusCode.BadRequest, "validation_failed");
+
+        var saved = await ReadAsync(await shop.Owner.PutAsJsonAsync(
+            U("/api/v1/sales/settings"), new { roundOff = true, discountLimitPercent = 10, allowPriceEdit = false, upiId = "  Ravi.Stores-1@OKHDFCBANK ", upiPayeeName = " Ravi Stores " }, Ct));
+        saved.GetProperty("upiId").GetString().ShouldBe("ravi.stores-1@okhdfcbank");
+        saved.GetProperty("upiPayeeName").GetString().ShouldBe("Ravi Stores");
+
+        // A cashier cannot change settings but gets the UPI ID with the billing screen's setup; other businesses do not.
+        var (_, cashierToken) = await CreateUserAsync(api, shop.Tenant, [shop.BranchId], "BILLING_OPERATOR");
+        using var cashier = api.ClientWith(cashierToken);
+        var setup = await ReadAsync(await cashier.GetAsync(U("/api/v1/sales/billing/setup"), Ct));
+        setup.GetProperty("settings").GetProperty("upiId").GetString().ShouldBe("ravi.stores-1@okhdfcbank");
+        (await cashier.PutAsJsonAsync(U("/api/v1/sales/settings"), new { roundOff = true, discountLimitPercent = 10, allowPriceEdit = false, upiId = "thief@ybl" }, Ct))
+            .StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        using var other = await ShopAsync();
+        (await ReadAsync(await other.Owner.GetAsync(U("/api/v1/sales/billing/setup"), Ct))).GetProperty("settings").GetProperty("upiId").ValueKind.ShouldBe(JsonValueKind.Null);
+
+        // Clearing the field removes the UPI ID.
+        var cleared = await ReadAsync(await shop.Owner.PutAsJsonAsync(U("/api/v1/sales/settings"), new { roundOff = true, discountLimitPercent = 10, allowPriceEdit = false, upiId = " " }, Ct));
+        cleared.GetProperty("upiId").ValueKind.ShouldBe(JsonValueKind.Null);
+    }
+
+    [Fact]
     public async Task A_paid_bill_takes_stock_out_and_splits_gst_within_the_state()
     {
         // Critical test #4: stock decreases correctly after successful billing.

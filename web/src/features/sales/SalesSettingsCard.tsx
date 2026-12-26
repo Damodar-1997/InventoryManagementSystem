@@ -12,7 +12,7 @@ import { api, errorMessage } from '@/lib/api'
 import { fieldErrors, parseAmount } from '../products/queries'
 import { salesKeys, useSalesSettings } from './queries'
 
-/** Billing rules (Business settings): round-off, the discount allowed without a manager, and free price editing. */
+/** Billing rules (Business settings): round-off, the discount allowed without a manager, free price editing, and the UPI ID for UPI QR payments. */
 export function SalesSettingsCard() {
   const { has } = useCan()
   const queryClient = useQueryClient()
@@ -37,8 +37,14 @@ export function SalesSettingsCard() {
           {(data) => {
             const submit = (event: FormEvent<HTMLFormElement>) => {
               event.preventDefault()
-              const limit = parseAmount(new FormData(event.currentTarget).get('discountLimitPercent'))
-              save.mutate({ ...data, discountLimitPercent: limit === null || Number.isNaN(limit) ? -1 : limit })
+              const form = new FormData(event.currentTarget)
+              const limit = parseAmount(form.get('discountLimitPercent'))
+              save.mutate({
+                ...data,
+                discountLimitPercent: limit === null || Number.isNaN(limit) ? -1 : limit,
+                upiId: String(form.get('upiId') ?? ''),
+                upiPayeeName: String(form.get('upiPayeeName') ?? ''),
+              })
             }
             return (
               <form onSubmit={submit} className="space-y-3" noValidate>
@@ -50,17 +56,23 @@ export function SalesSettingsCard() {
                   <Switch checked={data.allowPriceEdit} disabled={readOnly || save.isPending} onCheckedChange={(allowPriceEdit) => save.mutate({ ...data, allowPriceEdit })} aria-label="Let every cashier change prices" />
                   Let every cashier change prices (never below the minimum price)
                 </label>
-                <div className="flex items-end gap-2">
-                  <Field label="Discount allowed without a manager, %" error={errors.discountLimitPercent} className="w-72">
-                    {(props) => <Input {...props} name="discountLimitPercent" inputMode="decimal" defaultValue={data.discountLimitPercent} disabled={readOnly} />}
+                <Field label="Discount allowed without a manager, %" error={errors.discountLimitPercent} className="w-72">
+                  {(props) => <Input {...props} name="discountLimitPercent" inputMode="decimal" defaultValue={data.discountLimitPercent} disabled={readOnly} />}
+                </Field>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field label="UPI ID for payments" hint="Customers scan a QR code for it when paying by UPI, e.g. yourshop@okhdfcbank." error={errors.upiId}>
+                    {(props) => <Input {...props} name="upiId" autoComplete="off" spellCheck={false} placeholder="yourshop@okhdfcbank" defaultValue={data.upiId ?? ''} disabled={readOnly} />}
                   </Field>
-                  {!readOnly && (
-                    <Button type="submit" variant="outline" disabled={save.isPending}>
-                      Save
-                    </Button>
-                  )}
+                  <Field label="Name shown in UPI apps" hint="Leave empty to use the business name." error={errors.upiPayeeName}>
+                    {(props) => <Input {...props} name="upiPayeeName" maxLength={50} defaultValue={data.upiPayeeName ?? ''} disabled={readOnly} />}
+                  </Field>
                 </div>
-                {save.error && !errors.discountLimitPercent && <Alert variant="error">{errorMessage(save.error)}</Alert>}
+                {!readOnly && (
+                  <Button type="submit" variant="outline" disabled={save.isPending}>
+                    Save
+                  </Button>
+                )}
+                {save.error && !errors.discountLimitPercent && !errors.upiId && !errors.upiPayeeName && <Alert variant="error">{errorMessage(save.error)}</Alert>}
               </form>
             )
           }}

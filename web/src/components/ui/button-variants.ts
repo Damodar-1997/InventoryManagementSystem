@@ -7,9 +7,9 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground hover:bg-primary/90',
-        outline: 'border bg-card hover:bg-accent hover:text-accent-foreground',
-        ghost: 'hover:bg-accent hover:text-accent-foreground',
+        default: 'bg-primary text-primary-foreground hover:bg-primary-hover',
+        outline: 'border bg-card text-foreground hover:bg-muted',
+        ghost: 'hover:bg-muted hover:text-foreground',
         danger: 'bg-danger text-danger-foreground hover:bg-danger/90',
       },
       size: {

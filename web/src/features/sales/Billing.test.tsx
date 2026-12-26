@@ -108,12 +108,12 @@ const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAA
 
 type Params = Record<string, string>
 
-function counterApi(post: (body: CreateInvoiceRequest) => Response = () => json(invoice, 201)) {
+function counterApi(post: (body: CreateInvoiceRequest) => Response = () => json(invoice, 201), billingSetup: BillingSetup = setup) {
   const productRequests: Params[] = []
   const posted: CreateInvoiceRequest[] = []
   mockApi({
     'GET /api/v1/me/context': () => json(cashier()),
-    'GET /api/v1/sales/billing/setup': () => json(setup),
+    'GET /api/v1/sales/billing/setup': () => json(billingSetup),
     'GET /api/v1/sales/billing/products': ({ url }) => {
       const params = Object.fromEntries(url.searchParams) as Params
       productRequests.push(params)
@@ -250,10 +250,34 @@ describe('billing counter', () => {
     const payment = await screen.findByRole('dialog', { name: 'Payment' })
     await userEvent.clear(within(payment).getByLabelText('Cash given'))
     await userEvent.type(within(payment).getByLabelText('UPI'), '20')
+    expect(within(payment).getByText(/add your UPI ID in Business Settings/)).toBeInTheDocument()
+    expect(within(payment).queryByTestId('upi-qr')).not.toBeInTheDocument()
     expect(within(payment).getByText(/Collect .*10\.00 more, or choose a customer/)).toBeInTheDocument()
     expect(within(payment).getByRole('button', { name: /save & print/i })).toBeDisabled()
     // Prices are fixed for a cashier without the price permission.
     expect(screen.queryByLabelText('Price of Bath Soap')).not.toBeInTheDocument()
+  })
+
+  it('shows a UPI QR code for the amount paid by UPI', async () => {
+    counterApi(undefined, { ...setup, settings: { ...setup.settings, upiId: 'ravi@okhdfcbank', upiPayeeName: null } })
+    renderApp('/billing')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Add Bath Soap' }))
+    await userEvent.click(screen.getByRole('button', { name: /^Pay/ }))
+    const payment = await screen.findByRole('dialog', { name: 'Payment' })
+    expect(within(payment).queryByTestId('upi-qr')).not.toBeInTheDocument()
+    await userEvent.clear(within(payment).getByLabelText('Cash given'))
+    await userEvent.click(within(payment).getByRole('button', { name: 'Rest' }))
+
+    const qr = within(payment).getByTestId('upi-qr')
+    expect(qr).toHaveAttribute('data-link', 'upi://pay?pa=ravi%40okhdfcbank&pn=Sharma%20Stores&am=30.00&cu=INR')
+    expect(await within(qr).findByRole('img', { name: 'UPI QR code to pay ₹30.00 to ravi@okhdfcbank' })).toHaveAttribute('src', expect.stringMatching(/^data:image\/svg\+xml/))
+    expect(within(qr).getByText(/Check the payment has arrived/)).toBeInTheDocument()
+
+    // The code follows the amount: part cash, part UPI.
+    await userEvent.clear(within(payment).getByLabelText('UPI'))
+    await userEvent.type(within(payment).getByLabelText('UPI'), '12.5')
+    expect(within(payment).getByTestId('upi-qr')).toHaveAttribute('data-link', expect.stringContaining('am=12.50'))
   })
 
   it('keeps people who cannot bill away', async () => {

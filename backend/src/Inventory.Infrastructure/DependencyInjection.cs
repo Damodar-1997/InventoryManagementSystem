@@ -6,6 +6,7 @@ using Inventory.Application.Billing;
 using Inventory.Application.Catalog;
 using Inventory.Application.Features;
 using Inventory.Application.Identity;
+using Inventory.Application.Reports;
 using Inventory.Application.Stock;
 using Inventory.Application.Tenancy;
 using Inventory.Infrastructure.Administration;
@@ -16,6 +17,7 @@ using Inventory.Infrastructure.Files;
 using Inventory.Infrastructure.Identity;
 using Inventory.Infrastructure.Persistence;
 using Inventory.Infrastructure.Platform;
+using Inventory.Infrastructure.Reports;
 using Inventory.Infrastructure.Stock;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -123,6 +125,9 @@ public static class DependencyInjection
         services.AddScoped<ICustomerService>(sp => sp.GetRequiredService<CustomerService>());
         services.AddScoped<IInvoiceService, InvoiceService>();
         services.AddScoped<IPaymentService, PaymentService>();
+
+        // Reports and dashboard (Phase 7)
+        services.AddScoped<IReportService, ReportService>();
         services.AddScoped<IStockCountService, StockCountService>();
         var reconciliation = configuration.GetSection(StockReconciliationOptions.SectionName).Get<StockReconciliationOptions>() ?? new StockReconciliationOptions();
         services.AddSingleton(reconciliation);

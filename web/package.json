@@ -13,6 +13,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/commissioner": "^6.0.0",
+    "@fontsource-variable/schibsted-grotesk": "^6.0.0",
+    "@fontsource-variable/source-code-pro": "^6.0.0",
     "@ims/shared": "*",
     "@tanstack/react-query": "^5.108.10",
     "bwip-js": "^4.11.4",

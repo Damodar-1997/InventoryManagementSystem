@@ -3,8 +3,8 @@ import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 const styles = {
-  error: { box: 'border-danger/30 bg-danger/8 text-danger', icon: AlertTriangle },
-  success: { box: 'border-success/30 bg-success/8 text-success', icon: CheckCircle2 },
+  error: { box: 'border-danger/20 bg-danger-container text-on-danger-container', icon: AlertTriangle },
+  success: { box: 'border-success/20 bg-success-container text-on-success-container', icon: CheckCircle2 },
   info: { box: 'border-border bg-accent text-accent-foreground', icon: Info },
 } as const
 

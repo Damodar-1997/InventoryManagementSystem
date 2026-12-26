@@ -20,12 +20,14 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { Checkbox, Field, Input, Select } from '@/components/ui/form'
+import { useMeContext } from '@/lib/access'
 import { api, errorMessage } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { fieldErrors, formatMoney, parseAmount } from '../products/queries'
 import { useDebounced } from '../inventory/hooks'
 import { formatQty, inventoryKeys, shortages } from '../inventory/queries'
 import { InvoicePrint } from './InvoicePrint'
+import { UpiQr } from './UpiQr'
 import {
   balanceText,
   customerKeys,
@@ -99,6 +101,7 @@ function Counter({ setup }: { setup: BillingSetup }) {
   const [billDiscount, setBillDiscount] = useState('')
   const [payments, setPayments] = useState<Record<string, PaymentInput>>({})
   const [paying, setPaying] = useState(false)
+  const { data: me } = useMeContext()
   const [txnId, setTxnId] = useState(newTransactionId)
   const [saved, setSaved] = useState<{ invoice: InvoiceView; change: number } | null>(null)
   const [printFormat, setPrintFormat] = useState<PrintFormat>(savedPrintFormat)
@@ -453,6 +456,15 @@ function Counter({ setup }: { setup: BillingSetup }) {
                       ))}
                     </div>
                   )}
+                  {method.methodType === 'upi' &&
+                    number(value.amount) > 0 &&
+                    (setup.settings.upiId ? (
+                      <div className="ml-[7.5rem]">
+                        <UpiQr upiId={setup.settings.upiId} payeeName={setup.settings.upiPayeeName || me?.tenant?.displayName || setup.settings.upiId} amount={number(value.amount)} />
+                      </div>
+                    ) : (
+                      <p className="ml-[7.5rem] text-xs text-muted-foreground">To show a UPI QR code here, add your UPI ID in Business Settings → Billing.</p>
+                    ))}
                   {!isCash && number(value.amount) > 0 && (
                     <Input
                       aria-label={`${method.name} reference`}

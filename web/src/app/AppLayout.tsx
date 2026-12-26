@@ -9,7 +9,7 @@ import { brandIcon as BrandIcon, type NavItem, navigation, platformNavigation } 
 
 function NavList({ items, onNavigate }: { items: readonly NavItem[]; onNavigate: () => void }) {
   return (
-    <ul className="space-y-0.5">
+    <ul className="space-y-1">
       {items.map((item) => (
         <li key={item.path}>
           <NavLink
@@ -18,18 +18,28 @@ function NavList({ items, onNavigate }: { items: readonly NavItem[]; onNavigate:
             onClick={onNavigate}
             className={({ isActive }) =>
               cn(
-                'flex items-center gap-3 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-                isActive && 'bg-accent font-medium text-accent-foreground',
+                'flex items-center gap-2.5 rounded-md px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground',
+                isActive && 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground',
               )
             }
           >
-            <item.icon className="size-4 shrink-0" aria-hidden />
+            <item.icon className="size-5 shrink-0" aria-hidden />
             {item.label}
           </NavLink>
         </li>
       ))}
     </ul>
   )
+}
+
+/** "Rajeshwari Nair" → "RN", for the avatar. */
+function initials(name: string | undefined): string {
+  return (name ?? '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]!.toUpperCase())
+    .join('')
 }
 
 export function AppLayout() {
@@ -58,14 +68,19 @@ export function AppLayout() {
         )}
         aria-label="Sidebar"
       >
-        <div className="flex h-14 items-center gap-2 border-b px-4">
-          <BrandIcon className="size-6 text-primary" aria-hidden />
-          <span className="font-semibold">Inventory</span>
+        <div className="flex h-16 items-center gap-2 border-b px-6">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
+            <BrandIcon className="size-5" aria-hidden />
+          </span>
+          <span className="min-w-0">
+            <span className="block font-heading leading-tight font-semibold">Inventory</span>
+            <span className="block truncate text-xs font-semibold text-primary">{me?.tenant?.displayName ?? 'Platform administration'}</span>
+          </span>
           <Button variant="ghost" size="icon" className="ml-auto lg:hidden" onClick={close} aria-label="Close menu">
             <X />
           </Button>
         </div>
-        <nav className="flex-1 space-y-4 overflow-y-auto p-2" aria-label="Main navigation">
+        <nav className="flex-1 space-y-4 overflow-y-auto p-4" aria-label="Main navigation">
           {platformItems.length > 0 && (
             <div className="space-y-1">
               <p className="px-3 pt-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">Platform</p>
@@ -74,16 +89,19 @@ export function AppLayout() {
           )}
           {tenantItems.length > 0 && <NavList items={tenantItems} onNavigate={close} />}
         </nav>
-        <div className="space-y-0.5 border-t p-2">
+        <div className="space-y-1 border-t p-4">
           <NavLink
             to="/account"
             onClick={close}
-            className={({ isActive }) =>
-              cn('flex items-center gap-3 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-accent', isActive && 'bg-accent font-medium text-accent-foreground')
-            }
+            className={({ isActive }) => cn('flex items-center gap-2.5 rounded-md bg-muted p-2 text-sm hover:bg-accent', isActive && 'ring-1 ring-primary')}
           >
-            <UserRound className="size-4" aria-hidden />
-            <span className="min-w-0 flex-1 truncate">{me?.user.fullName ?? 'My account'}</span>
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-medium text-primary-foreground" aria-hidden>
+              {initials(me?.user.fullName) || <UserRound className="size-4" />}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-medium">{me?.user.fullName ?? 'My account'}</span>
+              <span className="block truncate text-xs text-muted-foreground">{me?.user.userName}</span>
+            </span>
           </NavLink>
           <Button variant="ghost" className="w-full justify-start gap-3 text-muted-foreground" onClick={() => void logout()}>
             <LogOut aria-hidden /> Logout
@@ -94,7 +112,7 @@ export function AppLayout() {
       {mobileOpen && <div className="fixed inset-0 z-30 bg-black/30 lg:hidden" onClick={close} aria-hidden />}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b bg-card px-4">
+        <header className="flex h-16 shrink-0 items-center gap-3 border-b bg-card px-4 lg:px-6">
           <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open menu">
             <Menu />
           </Button>
@@ -112,7 +130,7 @@ export function AppLayout() {
             {me?.user.userName}
           </Link>
         </header>
-        <main className="flex-1 overflow-y-auto p-4 md:p-6">
+        <main className="flex-1 overflow-y-auto p-4 lg:p-6">
           <Outlet />
         </main>
       </div>

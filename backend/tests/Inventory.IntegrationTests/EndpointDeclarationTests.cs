@@ -45,6 +45,17 @@ public class EndpointDeclarationTests(ApiSmokeTests.NoDatabaseApi factory) : ICl
     }
 
     [Fact]
+    public void Every_report_endpoint_declares_the_features_and_permissions_of_its_report()
+    {
+        foreach (var report in Inventory.Application.Reports.ReportCatalog.All)
+        {
+            var endpoint = ApiEndpoints().Single(e => e.RoutePattern.RawText == $"/api/v1/reports/{report.Code}");
+            endpoint.Metadata.GetOrderedMetadata<FeatureRequirement>().Select(f => f.FeatureCode).ShouldBe(report.Features, ignoreOrder: true, report.Code);
+            endpoint.Metadata.GetOrderedMetadata<PermissionRequirement>().Select(p => p.PermissionCode).ShouldBe(report.Permissions, ignoreOrder: true, report.Code);
+        }
+    }
+
+    [Fact]
     public void Anonymous_endpoints_are_only_the_known_ones()
     {
         var anonymous = ApiEndpoints().Where(IsAnonymous).Select(e => e.RoutePattern.RawText!).Order(StringComparer.Ordinal).ToList();

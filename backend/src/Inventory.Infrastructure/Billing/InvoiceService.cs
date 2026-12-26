@@ -641,6 +641,17 @@ internal sealed class InvoiceService(
             return FieldErrors.For("discountLimitPercent", "Enter a percentage from 0 to 100.");
         }
 
+        settings = settings with { UpiId = UpiRules.NormaliseId(settings.UpiId), UpiPayeeName = UpiRules.NormaliseName(settings.UpiPayeeName) };
+        if (settings.UpiId is { } upiId && !UpiRules.IsValidId(upiId))
+        {
+            return FieldErrors.For("upiId", "Enter a UPI ID like yourshop@okhdfcbank.");
+        }
+
+        if (settings.UpiPayeeName is { } payee && !UpiRules.IsValidName(payee))
+        {
+            return FieldErrors.For("upiPayeeName", $"Use at most {UpiRules.MaxPayeeName} characters.");
+        }
+
         var before = await settingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
         await settingsStore.SetAsync(settings, cancellationToken).ConfigureAwait(false);
         audit.Record(AuditActions.SalesSettingsUpdated, "tenant_setting", null, before, settings);

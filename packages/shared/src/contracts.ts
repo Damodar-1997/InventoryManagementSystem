@@ -870,6 +870,10 @@ export interface SalesSettings {
   roundOff: boolean
   discountLimitPercent: number
   allowPriceEdit: boolean
+  /** The business UPI ID (e.g. shop@okhdfcbank): the payment screen shows a UPI QR code for it. */
+  upiId?: string | null
+  /** The name UPI apps show the customer; the business name when empty. */
+  upiPayeeName?: string | null
 }
 
 export interface BillingWarehouse {
@@ -1113,4 +1117,141 @@ export interface PaymentCollected {
   payment: PaymentView
   created: boolean
   customerBalance: number
+}
+
+// ---- Reports and dashboard (Phase 7) -----------------------------------------------------------------------------
+
+/** Filters a report accepts: dates (from/to), warehouse, category, customer, days, search. */
+export type ReportFilter = 'dates' | 'warehouse' | 'category' | 'customer' | 'days' | 'search'
+
+export type ReportValueType = 'text' | 'date' | 'datetime' | 'number' | 'quantity' | 'money' | 'percent'
+
+export interface ReportInfo {
+  code: string
+  name: string
+  group: string
+  description: string
+  filters: ReportFilter[]
+  defaultDays: number | null
+}
+
+export interface ReportOption {
+  id: string
+  name: string
+}
+
+export interface ReportCatalogView {
+  reports: ReportInfo[]
+  warehouses: ReportOption[]
+  categories: ReportOption[]
+}
+
+/** A column; `link` (product, customer, invoice) uses the row's `{link}Id`. */
+export interface ReportColumn {
+  key: string
+  label: string
+  type: ReportValueType
+  link: 'product' | 'customer' | 'invoice' | null
+}
+
+export interface ReportFigure {
+  label: string
+  value: number
+  type: ReportValueType
+}
+
+export type ReportValue = string | number | null
+
+export interface ReportResult {
+  code: string
+  name: string
+  from: string | null
+  to: string | null
+  days: number | null
+  subject: string | null
+  columns: ReportColumn[]
+  rows: Record<string, ReportValue>[]
+  totals: Record<string, ReportValue> | null
+  summary: ReportFigure[]
+  notes: string[]
+  page: number
+  pageSize: number
+  totalCount: number
+  generatedAt: string
+}
+
+export interface SalesFigure {
+  amount: number
+  bills: number
+}
+
+/** Sales in one period of a trend: a day, a week (from Monday) or a month. */
+export interface SalesPeriod {
+  start: string
+  label: string
+  amount: number
+  bills: number
+}
+
+/** Dashboard sales trends: the last 14 days, 8 weeks and 6 months. */
+export interface SalesTrends {
+  daily: SalesPeriod[]
+  weekly: SalesPeriod[]
+  monthly: SalesPeriod[]
+}
+
+export type DashboardStockLevel = 'ok' | 'low' | 'out' | 'unknown'
+
+/** A best seller this month, with its stock (level 'unknown' when the user cannot see stock). */
+export interface TopProduct {
+  productId: string
+  name: string
+  sku: string
+  category: string | null
+  quantity: number
+  unitCode: string
+  sellingPrice: number
+  amount: number
+  available: number
+  level: DashboardStockLevel
+}
+
+/** A product out of stock or at or below its minimum. */
+export interface StockAlert {
+  productId: string
+  name: string
+  sku: string
+  unitCode: string
+  available: number
+  minStock: number | null
+  level: 'low' | 'out'
+}
+
+export interface CategoryValue {
+  name: string
+  value: number
+}
+
+/** Dashboard cards; null when the business lacks the feature or the user the permission. */
+export interface DashboardView {
+  today: string
+  products: number | null
+  categories: number | null
+  availableStock: number | null
+  stockValue: number | null
+  healthyStock: number | null
+  lowStock: number | null
+  outOfStock: number | null
+  stockAlerts: StockAlert[] | null
+  stockValueByCategory: CategoryValue[] | null
+  todaySales: SalesFigure | null
+  weekSales: SalesFigure | null
+  monthSales: SalesFigure | null
+  yearSales: SalesFigure | null
+  monthGrossProfit: number | null
+  monthMargin: number | null
+  customerDues: number | null
+  customersWithDues: number | null
+  salesTrends: SalesTrends | null
+  topProducts: TopProduct[] | null
 }
