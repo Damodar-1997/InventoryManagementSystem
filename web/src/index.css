@@ -3,7 +3,11 @@
 /*
  * Design tokens (shadcn/ui convention), from the Stitch admin design: deep blue primary, lavender-grey surfaces,
  * Schibsted Grotesk for headings, Commissioner for text, Source Code Pro for codes. Fonts are bundled with the app
- * (@fontsource, OFL-1.1), so no page calls a font CDN. Light theme by default; dark via the .dark class.
+ * (@fontsource, OFL-1.1), so no page calls a font CDN.
+ *
+ * Six themes, picked on My account (lib/theme.ts). Classic Blue is :root (the default); a light theme sets
+ * data-theme; a dark theme sets the .dark class (so dark: variants apply), and a dark theme other than Midnight also
+ * sets data-theme to change the .dark colours. Only colour tokens change; layout and fonts stay.
  */
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -36,7 +40,66 @@
   --ring: #0037b0;
 }
 
+/* Emerald: light, green-teal primary with a soft mint surface. */
+[data-theme="emerald"] {
+  --background: #f5faf7;
+  --foreground: #161d1a;
+  --card: #ffffff;
+  --card-foreground: #161d1a;
+  --muted: #ebf4ef;
+  --muted-foreground: #3d4943;
+  --border: #bfd0c7;
+  --primary: #00695c;
+  --primary-hover: #00796b;
+  --primary-foreground: #ffffff;
+  --accent: #dcefe6;
+  --accent-foreground: #003d35;
+  --success: #2e7d32;
+  --success-container: #e3f4e1;
+  --on-success-container: #1b4d1e;
+  --chart-secondary: #9fd6c8;
+  --ring: #00695c;
+}
+
+/* Saffron: light and warm, with deep orange. */
+[data-theme="saffron"] {
+  --background: #fffaf5;
+  --foreground: #1f1b16;
+  --card: #ffffff;
+  --card-foreground: #1f1b16;
+  --muted: #fbf1e7;
+  --muted-foreground: #50453a;
+  --border: #dcc6b2;
+  --primary: #c2410c;
+  --primary-hover: #ea580c;
+  --primary-foreground: #ffffff;
+  --accent: #fde9d7;
+  --accent-foreground: #6b2a05;
+  --chart-secondary: #fdc9a3;
+  --ring: #c2410c;
+}
+
+/* Royal Purple: light, with violet. */
+[data-theme="purple"] {
+  --background: #fbf8ff;
+  --foreground: #1d1a23;
+  --card: #ffffff;
+  --card-foreground: #1d1a23;
+  --muted: #f3eefc;
+  --muted-foreground: #4a4458;
+  --border: #cdc3dc;
+  --primary: #6d28d9;
+  --primary-hover: #7c3aed;
+  --primary-foreground: #ffffff;
+  --accent: #ede4fb;
+  --accent-foreground: #3b1676;
+  --chart-secondary: #cdb8f7;
+  --ring: #6d28d9;
+}
+
+/* Midnight: dark. */
 .dark {
+  color-scheme: dark;
   --background: #11131b;
   --foreground: #e2e1ed;
   --card: #1a1b23;
@@ -59,6 +122,24 @@
   --on-danger-container: #ffdad6;
   --chart-secondary: #35437b;
   --ring: #b7c4ff;
+}
+
+/* Graphite: dark neutral grey with teal (on top of .dark, so it keeps the dark danger/warning colours). */
+.dark[data-theme="graphite"] {
+  --background: #121414;
+  --foreground: #e3e3e1;
+  --card: #1c1e1e;
+  --card-foreground: #e3e3e1;
+  --muted: #222525;
+  --muted-foreground: #c3c7c6;
+  --border: #444948;
+  --primary: #5eead4;
+  --primary-hover: #99f6e4;
+  --primary-foreground: #003731;
+  --accent: #2a2e2e;
+  --accent-foreground: #5eead4;
+  --chart-secondary: #2b5a53;
+  --ring: #5eead4;
 }
 
 @theme inline {

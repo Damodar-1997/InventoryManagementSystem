@@ -6,6 +6,7 @@ import { PictureField } from '@/components/pictures'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ChangePasswordForm, TwoFactorSetupForm } from '@/features/auth/SecurityForms'
+import { ThemePicker } from './ThemePicker'
 import { SessionTable } from '@/features/users/UserDetailPage'
 import { useMeContext } from '@/lib/access'
 import { api, errorMessage } from '@/lib/api'
@@ -46,6 +47,7 @@ export function AccountPage() {
           </CardContent>
         </Card>
       )}
+      <ThemePicker />
       <Card>
         <CardHeader>
           <CardTitle>Password</CardTitle>

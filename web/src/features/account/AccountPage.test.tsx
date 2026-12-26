@@ -1,6 +1,7 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { applyStoredTheme, setTheme } from '@/lib/theme'
 import { json, meContext, mockApi, platformContext, renderApp, signIn } from '@/test/renderApp'
 
 describe('My account: two-factor sign-in', () => {
@@ -66,5 +67,79 @@ describe('My account: profile picture', () => {
     renderApp('/account')
     await screen.findByRole('heading', { name: 'My account' })
     expect(screen.queryByText('Profile picture')).not.toBeInTheDocument()
+  })
+})
+
+describe('My account: themes', () => {
+  beforeEach(() => signIn())
+  afterEach(() => setTheme('classic'))
+
+  it('shows three themes, with three more under More options, and applies and remembers the one picked', async () => {
+    mockApi({ 'GET /api/v1/me/context': () => json(meContext()), 'GET /api/v1/auth/sessions': () => json([]) })
+    renderApp('/account')
+    const picker = await screen.findByRole('radiogroup', { name: 'Theme' })
+    const options = within(picker).getAllByRole('radio')
+    expect(options.map((option) => option.textContent)).toEqual([
+      expect.stringContaining('Classic Blue'),
+      expect.stringContaining('Emerald'),
+      expect.stringContaining('Midnight'),
+    ])
+    expect(within(picker).getByRole('radio', { name: /Classic Blue/ })).toHaveAttribute('aria-checked', 'true')
+
+    await userEvent.click(within(picker).getByRole('radio', { name: /Midnight/ }))
+    expect(document.documentElement).toHaveClass('dark')
+    expect(localStorage.getItem('ims.theme')).toBe('midnight')
+    expect(within(picker).getByRole('radio', { name: /Midnight/ })).toHaveAttribute('aria-checked', 'true')
+
+    await userEvent.click(within(picker).getByRole('radio', { name: /Emerald/ }))
+    expect(document.documentElement).not.toHaveClass('dark')
+    expect(document.documentElement.dataset.theme).toBe('emerald')
+
+    await userEvent.click(within(picker).getByRole('radio', { name: /Classic Blue/ }))
+    expect(document.documentElement.dataset.theme).toBeUndefined()
+    expect(localStorage.getItem('ims.theme')).toBe('classic')
+
+    // The other three are behind More options, closed at first.
+    const more = within(picker).getByRole('button', { name: /More options/ })
+    expect(more).toHaveAttribute('aria-expanded', 'false')
+    expect(within(picker).queryByRole('radio', { name: /Saffron/ })).not.toBeInTheDocument()
+    await userEvent.click(more)
+    expect(within(picker).getAllByRole('radio').map((option) => option.textContent)).toEqual([
+      expect.stringContaining('Classic Blue'),
+      expect.stringContaining('Emerald'),
+      expect.stringContaining('Midnight'),
+      expect.stringContaining('Saffron'),
+      expect.stringContaining('Royal Purple'),
+      expect.stringContaining('Graphite'),
+    ])
+
+    await userEvent.click(within(picker).getByRole('radio', { name: /Saffron/ }))
+    expect(document.documentElement.dataset.theme).toBe('saffron')
+    expect(document.documentElement).not.toHaveClass('dark')
+
+    // Graphite is a dark theme: the dark class plus its own colours.
+    await userEvent.click(within(picker).getByRole('radio', { name: /Graphite/ }))
+    expect(document.documentElement).toHaveClass('dark')
+    expect(document.documentElement.dataset.theme).toBe('graphite')
+    expect(localStorage.getItem('ims.theme')).toBe('graphite')
+  })
+
+  it('opens More options by itself when the current theme is one of them', async () => {
+    setTheme('purple')
+    mockApi({ 'GET /api/v1/me/context': () => json(meContext()), 'GET /api/v1/auth/sessions': () => json([]) })
+    renderApp('/account')
+    const picker = await screen.findByRole('radiogroup', { name: 'Theme' })
+    expect(within(picker).getByRole('button', { name: /More options/ })).toHaveAttribute('aria-expanded', 'true')
+    expect(within(picker).getByRole('radio', { name: /Royal Purple/ })).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('puts the remembered theme back on start-up and ignores an unknown one', () => {
+    localStorage.setItem('ims.theme', 'emerald')
+    applyStoredTheme()
+    expect(document.documentElement.dataset.theme).toBe('emerald')
+    localStorage.setItem('ims.theme', 'neon-pink')
+    applyStoredTheme()
+    expect(document.documentElement.dataset.theme).toBeUndefined()
+    expect(document.documentElement).not.toHaveClass('dark')
   })
 })
