@@ -1,0 +1,544 @@
+# User Manual
+
+**This manual shows you how to do your daily work, step by step.**
+
+- Each task has short, numbered steps.
+- Words in **bold** are the buttons, menus and boxes you see on the screen.
+- To learn what every screen and report means, see the [Application Guide](app-guide.md).
+
+---
+
+## Contents
+
+**Part A: Getting started**
+1. [Sign in for the first time](#1-sign-in-for-the-first-time)
+2. [Register a new business](#2-register-a-new-business)
+3. [Set up your business (Owner, first day)](#3-set-up-your-business-owner-first-day)
+
+**Part B: Products and stock**
+4. [Add a product](#4-add-a-product)
+5. [Add many products from Excel](#5-add-many-products-from-excel)
+6. [Enter your opening stock](#6-enter-your-opening-stock)
+7. [Add or remove stock by hand](#7-add-or-remove-stock-by-hand)
+8. [Count your stock](#8-count-your-stock)
+9. [Print barcode labels](#9-print-barcode-labels)
+10. [Check low stock and expiry](#10-check-low-stock-and-expiry)
+
+**Part C: Billing**
+11. [Make a bill](#11-make-a-bill)
+12. [Take payment by UPI](#12-take-payment-by-upi)
+13. [Sell on credit to a customer](#13-sell-on-credit-to-a-customer)
+14. [Send a bill on WhatsApp or e-mail](#14-send-a-bill-on-whatsapp-or-e-mail)
+15. [Print a bill again](#15-print-a-bill-again)
+16. [Cancel a bill](#16-cancel-a-bill)
+
+**Part D: Customers and payments**
+17. [Add a customer](#17-add-a-customer)
+18. [Receive money from a customer](#18-receive-money-from-a-customer)
+19. [Remind a customer to pay](#19-remind-a-customer-to-pay)
+
+**Part E: Reports and exports**
+20. [Look at a report](#20-look-at-a-report)
+21. [Download a report, list or dashboard](#21-download-a-report-list-or-dashboard)
+
+**Part F: People and settings**
+22. [Add a new user](#22-add-a-new-user)
+23. [Reset a user's password](#23-reset-a-users-password)
+24. [Stop a user from signing in](#24-stop-a-user-from-signing-in)
+25. [Change what one user may do](#25-change-what-one-user-may-do)
+26. [Connect WhatsApp](#26-connect-whatsapp)
+27. [Connect e-mail](#27-connect-e-mail)
+28. [Choose your notifications](#28-choose-your-notifications)
+
+**Part G: My account**
+29. [Change your password](#29-change-your-password)
+30. [Change your picture or colours](#30-change-your-picture-or-colours)
+31. [Turn on two-factor sign-in](#31-turn-on-two-factor-sign-in)
+
+**Part H: Super Admin**
+32. [Approve a new business](#32-approve-a-new-business)
+33. [Create a business](#33-create-a-business)
+34. [Switch features on or off](#34-switch-features-on-or-off)
+35. [Suspend or reactivate a business](#35-suspend-or-reactivate-a-business)
+
+**Part I: Help**
+36. [Problems and solutions](#36-problems-and-solutions)
+37. [Good habits](#37-good-habits)
+
+---
+
+# Part A: Getting started
+
+## 1. Sign in for the first time
+
+1. Open the app's web address in your browser (Chrome or Edge).
+2. Type your **User name** and **Password**. Your Owner gives you these.
+3. Click **Sign in**.
+4. If the app asks you to **Choose a new password**:
+   - Type a new password. It needs at least 10 characters, with a small letter and a number.
+   - Type it again in **Confirm password**.
+   - Click **Save and continue**.
+5. You now see the **Dashboard**.
+
+> Keep your password secret. Do not write it on the counter.
+
+## 2. Register a new business
+
+Do this only once, when you start.
+
+1. On the sign-in screen, click **Register**.
+2. Fill in **Business name**, **Business code** (like SHARMA-STORES), your **full name**, **User name**, **Email**, **Mobile** and **Password**.
+3. Click **Register**.
+4. If you see **"waiting for approval"**, wait until the Super Admin approves your business. Then sign in.
+
+> The business code cannot be changed later. Choose it carefully.
+
+## 3. Set up your business (Owner, first day)
+
+Do these steps in this order:
+
+1. **Business details:** menu **Business Settings** → fill in name, address, phone and email → save.
+2. **Logo:** in **Business Settings**, under **Business logo**, choose a picture.
+3. **GST:** in **GST registration**, choose your **GST scheme** and type your **GSTIN** → **Save GST details**.
+4. **UPI:** in **Billing**, type your **UPI ID** (like yourshop@okhdfcbank). Customers will scan a QR code for it.
+5. **Categories:** menu **Products → Categories** → add your groups (like Grocery, Cosmetics).
+6. **Products:** add your products ([step 4](#4-add-a-product)) or import them ([step 5](#5-add-many-products-from-excel)).
+7. **Opening stock:** enter what you have today ([step 6](#6-enter-your-opening-stock)).
+8. **Users:** add your staff ([step 22](#22-add-a-new-user)).
+9. **WhatsApp and e-mail** (optional): connect them ([step 26](#26-connect-whatsapp), [step 27](#27-connect-e-mail)).
+
+Now you are ready to make bills.
+
+---
+
+# Part B: Products and stock
+
+## 4. Add a product
+
+1. Menu **Products** → click **Add product**.
+2. Type the **Name**.
+3. Leave **SKU** empty. The app gives a number by itself.
+4. Choose the **Category**.
+5. Type the **Selling price**. Type the **MRP** if it is printed on the packet.
+6. Choose the **GST rate**. Type the **HSN code** if you know it.
+7. Tick **Selling price includes GST** if your price already has GST in it.
+8. Choose the **Base unit** (like PCS or KG).
+9. If you sell in boxes too, click **Add a pack unit** and type how many pieces are in one box.
+10. **Barcode:** click **Add barcode** and scan the packet. For loose items, click **Generate in-store code**.
+11. Type the **Minimum stock**. The app warns you when stock falls to this.
+12. Click **Add product**.
+
+**To change a product:** open it from the list, change it, click **Save changes**.
+
+**To stop selling a product:** open it → **Mark inactive**, or **Archive** to hide it. You can **Restore** it later.
+
+## 5. Add many products from Excel
+
+1. Menu **Products** → **Import**.
+2. Click **Download template**. A file opens.
+3. Open it in Excel. Fill one product in each row. Do not change the first row (the column names).
+4. Save the file as **CSV**.
+5. In the app, choose the file under **CSV file**.
+6. Click **Check file**.
+   - If you see problems, the app shows the **line** and **column**. Fix them in Excel, save, and check again.
+7. When it says **"The file is fine"**, click **Import**.
+
+> To change products that already exist, tick **Update products that already exist**. Products are matched by SKU.
+
+## 6. Enter your opening stock
+
+Opening stock is the stock you have on the day you start using the app.
+
+1. Menu **Inventory** → **Record stock**.
+2. **Type:** choose **Opening stock**.
+3. Choose the **Warehouse** and **Date**.
+4. Search or scan each product and add it.
+5. Type the **Quantity** and the **Cost per unit** (what you paid for one).
+6. Click to save. The button is at the bottom. The stock is added at once.
+
+## 7. Add or remove stock by hand
+
+Use this for goods that are not a sale or a purchase.
+
+1. Menu **Inventory** → **Record stock**.
+2. Choose the **Type**:
+   - **Stock in**: goods received without a purchase bill, like a gift.
+   - **Stock out**: goods used or given away, like samples.
+   - **Damage**: broken or spoiled goods.
+   - **Expired stock**: expired goods removed.
+   - **Correction**: fix a mistake. Type a plus number to add, a minus number (like -5) to remove.
+3. Choose the **Warehouse**. Type the **Reason** (like "Dropped while unloading").
+4. Add the products and quantities.
+5. Click to save.
+
+**Made a mistake?** Menu **Inventory** → **Adjustments** tab → open the document → **Cancel document**. The stock goes back.
+
+## 8. Count your stock
+
+Do this once a month or once a year, to make the app match the shelf.
+
+1. Menu **Inventory** → **Stock counts** tab → **Start a count**.
+2. Choose the **Warehouse**. In a big shop, choose one **Category** at a time.
+3. The count sheet opens. Count each product on the shelf.
+4. Type the number in **Counted** for each product.
+5. Use **Show → Not counted yet** to find what is left.
+6. Use **Show → With a difference** to check big differences again.
+7. When everything is counted, click **Post count**. The stock now matches your count.
+8. To stop without changing stock, click **Discard count**.
+
+> Try to count when the shop is closed. If sales happen during the count, the app lists those products so you can check them.
+
+## 9. Print barcode labels
+
+1. Menu **Products** → **Print labels**.
+2. Search or scan a product, and add it.
+3. Set how many **copies**.
+4. Choose **Barcode** or **QR code**.
+5. Choose the label **Size**.
+6. Tick **Show the price** if you want the price on the label.
+7. Click **Print labels** (the button shows how many labels).
+8. In the print window, set the paper size to your label size, margins to **none**, scale to **100%**.
+
+## 10. Check low stock and expiry
+
+**Low stock:**
+1. Menu **Inventory**.
+2. **Stock level** → **Low or out of stock**.
+3. Or open the **Dashboard** → **Stock alerts**, or **Reports → Low stock** (it shows how many to buy).
+
+**Expiry** (only if your business tracks expiry):
+1. Menu **Inventory** → **Expiry** tab.
+2. **Expiring within** → choose, for example, **Within 30 days**.
+3. Sell these first, or remove them with **Expired stock** ([step 7](#7-add-or-remove-stock-by-hand)).
+
+---
+
+# Part C: Billing
+
+## 11. Make a bill
+
+1. Menu **Sales & Billing** (or **New bill** on the Dashboard).
+2. Add products:
+   - Scan the barcode, **or**
+   - Press **F2**, type the name, press **Enter**, **or**
+   - Tap the product tile.
+3. Change the quantity with **+** and **−**, or type it.
+4. **Discount** (if needed): type a **Discount %** on one item, or an **Overall discount** for the whole bill.
+5. **Customer** (if needed): press **F4** and choose the customer. Leave it empty for a walk-in customer.
+6. To send the bill on WhatsApp, type the customer's **Mobile / WhatsApp** number.
+7. **Payment** (press **F8**):
+   - **UPI:** see [step 12](#12-take-payment-by-upi).
+   - **Cash:** type the notes given. The app shows the **change to return**.
+   - **Card or bank:** open **Other payment options**, type the amount and the **reference number**.
+8. Choose **Print on**: **Receipt printer (80 mm)** or **A4 paper**.
+9. Press **F12** (**Save & print**).
+
+The bill is saved, printed and, if you typed a number, sent on WhatsApp.
+
+> If you do not enter any payment, the bill is saved as **paid in cash**.
+> Press **Esc** to clear the bill and start again.
+
+## 12. Take payment by UPI
+
+1. Make the bill as in [step 11](#11-make-a-bill).
+2. In **Payment**, **UPI** is first. It shows a **QR code** with the amount.
+3. Turn the screen to the customer. They scan the QR code with any UPI app (Google Pay, PhonePe, Paytm…).
+4. **Wait until the money arrives on your phone or soundbox.**
+5. Press **F12** to save.
+
+**Part cash, part UPI:** type the cash amount in **Cash**. The UPI QR code shows only the rest.
+
+> No QR code? Add your UPI ID in **Business Settings → Billing**.
+
+## 13. Sell on credit to a customer
+
+The customer takes the goods now and pays later.
+
+1. The customer must be saved, with a **credit limit** ([step 17](#17-add-a-customer)).
+2. Make the bill. Press **F4** and choose the customer.
+3. In **Payment**, type only what they pay now (or nothing).
+4. The rest shows as **On credit**.
+5. Press **F12** to save.
+
+> If the bill is more than their credit limit allows, the app stops you. A customer without a credit limit must pay in full.
+
+## 14. Send a bill on WhatsApp or e-mail
+
+**While billing:** type the customer's mobile number or e-mail on the bill. It is sent when you save.
+
+**Later:**
+1. Menu **Invoices & Payments**.
+2. Search and open the bill.
+3. Click **WhatsApp**, type or check the number, click **Send**. Or click **Email**, type or check the e-mail, click **Send**.
+
+> WhatsApp and e-mail must be connected first ([step 26](#26-connect-whatsapp), [step 27](#27-connect-e-mail)). If WhatsApp is not connected, the button opens WhatsApp on your phone or computer with the message ready.
+
+## 15. Print a bill again
+
+1. Menu **Invoices & Payments**.
+2. Search by bill number, customer name or phone, and open the bill.
+3. Click **Receipt** (small printer) or **A4**.
+
+## 16. Cancel a bill
+
+A saved bill cannot be changed. If it is wrong, cancel it and make a new one.
+
+1. Menu **Invoices & Payments** → open the bill.
+2. Click **Cancel invoice**.
+3. Type the **Reason** (like "Wrong item billed").
+4. If the customer paid, choose **Pay back by** (or leave **As received**). Give the money back.
+5. Confirm.
+
+The stock comes back by itself. The cancelled bill stays on record with its number.
+
+---
+
+# Part D: Customers and payments
+
+## 17. Add a customer
+
+1. Menu **Customers** → **New customer**.
+2. Type the **Name** and **Phone**.
+3. For a business customer, type the **GSTIN**. The state is filled in by itself.
+4. Type the **Credit limit** if you allow them to buy on credit. Leave it empty for cash only.
+5. If they owed you money before you started the app, type it in **Opening balance**. (This cannot be changed later.)
+6. Click **Add customer**.
+
+You can also add a customer from the billing screen: press **F4** → **New customer**.
+
+## 18. Receive money from a customer
+
+1. Menu **Customers** → open the customer. (Or open the bill in **Invoices & Payments**.)
+2. Click **Receive payment**.
+3. Type the **Amount received**.
+4. Choose **Paid by** (Cash, UPI, Card…). Type the reference number if asked.
+5. Click **Save receipt**.
+6. Click **Send receipt on WhatsApp** if you want.
+
+The money pays their **oldest bills first**. Extra money is kept as **advance** for the next bill.
+
+## 19. Remind a customer to pay
+
+1. Menu **Customers** → open the customer.
+2. Click **Remind on WhatsApp**.
+
+To see everyone who owes money: **Reports → Customer outstanding**.
+
+---
+
+# Part E: Reports and exports
+
+## 20. Look at a report
+
+1. Menu **Reports**.
+2. Click a report, for example **Daily sales**.
+3. Choose the dates: **Today**, **This month**, **Last month**, **This financial year**, or your own **From** and **To**.
+4. Choose a **Warehouse** or **Category** if you want.
+5. Read the **Summary** at the top and the table below.
+6. Click **Print** to print it.
+
+**Which report should I use?**
+
+| I want to know… | Report |
+|---|---|
+| How much did I sell today / this month? | Daily sales, Monthly sales |
+| Which products sell the most? | Product-wise sales, Fast-moving products |
+| Which products do not sell? | Slow-moving products, Dead stock |
+| How much money came by UPI, cash, card? | Payment collection |
+| Who owes me money? | Customer outstanding |
+| One customer's full account | Customer ledger |
+| How much stock do I have? | Stock availability |
+| What should I buy? | Low stock |
+| What came in and went out? | Stock movement |
+| What is my stock worth? | Inventory valuation |
+| GST for my returns | GST summary |
+
+## 21. Download a report, list or dashboard
+
+**A report:**
+1. Open the report and set the filters.
+2. Click **Excel**, **Word** or **PDF**.
+3. The file is saved in your **Downloads** folder.
+
+**Products or stock list:**
+- **Export:** only the rows you see on the page, with your filters.
+- **Full export:** everything.
+
+**Dashboard:** click **Export PDF** at the top.
+
+> Want more rows on one page before **Export**? At the bottom, set **Rows per page** to **100**.
+
+---
+
+# Part F: People and settings
+
+## 22. Add a new user
+
+Only the Owner can do this.
+
+1. Menu **User Management** → **Add user**.
+2. Type **Full name**, **User name**, **Email** and **Mobile**.
+3. Type a **temporary password**.
+4. Choose the **Role** (for a cashier: **Billing Operator**).
+5. Tick the **Branches** they work in.
+6. Click **Add user**.
+7. Tell the person their user name and temporary password **in person or by phone**. They choose their own password at first sign-in.
+
+## 23. Reset a user's password
+
+1. Menu **User Management** → open the user.
+2. Click **Reset password**.
+3. Type a new temporary password → **Reset password**.
+4. Tell the person the temporary password in person or by phone.
+
+If the account is **Locked**, click **Unlock**.
+
+## 24. Stop a user from signing in
+
+When someone leaves your shop:
+
+1. Menu **User Management** → open the user.
+2. Click **Deactivate**.
+
+They cannot sign in any more. Their old bills stay. Click **Activate** to allow them again.
+
+## 25. Change what one user may do
+
+1. Menu **User Management** → open the user → **Roles & permissions**.
+2. To change the job type, tick another **Role** and save.
+3. For one special permission only, use **Permission exceptions**: choose **Allow** or **Deny** next to it, and save.
+
+## 26. Connect WhatsApp
+
+So bills go to customers by themselves. Meta charges a small amount per message (about ₹0.12 in India).
+
+1. On a computer, go to Meta for Developers. Create a **Business app** and add **WhatsApp**.
+2. Add and verify your business phone number.
+3. Copy the **Phone number ID** and make a **permanent access token**.
+4. In WhatsApp Manager, create the message templates (bill, receipt, reminder) and wait for approval.
+5. In the app: **Business Settings → WhatsApp**. Paste the **Phone number ID** and **access token**. Type the template names and **language** (like en).
+6. Save. Type your mobile number and **send the test message**.
+
+> This setup is technical. Ask a person who knows Meta Business, or ask your software supplier.
+
+## 27. Connect e-mail
+
+So bills can be e-mailed from your business mailbox.
+
+**For Gmail:**
+1. In your Google account, turn on **2-step verification**.
+2. Make an **app password** in your Google account.
+3. In the app: **Business Settings → E-mail**.
+4. **SMTP server:** smtp.gmail.com. **Port:** 587. **Security:** STARTTLS.
+5. **User name:** your Gmail address. **Password:** the app password.
+6. **From e-mail:** your Gmail address. **From name:** your shop name.
+7. Save, then **Send a test e-mail**.
+
+## 28. Choose your notifications
+
+1. Menu **Business Settings** → **Notifications**.
+2. Tick what you want: new bill, bill cancelled, payment received, low stock, daily summary.
+3. Tick **Send every bill to the customer on WhatsApp** if you want.
+4. Choose the time for the **daily summary**.
+5. Save.
+
+---
+
+# Part G: My account
+
+## 29. Change your password
+
+1. Click your name at the bottom left → **My account**.
+2. Under **Password**, type your **Current password**, then the **New password** twice.
+3. Click **Change password**.
+
+You are signed out on your other devices.
+
+## 30. Change your picture or colours
+
+1. Click your name at the bottom left → **My account**.
+2. **Profile picture:** choose a photo.
+3. **Theme:** choose Classic Blue, Emerald or Midnight. For more, click **More options** (Saffron, Royal Purple, Graphite).
+
+## 31. Turn on two-factor sign-in
+
+This gives extra safety. You need an authenticator app on your phone (like Google Authenticator or Microsoft Authenticator).
+
+1. **My account** → **Set up two-factor sign-in**.
+2. In the phone app, add an account and choose **enter a setup key**. Type the **Setup key** shown.
+3. Type the 6-digit code the phone app shows.
+4. Click **Turn on two-factor sign-in**.
+
+From now on, you type the code from your phone at every sign-in.
+
+---
+
+# Part H: Super Admin
+
+Only for the platform owner.
+
+## 32. Approve a new business
+
+1. Menu **Businesses** → **Status: Waiting for approval**.
+2. Open the business.
+3. Click **Approve** (or **Reject**).
+
+## 33. Create a business
+
+1. Menu **Businesses** → **New business**.
+2. Type the **Legal name**, **Business name** and **Business code**.
+3. Choose the **Default plan** (Basic, Standard or Complete).
+4. Type the owner's **Full name**, **User name**, **Email**, **Mobile** and a **Temporary password**.
+5. Click **Create business**.
+6. Give the owner their user name and temporary password.
+
+## 34. Switch features on or off
+
+1. Menu **Businesses** → open the business → **Features**.
+2. Click a feature to **Switch on** or **Switch off**. Type **Remarks** (why) if you want.
+3. Or use **Apply a plan** to set all features at once.
+
+Switching off never deletes data. It comes back when you switch on again.
+
+## 35. Suspend or reactivate a business
+
+1. Menu **Businesses** → open the business.
+2. Click **Suspend** and type the **Reason**. Its users cannot sign in. No data is removed.
+3. Click **Reactivate** to allow them again.
+
+> **Deactivate** is final. Use it only when a business closes for ever.
+
+---
+
+# Part I: Help
+
+## 36. Problems and solutions
+
+| Problem | Solution |
+|---|---|
+| I forgot my password. | Ask your Owner to **Reset password**. |
+| It says my account is locked. | Wait a little, or ask your Owner to **Unlock** it. |
+| I cannot see a menu. | Your role or your business plan does not include it. Ask your Owner. |
+| "You are not assigned to any branch." | Owner: **User Management** → the user → **Branches** → tick a branch. |
+| The barcode does not scan. | Check that the barcode is added to the product. Click in the search box and scan again. |
+| No UPI QR code on the bill. | Add your **UPI ID** in **Business Settings → Billing**. |
+| WhatsApp bill did not reach the customer. | Check the number. Check **Business Settings → WhatsApp** says **Connected**. Send a test. |
+| E-mail did not reach the customer. | Check **Business Settings → E-mail** and send a test e-mail. Check the customer's spam folder. |
+| "Not enough stock" when billing. | Record the stock first ([step 7](#7-add-or-remove-stock-by-hand)). Or the Owner can tick **Allow stock below zero** in **Business Settings → Inventory**. |
+| The price will not go lower. | The product has a **minimum selling price**, or the discount is more than allowed. Ask a manager. |
+| A customer cannot buy on credit. | Give the customer a **credit limit**, or the limit is used up. |
+| I billed the wrong item. | **Cancel** the bill ([step 16](#16-cancel-a-bill)) and make a new one. |
+| Stock in the app does not match the shelf. | Do a **stock count** ([step 8](#8-count-your-stock)). |
+| Excel, Word or PDF buttons are missing on reports. | Your business needs **Advanced Reports**, and you need the export permission. |
+| "Someone else changed this." | Reload the page and do it again. |
+
+## 37. Good habits
+
+- **Check UPI money arrived** before you save a UPI bill.
+- **Never share your password.** Each person uses their own account.
+- **Sign out** when you leave a shared computer.
+- **Count your stock** regularly.
+- **Look at Low stock** every week before you buy.
+- **Look at Customer outstanding** every week and remind customers.
+- **Use the right reason** when you record damage or corrections. The Owner can see it in the audit log.
+- **Deactivate** users who leave your shop, the same day.
