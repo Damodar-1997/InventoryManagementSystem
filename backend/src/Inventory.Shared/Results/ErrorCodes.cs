@@ -58,4 +58,11 @@ public static class ErrorCodes
     // Inventory
     public const string InsufficientStock = "insufficient_stock";
     public const string StockExists = "stock_exists";
+
+    // Billing (Phase 5)
+    public const string CreditNotAllowed = "credit_not_allowed";
+    public const string CreditLimitExceeded = "credit_limit_exceeded";
+    public const string Overpayment = "overpayment";
+    public const string CancelPeriodClosed = "cancel_period_closed";
+    public const string DuplicateCustomer = "duplicate_customer";
 }

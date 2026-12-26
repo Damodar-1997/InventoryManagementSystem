@@ -99,3 +99,44 @@
     left: 0;
   }
 }
+
+/* Invoice printing (billing screen and invoice page): only the invoice goes to the printer, on A4 or an 80 mm roll. */
+@page invoice-a4 {
+  size: A4;
+  margin: 10mm;
+}
+@page invoice-thermal {
+  size: 80mm auto;
+  margin: 2mm;
+}
+@media screen {
+  .invoice-print {
+    display: none;
+  }
+}
+@media print {
+  body:has(.invoice-print) * {
+    visibility: hidden;
+  }
+  body:has(.invoice-print) .invoice-print,
+  body:has(.invoice-print) .invoice-print * {
+    visibility: visible;
+  }
+  .invoice-print {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    color: #000;
+    background: #fff;
+  }
+  .invoice-print.a4 {
+    page: invoice-a4;
+    font-size: 10pt;
+  }
+  .invoice-print.thermal {
+    page: invoice-thermal;
+    width: 76mm;
+    font-size: 8.5pt;
+  }
+}

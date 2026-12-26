@@ -39,6 +39,8 @@ public sealed class DocumentSequence : ITenantOwned
 public static class DocumentTypes
 {
     public const string StockAdjustment = "stock_adjustment";
+    public const string SalesInvoice = "sales_invoice";
+    public const string SalesReceipt = "sales_receipt";
 }
 
 /// <summary>Indian fiscal years run from 1 April to 31 March.</summary>

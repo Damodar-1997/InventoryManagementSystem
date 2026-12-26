@@ -1,0 +1,98 @@
+{
+  "description": "Bill totals and GST worked by hand. Run by backend/tests/Inventory.Domain.Tests (C#) and packages/shared/src/bill.test.ts (TypeScript): both must give exactly these values.",
+  "cases": [
+    {
+      "name": "price includes 18% GST, same state: CGST = SGST, total stays the shelf price",
+      "input": { "interstate": false, "chargeTax": true, "roundOff": true, "invoiceDiscount": 0, "lines": [{ "quantity": 2, "unitPrice": 100, "discountPercent": 0, "discountAmount": null, "gstRate": 18, "priceIncludesTax": true }] },
+      "expected": {
+        "lines": [{ "gross": 200, "lineDiscount": 0, "invoiceDiscountShare": 0, "taxable": 169.5, "taxRate": 18, "cgst": 15.25, "sgst": 15.25, "igst": 0, "lineTotal": 200 }],
+        "subtotal": 200, "itemDiscountTotal": 0, "invoiceDiscount": 0, "taxable": 169.5, "cgst": 15.25, "sgst": 15.25, "igst": 0, "roundOff": 0, "grandTotal": 200,
+        "taxSummary": [{ "rate": 18, "taxable": 169.5, "cgst": 15.25, "sgst": 15.25, "igst": 0 }]
+      }
+    },
+    {
+      "name": "price before 5% GST with a 10% line discount, rounded to the rupee",
+      "input": { "interstate": false, "chargeTax": true, "roundOff": true, "invoiceDiscount": 0, "lines": [{ "quantity": 3, "unitPrice": 99.99, "discountPercent": 10, "discountAmount": null, "gstRate": 5, "priceIncludesTax": false }] },
+      "expected": {
+        "lines": [{ "gross": 299.97, "lineDiscount": 30, "invoiceDiscountShare": 0, "taxable": 269.97, "taxRate": 5, "cgst": 6.75, "sgst": 6.75, "igst": 0, "lineTotal": 283.47 }],
+        "subtotal": 299.97, "itemDiscountTotal": 30, "invoiceDiscount": 0, "taxable": 269.97, "cgst": 6.75, "sgst": 6.75, "igst": 0, "roundOff": -0.47, "grandTotal": 283,
+        "taxSummary": [{ "rate": 5, "taxable": 269.97, "cgst": 6.75, "sgst": 6.75, "igst": 0 }]
+      }
+    },
+    {
+      "name": "another state (IGST), mixed inclusive and exclusive lines, bill discount shared pro-rata",
+      "input": {
+        "interstate": true, "chargeTax": true, "roundOff": false, "invoiceDiscount": 50,
+        "lines": [
+          { "quantity": 1, "unitPrice": 560, "discountPercent": 0, "discountAmount": null, "gstRate": 12, "priceIncludesTax": true },
+          { "quantity": 2, "unitPrice": 250, "discountPercent": 0, "discountAmount": 20, "gstRate": 18, "priceIncludesTax": false }
+        ]
+      },
+      "expected": {
+        "lines": [
+          { "gross": 560, "lineDiscount": 0, "invoiceDiscountShare": 26.92, "taxable": 475.96, "taxRate": 12, "cgst": 0, "sgst": 0, "igst": 57.12, "lineTotal": 533.08 },
+          { "gross": 500, "lineDiscount": 20, "invoiceDiscountShare": 23.08, "taxable": 456.92, "taxRate": 18, "cgst": 0, "sgst": 0, "igst": 82.25, "lineTotal": 539.17 }
+        ],
+        "subtotal": 1060, "itemDiscountTotal": 20, "invoiceDiscount": 50, "taxable": 932.88, "cgst": 0, "sgst": 0, "igst": 139.37, "roundOff": 0, "grandTotal": 1072.25,
+        "taxSummary": [
+          { "rate": 12, "taxable": 475.96, "cgst": 0, "sgst": 0, "igst": 57.12 },
+          { "rate": 18, "taxable": 456.92, "cgst": 0, "sgst": 0, "igst": 82.25 }
+        ]
+      }
+    },
+    {
+      "name": "bill of supply: no GST charged or backed out",
+      "input": { "interstate": false, "chargeTax": false, "roundOff": true, "invoiceDiscount": 0, "lines": [{ "quantity": 1.5, "unitPrice": 40, "discountPercent": 0, "discountAmount": null, "gstRate": 18, "priceIncludesTax": true }] },
+      "expected": {
+        "lines": [{ "gross": 60, "lineDiscount": 0, "invoiceDiscountShare": 0, "taxable": 60, "taxRate": 0, "cgst": 0, "sgst": 0, "igst": 0, "lineTotal": 60 }],
+        "subtotal": 60, "itemDiscountTotal": 0, "invoiceDiscount": 0, "taxable": 60, "cgst": 0, "sgst": 0, "igst": 0, "roundOff": 0, "grandTotal": 60,
+        "taxSummary": [{ "rate": 0, "taxable": 60, "cgst": 0, "sgst": 0, "igst": 0 }]
+      }
+    },
+    {
+      "name": "loose quantity: 0.25 kg at 333.33 is 83.3325, rounded to 83.33; bill rounded down",
+      "input": { "interstate": false, "chargeTax": true, "roundOff": true, "invoiceDiscount": 0, "lines": [{ "quantity": 0.25, "unitPrice": 333.33, "discountPercent": 0, "discountAmount": null, "gstRate": 0, "priceIncludesTax": false }] },
+      "expected": {
+        "lines": [{ "gross": 83.33, "lineDiscount": 0, "invoiceDiscountShare": 0, "taxable": 83.33, "taxRate": 0, "cgst": 0, "sgst": 0, "igst": 0, "lineTotal": 83.33 }],
+        "subtotal": 83.33, "itemDiscountTotal": 0, "invoiceDiscount": 0, "taxable": 83.33, "cgst": 0, "sgst": 0, "igst": 0, "roundOff": -0.33, "grandTotal": 83,
+        "taxSummary": [{ "rate": 0, "taxable": 83.33, "cgst": 0, "sgst": 0, "igst": 0 }]
+      }
+    },
+    {
+      "name": "half a paisa of tax rounds up: 2.5% of 0.60 is 0.015",
+      "input": { "interstate": false, "chargeTax": true, "roundOff": false, "invoiceDiscount": 0, "lines": [{ "quantity": 1, "unitPrice": 0.6, "discountPercent": 0, "discountAmount": null, "gstRate": 5, "priceIncludesTax": false }] },
+      "expected": {
+        "lines": [{ "gross": 0.6, "lineDiscount": 0, "invoiceDiscountShare": 0, "taxable": 0.6, "taxRate": 5, "cgst": 0.02, "sgst": 0.02, "igst": 0, "lineTotal": 0.64 }],
+        "subtotal": 0.6, "itemDiscountTotal": 0, "invoiceDiscount": 0, "taxable": 0.6, "cgst": 0.02, "sgst": 0.02, "igst": 0, "roundOff": 0, "grandTotal": 0.64,
+        "taxSummary": [{ "rate": 5, "taxable": 0.6, "cgst": 0.02, "sgst": 0.02, "igst": 0 }]
+      }
+    },
+    {
+      "name": "half a paisa of discount rounds up: 5% of 10.50 is 0.525",
+      "input": { "interstate": false, "chargeTax": true, "roundOff": false, "invoiceDiscount": 0, "lines": [{ "quantity": 1, "unitPrice": 10.5, "discountPercent": 5, "discountAmount": null, "gstRate": 0, "priceIncludesTax": true }] },
+      "expected": {
+        "lines": [{ "gross": 10.5, "lineDiscount": 0.53, "invoiceDiscountShare": 0, "taxable": 9.97, "taxRate": 0, "cgst": 0, "sgst": 0, "igst": 0, "lineTotal": 9.97 }],
+        "subtotal": 10.5, "itemDiscountTotal": 0.53, "invoiceDiscount": 0, "taxable": 9.97, "cgst": 0, "sgst": 0, "igst": 0, "roundOff": 0, "grandTotal": 9.97,
+        "taxSummary": [{ "rate": 0, "taxable": 9.97, "cgst": 0, "sgst": 0, "igst": 0 }]
+      }
+    },
+    {
+      "name": "half a rupee rounds the bill up",
+      "input": { "interstate": false, "chargeTax": true, "roundOff": true, "invoiceDiscount": 0, "lines": [{ "quantity": 1, "unitPrice": 10.5, "discountPercent": 0, "discountAmount": null, "gstRate": 0, "priceIncludesTax": true }] },
+      "expected": {
+        "lines": [{ "gross": 10.5, "lineDiscount": 0, "invoiceDiscountShare": 0, "taxable": 10.5, "taxRate": 0, "cgst": 0, "sgst": 0, "igst": 0, "lineTotal": 10.5 }],
+        "subtotal": 10.5, "itemDiscountTotal": 0, "invoiceDiscount": 0, "taxable": 10.5, "cgst": 0, "sgst": 0, "igst": 0, "roundOff": 0.5, "grandTotal": 11,
+        "taxSummary": [{ "rate": 0, "taxable": 10.5, "cgst": 0, "sgst": 0, "igst": 0 }]
+      }
+    },
+    {
+      "name": "3% jewellery-rate GST included, another state",
+      "input": { "interstate": true, "chargeTax": true, "roundOff": false, "invoiceDiscount": 0, "lines": [{ "quantity": 2, "unitPrice": 1234.56, "discountPercent": 0, "discountAmount": null, "gstRate": 3, "priceIncludesTax": true }] },
+      "expected": {
+        "lines": [{ "gross": 2469.12, "lineDiscount": 0, "invoiceDiscountShare": 0, "taxable": 2397.2, "taxRate": 3, "cgst": 0, "sgst": 0, "igst": 71.92, "lineTotal": 2469.12 }],
+        "subtotal": 2469.12, "itemDiscountTotal": 0, "invoiceDiscount": 0, "taxable": 2397.2, "cgst": 0, "sgst": 0, "igst": 71.92, "roundOff": 0, "grandTotal": 2469.12,
+        "taxSummary": [{ "rate": 3, "taxable": 2397.2, "cgst": 0, "sgst": 0, "igst": 71.92 }]
+      }
+    }
+  ]
+}

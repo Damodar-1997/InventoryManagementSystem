@@ -87,6 +87,42 @@ Rules enforced by the API:
 - Once stock is recorded, a product's **base unit** cannot change, and its **tracking mode** cannot change while it has
   stock.
 
+## Sales and billing (Phase 5, part A)
+
+| Permission | Owner | Manager | Inventory Manager | Billing Operator | Accountant | Staff |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| `customers.view` (CUSTOMERS feature) | ✓ | ✓ | | ✓ | ✓ | ✓ |
+| `customers.manage` (CUSTOMERS feature) | ✓ | ✓ | | ✓ | | |
+| `customers.credit_limit.manage` (CUSTOMERS feature) | ✓ | ✓ | | | | |
+| `sales.view` (invoices and payments lists) | ✓ | ✓ | | ✓ | ✓ | |
+| `sales.invoice.create` (billing counter) | ✓ | ✓ | | ✓ | | ✓ |
+| `sales.invoice.reprint` | ✓ | ✓ | | ✓ | | |
+| `sales.invoice.cancel` | ✓ | ✓ | | | | |
+| `sales.price.override` | ✓ | ✓ | | | | |
+| `sales.discount.above_limit` | ✓ | ✓ | | | | |
+| `sales.payment.collect` (CUSTOMERS feature too) | ✓ | ✓ | | ✓ | ✓ | |
+| `settings.manage` (billing settings) | ✓ | | | | | |
+
+Rules enforced by the API:
+
+- Every sales endpoint needs the SALES feature, and every customer endpoint the CUSTOMERS feature. Switching either
+  off hides it; no invoice, payment or customer is deleted. Billing a named customer, and collecting a payment later,
+  need CUSTOMERS on; walk-in bills need only SALES.
+- **Prices.** Without `sales.price.override` the price is the product's price for the unit, unless the business allows
+  every cashier to change prices (billing settings). No one can sell below the minimum price or above the MRP.
+- **Discounts.** A line or bill discount above the business's limit (10% unless changed) needs
+  `sales.discount.above_limit`.
+- **Credit.** A walk-in bill must be paid in full. A customer's bill may be left partly unpaid only if the customer
+  has a credit limit and the new balance stays within it (`422 credit_not_allowed` / `credit_limit_exceeded`).
+  Changing a credit limit needs `customers.credit_limit.manage`.
+- **Warehouses.** As for inventory: a user bills only from the warehouses of their assigned branches.
+- **Cancelling.** Only in the month of the invoice, and only before any return against it. The stock comes back at the
+  original cost; money received becomes the customer's credit, or is paid back (a walk-in is always paid back).
+  Invoices are never edited or deleted: the database refuses it for every role.
+- **Reprinting** goes through its own endpoint, needs `sales.invoice.reprint` and is written to the audit log.
+- **Retries.** Every bill and receipt carries a request id from the app. Sending it again returns the first result
+  (`200`) instead of a second bill.
+
 ## All permissions
 
 "Feature" is the feature that must be on; *always on* means it belongs to the core of every business.

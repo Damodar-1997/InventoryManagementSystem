@@ -14,4 +14,9 @@
     <PackageReference Include="Shouldly" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The bill vectors shared with packages/shared (TypeScript): both implementations run the same cases. -->
+    <None Include="..\..\..\packages\shared\src\bill-vectors.json" Link="Billing\bill-vectors.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

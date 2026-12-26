@@ -2,6 +2,7 @@ using Inventory.Application.Abstractions;
 using Inventory.Application.Administration;
 using Inventory.Application.Audit;
 using Inventory.Application.Authorization;
+using Inventory.Application.Billing;
 using Inventory.Application.Catalog;
 using Inventory.Application.Features;
 using Inventory.Application.Identity;
@@ -9,6 +10,7 @@ using Inventory.Application.Stock;
 using Inventory.Application.Tenancy;
 using Inventory.Infrastructure.Administration;
 using Inventory.Infrastructure.Authorization;
+using Inventory.Infrastructure.Billing;
 using Inventory.Infrastructure.Catalog;
 using Inventory.Infrastructure.Files;
 using Inventory.Infrastructure.Identity;
@@ -92,6 +94,9 @@ public static class DependencyInjection
         services.AddScoped<DefaultUnitsProvisioningStep>();
         services.AddScoped<ITenantProvisioningStep>(sp => sp.GetRequiredService<DefaultUnitsProvisioningStep>());
         services.AddScoped<IStartupSeeder, DefaultUnitsBackfill>();
+        services.AddScoped<PaymentMethodsProvisioningStep>();
+        services.AddScoped<ITenantProvisioningStep>(sp => sp.GetRequiredService<PaymentMethodsProvisioningStep>());
+        services.AddScoped<IStartupSeeder, PaymentMethodsBackfill>();
         services.AddScoped<ICategoryService, CategoryService>();
         services.AddScoped<IUnitService, UnitService>();
         services.AddScoped<IProductService, ProductService>();
@@ -107,6 +112,17 @@ public static class DependencyInjection
         services.AddScoped<IStockPostingService, StockPostingService>();
         services.AddScoped<IStockQueryService, StockQueryService>();
         services.AddScoped<IStockAdjustmentService, StockAdjustmentService>();
+
+        // Sales and billing (Phase 5)
+        services.AddScoped<SalesSettingsStore>();
+        services.AddScoped<BillingLocks>();
+        services.AddScoped<MoneyBook>();
+        services.AddScoped<SaleTax>();
+        services.AddScoped<InvoiceViews>();
+        services.AddScoped<CustomerService>();
+        services.AddScoped<ICustomerService>(sp => sp.GetRequiredService<CustomerService>());
+        services.AddScoped<IInvoiceService, InvoiceService>();
+        services.AddScoped<IPaymentService, PaymentService>();
         services.AddScoped<IStockCountService, StockCountService>();
         var reconciliation = configuration.GetSection(StockReconciliationOptions.SectionName).Get<StockReconciliationOptions>() ?? new StockReconciliationOptions();
         services.AddSingleton(reconciliation);

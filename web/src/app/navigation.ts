@@ -43,7 +43,7 @@ export const navigation: readonly NavItem[] = [
   { label: 'Inventory', path: '/inventory', icon: Boxes, feature: 'INVENTORY', permission: 'inventory.view', phase: 3 },
   { label: 'Purchases', path: '/purchases', icon: Truck, feature: 'PURCHASES', permission: 'purchases.view', phase: 4 },
   { label: 'Sales & Billing', path: '/billing', icon: ShoppingCart, feature: 'SALES', permission: 'sales.invoice.create', phase: 5 },
-  { label: 'Orders & Invoices', path: '/sales', icon: FileText, feature: 'SALES', permission: 'sales.view', phase: 5 },
+  { label: 'Invoices & Payments', path: '/sales', icon: FileText, feature: 'SALES', permission: 'sales.view', phase: 5 },
   { label: 'Customers', path: '/customers', icon: Users, feature: 'CUSTOMERS', permission: 'customers.view', phase: 5 },
   { label: 'Suppliers', path: '/suppliers', icon: ClipboardList, feature: 'SUPPLIERS', permission: 'suppliers.view', phase: 4 },
   { label: 'Finance', path: '/finance', icon: Wallet, feature: 'FINANCE', permission: 'finance.view', phase: 6 },

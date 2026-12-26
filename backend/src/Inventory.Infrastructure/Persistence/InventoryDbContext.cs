@@ -1,5 +1,6 @@
 using Inventory.Application.Abstractions;
 using Inventory.Domain.Audit;
+using Inventory.Domain.Billing;
 using Inventory.Domain.Catalog;
 using Inventory.Domain.Common;
 using Inventory.Domain.Documents;
@@ -87,6 +88,24 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
     public DbSet<StockAdjustmentItem> StockAdjustmentItems => Set<StockAdjustmentItem>();
 
     public DbSet<DocumentSequence> DocumentSequences => Set<DocumentSequence>();
+
+    public DbSet<Customer> Customers => Set<Customer>();
+
+    public DbSet<PartyLedgerEntry> PartyLedger => Set<PartyLedgerEntry>();
+
+    public DbSet<MoneyAccount> MoneyAccounts => Set<MoneyAccount>();
+
+    public DbSet<PaymentMethod> PaymentMethods => Set<PaymentMethod>();
+
+    public DbSet<PaymentTransaction> PaymentTransactions => Set<PaymentTransaction>();
+
+    public DbSet<SalesInvoice> SalesInvoices => Set<SalesInvoice>();
+
+    public DbSet<SalesInvoiceItem> SalesInvoiceItems => Set<SalesInvoiceItem>();
+
+    public DbSet<SalesPayment> SalesPayments => Set<SalesPayment>();
+
+    public DbSet<SalesPaymentAllocation> SalesPaymentAllocations => Set<SalesPaymentAllocation>();
 
     IQueryable<Tenant> IAppDbContext.Tenants => TenantSet;
 

@@ -1,0 +1,787 @@
+using Inventory.Application.Abstractions;
+using Inventory.Application.Authorization;
+using Inventory.Application.Billing;
+using Inventory.Application.Features;
+using Inventory.Application.Stock;
+using Inventory.Domain.Authorization;
+using Inventory.Domain.Billing;
+using Inventory.Domain.Catalog;
+using Inventory.Domain.Documents;
+using Inventory.Domain.Features;
+using Inventory.Domain.Stock;
+using Inventory.Domain.Tax;
+using Inventory.Infrastructure.Persistence;
+using Inventory.Infrastructure.Stock;
+using Inventory.Shared;
+using Inventory.Shared.Paging;
+using Inventory.Shared.Results;
+using Microsoft.EntityFrameworkCore;
+
+namespace Inventory.Infrastructure.Billing;
+
+/// <summary>
+/// Sales invoices (docs/design/04 §3, ADR 0007). A sale is validated, totalled by <see cref="BillCalculator"/>,
+/// numbered, posted to stock, paid and put on the customer's account in one database transaction: if any step
+/// fails nothing is kept, not even the invoice number. Issued invoices are only ever cancelled, never edited.
+/// </summary>
+internal sealed class InvoiceService(
+    InventoryDbContext db,
+    IStockPostingService posting,
+    IPermissionService permissions,
+    IFeatureGate features,
+    WarehouseAccess warehouses,
+    DocumentNumbers numbers,
+    TenantTime time,
+    SalesSettingsStore settingsStore,
+    SaleTax saleTax,
+    BillingLocks locks,
+    MoneyBook money,
+    InvoiceViews views,
+    IAuditTrail audit,
+    ITenantContext context,
+    IClock clock) : IInvoiceService
+{
+    private const int ProductLimit = 15;
+    private const int MaxPayments = 6;
+
+    public async Task<Result<BillingSetup>> SetupAsync(CancellationToken cancellationToken)
+    {
+        var accessible = await warehouses.ListAsync(cancellationToken).ConfigureAwait(false);
+        var branchIds = accessible.Select(w => w.BranchId).Distinct().ToList();
+        var states = await db.BranchSet.AsNoTracking().Where(b => branchIds.Contains(b.Id)).ToDictionaryAsync(b => b.Id, b => b.StateCode, cancellationToken).ConfigureAwait(false);
+        var methods = await MethodsAsync(cancellationToken).ConfigureAwait(false);
+        var settings = await settingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
+        var first = accessible.Count > 0 ? accessible[0] : null;
+        var tax = first is null ? null : await saleTax.ForBranchAsync(first.BranchId, cancellationToken).ConfigureAwait(false);
+        var effective = await permissions.GetEffectiveAsync(cancellationToken).ConfigureAwait(false);
+        var customersOn = await features.IsEnabledAsync(FeatureCodes.Customers, cancellationToken).ConfigureAwait(false);
+        return new BillingSetup(
+            accessible.Select(w => new BillingWarehouse(w.Id, w.Name, w.BranchId, w.BranchName, states.GetValueOrDefault(w.BranchId), w.IsDefault)).ToList(),
+            methods.Select(m => new PaymentMethodView(m.Id, m.Code, m.Name, BillingNames.Of(m.MethodType), m.RequiresReference)).ToList(),
+            settings,
+            tax?.ChargeTax ?? false,
+            BillingNames.Of(tax?.InvoiceType ?? InvoiceType.BillOfSupply),
+            tax?.SellerStateCode,
+            effective.Contains(PermissionCodes.SalesPriceOverride),
+            effective.Contains(PermissionCodes.SalesDiscountAboveLimit),
+            customersOn && effective.Contains(PermissionCodes.CustomersManage));
+    }
+
+    public async Task<Result<IReadOnlyList<SaleProduct>>> FindProductsAsync(string? q, Guid? warehouseId, CancellationToken cancellationToken)
+    {
+        var term = q?.Trim();
+        if (string.IsNullOrEmpty(term))
+        {
+            return Array.Empty<SaleProduct>();
+        }
+
+        var warehouse = warehouseId is { } wid ? await warehouses.FindAsync(wid, cancellationToken).ConfigureAwait(false) : null;
+        if (warehouse is null)
+        {
+            return FieldErrors.For("warehouseId", "Choose the warehouse you are selling from.");
+        }
+
+        // An exact barcode wins and says which pack was scanned.
+        var scanned = await db.ProductBarcodes.AsNoTracking().Where(b => b.Code == term)
+            .Select(b => new { b.ProductId, b.Code, UnitId = db.ProductUnits.Where(u => u.Id == b.ProductUnitId).Select(u => (Guid?)u.UnitId).FirstOrDefault() })
+            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        var scannedId = scanned?.ProductId;
+        var pattern = "%" + term.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal) + "%";
+        var ids = await db.Products.AsNoTracking().Where(p => p.Status == ProductStatus.Active)
+            .Where(p => p.Id == scannedId || EF.Functions.ILike(p.Name, pattern, "\\") || EF.Functions.ILike(p.Sku, pattern, "\\"))
+            .OrderBy(p => p.Id == scannedId ? 0 : 1).ThenBy(p => p.Name).Take(ProductLimit).Select(p => p.Id)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+        var products = await StockLines.LoadProductsAsync(db, ids, cancellationToken).ConfigureAwait(false);
+        var balances = await db.StockBalances.AsNoTracking().Where(b => b.WarehouseId == warehouse.Id && ids.Contains(b.ProductId))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        var batchIds = balances.Where(b => b.BatchId != null).Select(b => b.BatchId!.Value).ToList();
+        var batches = await db.ProductBatches.AsNoTracking().Where(b => batchIds.Contains(b.Id)).ToDictionaryAsync(b => b.Id, cancellationToken).ConfigureAwait(false);
+        var batchOn = await features.IsEnabledAsync(FeatureCodes.BatchTracking, cancellationToken).ConfigureAwait(false);
+        var today = await time.TodayAsync(cancellationToken).ConfigureAwait(false);
+
+        var result = new List<SaleProduct>();
+        foreach (var id in ids)
+        {
+            if (!products.TryGetValue(id, out var sp))
+            {
+                continue;
+            }
+
+            var p = sp.Product;
+            var own = balances.Where(b => b.ProductId == id).ToList();
+            var saleBatches = batchOn && sp.IsBatchTracked
+                ? own.Where(b => b.BatchId is { } bid && batches.ContainsKey(bid) && b.Available > 0)
+                    .Select(b => batches[b.BatchId!.Value])
+                    .Where(b => b.ExpiryDate is null || b.ExpiryDate >= today)
+                    .OrderBy(b => b.ExpiryDate ?? DateOnly.MaxValue).ThenBy(b => b.BatchNo)
+                    .Select(b => new SaleBatch(b.Id, b.BatchNo, b.ExpiryDate, own.First(x => x.BatchId == b.Id).Available)).ToList()
+                : [];
+            var isScanned = id == scannedId;
+            result.Add(new SaleProduct(
+                p.Id, p.Sku, p.Name, p.HsnCode, p.GstRate, p.PriceIncludesTax, CatalogNames.Of(p.TrackingMode), own.Sum(b => b.Available),
+                SaleUnits(sp), saleBatches, isScanned ? scanned!.Code : null, isScanned ? scanned!.UnitId : null));
+        }
+
+        return result;
+    }
+
+    public async Task<Result<InvoiceCreated>> CreateAsync(CreateInvoiceRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var errors = new FieldErrors();
+        if (request.ClientTransactionId is not { } clientTxnId || clientTxnId == Guid.Empty)
+        {
+            return FieldErrors.For("clientTransactionId", "The billing screen must send a transaction id.");
+        }
+
+        if (await FindByClientTxnAsync(clientTxnId, cancellationToken).ConfigureAwait(false) is { } existing)
+        {
+            return new InvoiceCreated(existing, Created: false);
+        }
+
+        var warehouse = request.WarehouseId is { } wid ? await warehouses.FindAsync(wid, cancellationToken).ConfigureAwait(false) : null;
+        errors.AddIf(warehouse is null, "warehouseId", "Choose the warehouse you are selling from.");
+
+        Customer? customer = null;
+        if (request.CustomerId is { } customerId)
+        {
+            var on = await features.EnsureAsync(FeatureCodes.Customers, cancellationToken).ConfigureAwait(false);
+            if (on.IsFailure)
+            {
+                return on.Error!;
+            }
+
+            customer = await db.Customers.AsNoTracking().FirstOrDefaultAsync(c => c.Id == customerId && c.IsActive, cancellationToken).ConfigureAwait(false);
+            errors.AddIf(customer is null, "customerId", "This customer was not found or is inactive.");
+        }
+
+        var walkInName = Clean(request.CustomerName);
+        var walkInPhone = Clean(request.CustomerPhone);
+        errors.AddIf(walkInName?.Length > Customer.NameMaxLength, "customerName", $"Use at most {Customer.NameMaxLength} characters.");
+        errors.AddIf(walkInPhone?.Length > 20, "customerPhone", "Use at most 20 characters.");
+        var notes = Clean(request.Notes);
+        errors.AddIf(notes?.Length > SalesInvoice.NotesMaxLength, "notes", $"Use at most {SalesInvoice.NotesMaxLength} characters.");
+
+        var lines = request.Lines ?? [];
+        errors.AddIf(lines.Count == 0, "lines", "Add at least one product.");
+        errors.AddIf(lines.Count > SalesInvoice.MaxLines, "lines", $"Use at most {SalesInvoice.MaxLines} lines per invoice.");
+        var paymentLines = request.Payments ?? [];
+        errors.AddIf(paymentLines.Count > MaxPayments, "payments", $"Use at most {MaxPayments} payments per invoice.");
+        if (!errors.IsEmpty)
+        {
+            return errors.ToError();
+        }
+
+        // ---- Lines: product, unit, batch, price and discount, all checked here ----
+        var settings = await settingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
+        var effective = await permissions.GetEffectiveAsync(cancellationToken).ConfigureAwait(false);
+        var products = await StockLines.LoadProductsAsync(db, lines.Select(l => l.ProductId), cancellationToken).ConfigureAwait(false);
+        var planned = await PlanLinesAsync(lines, products, warehouse!, settings, effective, errors, cancellationToken).ConfigureAwait(false);
+        if (planned.IsFailure)
+        {
+            return planned.Error!;
+        }
+
+        var tax = await saleTax.ForBranchAsync(warehouse!.BranchId, cancellationToken).ConfigureAwait(false);
+        var placeOfSupply = customer?.StateCode ?? tax.SellerStateCode ?? "";
+        var interstate = tax.ChargeTax && tax.SellerStateCode is not null && customer?.StateCode is not null && customer.StateCode != tax.SellerStateCode;
+        var invoiceDiscount = request.InvoiceDiscount ?? 0;
+        errors.AddIf(invoiceDiscount < 0 || decimal.Round(invoiceDiscount, 2) != invoiceDiscount, "invoiceDiscount", "Enter an amount of zero or more, with at most 2 decimals.");
+        if (!errors.IsEmpty)
+        {
+            return errors.ToError();
+        }
+
+        BillResult totals;
+        try
+        {
+            totals = BillCalculator.Calculate(new BillInput(
+                planned.Value!.Select(l => new BillLineInput(l.Quantity, l.UnitPrice, l.DiscountPercent, l.DiscountAmount, l.Product.Product.GstRate, l.Product.Product.PriceIncludesTax)).ToList(),
+                invoiceDiscount, interstate, tax.ChargeTax, settings.RoundOff));
+        }
+        catch (ArgumentException ex)
+        {
+            return FieldErrors.For(ex.Message.Contains("bill discount", StringComparison.Ordinal) ? "invoiceDiscount" : "lines", ex.Message.Split(" (Parameter", 2)[0]);
+        }
+
+        var netBeforeBillDiscount = totals.Subtotal - totals.ItemDiscountTotal;
+        if (invoiceDiscount > 0 && netBeforeBillDiscount > 0 && invoiceDiscount * 100 / netBeforeBillDiscount > settings.DiscountLimitPercent
+            && !effective.Contains(PermissionCodes.SalesDiscountAboveLimit))
+        {
+            return DiscountDenied(settings);
+        }
+
+        // ---- Payments ----
+        var methods = (await MethodsAsync(cancellationToken).ConfigureAwait(false)).ToDictionary(m => m.Id);
+        for (var i = 0; i < paymentLines.Count; i++)
+        {
+            var p = paymentLines[i];
+            var method = methods.GetValueOrDefault(p.PaymentMethodId);
+            errors.AddIf(method is null, $"payments[{i}].paymentMethodId", "Choose how the customer paid.");
+            errors.AddIf(p.Amount <= 0 || decimal.Round(p.Amount, 2) != p.Amount, $"payments[{i}].amount", "Enter an amount above zero, with at most 2 decimals.");
+            errors.AddIf(method?.RequiresReference == true && string.IsNullOrWhiteSpace(p.Reference), $"payments[{i}].reference", "Enter the reference number.");
+            errors.AddIf(p.Reference?.Trim().Length > SalesPayment.ReferenceMaxLength, $"payments[{i}].reference", $"Use at most {SalesPayment.ReferenceMaxLength} characters.");
+        }
+
+        if (!errors.IsEmpty)
+        {
+            return errors.ToError();
+        }
+
+        var paid = paymentLines.Sum(p => p.Amount);
+        if (customer is null && paid > totals.GrandTotal)
+        {
+            return Error.Rule(ErrorCodes.Overpayment, $"The payments ({InvoiceViews.Money(paid)}) are more than the bill ({InvoiceViews.Money(totals.GrandTotal)}). Enter the amount kept, not the cash handed over.");
+        }
+
+        if (customer is null && paid < totals.GrandTotal)
+        {
+            return Error.Rule(ErrorCodes.CreditNotAllowed, "A walk-in sale must be paid in full. Choose a customer to sell on credit.");
+        }
+
+        // ---- Post: one transaction ----
+        var today = await time.TodayAsync(cancellationToken).ConfigureAwait(false);
+        var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            var now = clock.UtcNow;
+            List<SalesPayment> credits = [];
+            if (customer is not null)
+            {
+                customer = await locks.CustomerAsync(customer.Id, cancellationToken).ConfigureAwait(false);
+                if (request.UseCredit == true)
+                {
+                    credits = await locks.UnusedCreditAsync(customer!.Id, cancellationToken).ConfigureAwait(false);
+                }
+
+                var creditUsed = Math.Min(credits.Sum(c => c.UnallocatedAmount), totals.GrandTotal);
+                var due = totals.GrandTotal - creditUsed - paid;
+                if (due > 0)
+                {
+                    // The balance already counts unused advances, so it is the balance after this sale that must fit the limit.
+                    var after = customer!.CurrentBalance + totals.GrandTotal - paid;
+                    if (customer.CreditLimit is not > 0)
+                    {
+                        return Rollback(Error.Rule(ErrorCodes.CreditNotAllowed, $"{customer.Name} has no credit limit, so the bill must be paid in full ({InvoiceViews.Money(due)} short)."));
+                    }
+
+                    if (after > customer.CreditLimit)
+                    {
+                        return Rollback(Error.Rule(ErrorCodes.CreditLimitExceeded,
+                            $"This sale takes {customer.Name} to {InvoiceViews.Money(after)}, above their credit limit of {InvoiceViews.Money(customer.CreditLimit.Value)}.",
+                            new Dictionary<string, object?> { ["balance"] = customer.CurrentBalance, ["creditLimit"] = customer.CreditLimit, ["due"] = due }));
+                    }
+                }
+            }
+
+            var number = await numbers.NextAsync(DocumentTypes.SalesInvoice, BillingReferences.InvoiceNumberCode, today, cancellationToken).ConfigureAwait(false);
+            var party = new InvoiceParty(
+                customer?.Id, customer?.Name ?? walkInName, customer?.Phone ?? walkInPhone, customer?.Gstin, customer?.AddressText, placeOfSupply, interstate);
+            var invoice = SalesInvoice.Create(number, tax.InvoiceType, FiscalYears.Of(today), warehouse.BranchId, warehouse.Id, party, today, totals,
+                clientTxnId, notes, context.UserId, now);
+            var movements = new List<StockMovementRequest>();
+            foreach (var (line, result) in planned.Value!.Zip(totals.Lines))
+            {
+                var p = line.Product.Product;
+                var item = invoice.AddItem(new SalesInvoiceItemData(
+                    p.Id, p.Name, p.HsnCode, line.BatchId, line.Unit.UnitId, line.Unit.Factor, line.Quantity, line.BaseQuantity, line.Mrp,
+                    line.ListPrice, line.UnitPrice, line.PriceChanged ? context.UserId : null, line.DiscountPercent), result, now);
+                movements.Add(new StockMovementRequest(
+                    warehouse.Id, p.Id, line.BatchId, -line.BaseQuantity, null, StockTxnType.Sale, line.Unit.UnitId, -line.Quantity, line.Unit.Factor, item.Id));
+            }
+
+            var postedStock = await posting.PostAsync(
+                new StockPostingRequest(BillingReferences.Invoice, invoice.Id, number, null, now, movements), cancellationToken).ConfigureAwait(false);
+            if (postedStock.IsFailure)
+            {
+                return Rollback(postedStock.Error!);
+            }
+
+            foreach (var (item, movement) in invoice.Items.Zip(postedStock.Value!))
+            {
+                invoice.RecordCost(item, movement.UnitCost);
+            }
+
+            db.SalesInvoices.Add(invoice);
+            if (customer is not null && totals.GrandTotal > 0)
+            {
+                db.PartyLedger.Add(PartyLedgerEntry.ForCustomer(customer, LedgerEntryTypes.Invoice, totals.GrandTotal, 0, BillingReferences.Invoice, invoice.Id, number,
+                    null, context.UserId, now));
+            }
+
+            // Unused advances first, then today's payments; whatever is left of a payment stays as customer credit.
+            var remaining = totals.GrandTotal;
+            foreach (var credit in credits)
+            {
+                var use = Math.Min(credit.UnallocatedAmount, remaining);
+                if (use <= 0)
+                {
+                    break;
+                }
+
+                db.SalesPaymentAllocations.Add(credit.Allocate(invoice.Id, use, now));
+                remaining -= use;
+            }
+
+            foreach (var line in paymentLines)
+            {
+                var method = methods[line.PaymentMethodId];
+                var receiptNo = await numbers.NextAsync(DocumentTypes.SalesReceipt, BillingReferences.ReceiptNumberCode, today, cancellationToken).ConfigureAwait(false);
+                var payment = SalesPayment.Create(receiptNo, warehouse.BranchId, customer?.Id, PaymentKind.Receipt, line.Amount, method, Clean(line.Reference),
+                    Ids.New(now), null, context.UserId, now);
+                db.SalesPayments.Add(payment);
+                var use = Math.Min(line.Amount, remaining);
+                if (use > 0)
+                {
+                    db.SalesPaymentAllocations.Add(payment.Allocate(invoice.Id, use, now));
+                    remaining -= use;
+                }
+
+                money.Record(payment.AccountId, true, line.Amount, PaymentTransaction.SaleReceipt, method.Id, BillingReferences.Payment, payment.Id, receiptNo);
+                if (customer is not null)
+                {
+                    db.PartyLedger.Add(PartyLedgerEntry.ForCustomer(customer, LedgerEntryTypes.Receipt, 0, line.Amount, BillingReferences.Payment, payment.Id, receiptNo,
+                        $"{method.Name} for {number}", context.UserId, now));
+                }
+            }
+
+            invoice.SetPaid(totals.GrandTotal - remaining);
+            await money.ApplyAsync(cancellationToken).ConfigureAwait(false);
+            audit.Record(AuditActions.InvoiceCreated, "sales_invoice", invoice.Id, newValues: new
+            {
+                invoice.InvoiceNo,
+                invoice.GrandTotal,
+                invoice.AmountPaid,
+                invoice.CustomerId,
+                Lines = invoice.Items.Count,
+                PriceChanged = planned.Value.Count(l => l.PriceChanged),
+            });
+
+            try
+            {
+                await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+                await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (DbUpdateException ex) when (ex.IsUniqueViolation("ux_sales_invoices_client_txn"))
+            {
+                // The same bill arrived twice at the same moment (double click, retry): the other request posted it.
+                db.ChangeTracker.Clear();
+                await transaction.RollbackAsync(cancellationToken).ConfigureAwait(false);
+                var other = await FindByClientTxnAsync(clientTxnId, cancellationToken).ConfigureAwait(false);
+                return other is null ? throw new InvalidOperationException("Duplicate bill without an invoice.", ex) : new InvoiceCreated(other, Created: false);
+            }
+
+            db.ChangeTracker.Clear();
+            var view = await views.BuildAsync(invoice.Id, await CanCancelAsync(cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+            return new InvoiceCreated(view!, Created: true);
+        }
+    }
+
+    public async Task<Result<PagedResult<InvoiceListItem>>> ListAsync(InvoiceListQuery query, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        var page = new PageRequest(query.Page, query.PageSize);
+        var scope = await warehouses.ScopeAsync(query.WarehouseId, cancellationToken).ConfigureAwait(false);
+        if (scope is null)
+        {
+            return FieldErrors.For("warehouseId", "This warehouse was not found.");
+        }
+
+        var invoices = db.SalesInvoices.AsNoTracking().Where(i => scope.Contains(i.WarehouseId));
+        if (Clean(query.Q) is { } q)
+        {
+            var pattern = "%" + q.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal) + "%";
+            invoices = invoices.Where(i => EF.Functions.ILike(i.InvoiceNo, pattern, "\\") || (i.CustomerName != null && EF.Functions.ILike(i.CustomerName, pattern, "\\"))
+                || (i.CustomerPhone != null && EF.Functions.ILike(i.CustomerPhone, pattern, "\\")));
+        }
+
+        if (query.From is { } from)
+        {
+            invoices = invoices.Where(i => i.InvoiceDate >= from);
+        }
+
+        if (query.To is { } to)
+        {
+            invoices = invoices.Where(i => i.InvoiceDate <= to);
+        }
+
+        if (query.CustomerId is { } customerId)
+        {
+            invoices = invoices.Where(i => i.CustomerId == customerId);
+        }
+
+        invoices = query.Status?.Trim().ToLowerInvariant() switch
+        {
+            "posted" => invoices.Where(i => i.Status == InvoiceStatus.Posted),
+            "cancelled" => invoices.Where(i => i.Status == InvoiceStatus.Cancelled),
+            _ => invoices,
+        };
+        invoices = query.Payment?.Trim().ToLowerInvariant() switch
+        {
+            "unpaid" => invoices.Where(i => i.Status == InvoiceStatus.Posted && i.PaymentStatus == PaymentStatus.Unpaid),
+            "partial" => invoices.Where(i => i.Status == InvoiceStatus.Posted && i.PaymentStatus == PaymentStatus.Partial),
+            "paid" => invoices.Where(i => i.Status == InvoiceStatus.Posted && i.PaymentStatus == PaymentStatus.Paid),
+            "due" => invoices.Where(i => i.Status == InvoiceStatus.Posted && i.AmountDue > 0),
+            _ => invoices,
+        };
+
+        var total = await invoices.CountAsync(cancellationToken).ConfigureAwait(false);
+        var rows = await invoices.OrderByDescending(i => i.CreatedAt).ThenByDescending(i => i.Id).Skip(page.Skip).Take(page.PageSize)
+            .Select(i => new
+            {
+                i.Id, i.InvoiceNo, i.InvoiceDate, i.CreatedAt, i.InvoiceType, i.Status, i.PaymentStatus, i.CustomerId, i.CustomerName, i.CustomerPhone,
+                Lines = i.Items.Count, i.GrandTotal, i.AmountPaid, i.AmountDue,
+            })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        var items = rows.Select(r => new InvoiceListItem(
+            r.Id, r.InvoiceNo, r.InvoiceDate, r.CreatedAt, BillingNames.Of(r.InvoiceType), BillingNames.Of(r.Status), BillingNames.Of(r.PaymentStatus),
+            r.CustomerId, r.CustomerName, r.CustomerPhone, r.Lines, r.GrandTotal, r.AmountPaid, r.AmountDue)).ToList();
+        return new PagedResult<InvoiceListItem>(items, page.Page, page.PageSize, total);
+    }
+
+    public async Task<Result<InvoiceView>> GetAsync(Guid id, bool reprint, CancellationToken cancellationToken)
+    {
+        var warehouseId = await db.SalesInvoices.AsNoTracking().Where(i => i.Id == id).Select(i => (Guid?)i.WarehouseId)
+            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        if (warehouseId is null || await warehouses.FindAsync(warehouseId.Value, cancellationToken).ConfigureAwait(false) is null)
+        {
+            return Error.NotFound("The invoice");
+        }
+
+        var view = await views.BuildAsync(id, await CanCancelAsync(cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+        if (reprint)
+        {
+            audit.Record(AuditActions.InvoiceReprinted, "sales_invoice", id, newValues: new { view!.InvoiceNo });
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        return view!;
+    }
+
+    public async Task<Result<InvoiceView>> CancelAsync(Guid id, CancelInvoiceRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var header = await db.SalesInvoices.AsNoTracking().Where(i => i.Id == id).Select(i => new { i.WarehouseId, i.CustomerId })
+            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        if (header is null || await warehouses.FindAsync(header.WarehouseId, cancellationToken).ConfigureAwait(false) is null)
+        {
+            return Error.NotFound("The invoice");
+        }
+
+        var reason = Clean(request.Reason);
+        if (reason is null)
+        {
+            return FieldErrors.For("reason", "Say why this invoice is being cancelled.");
+        }
+
+        if (reason.Length > SalesInvoice.CancelReasonMaxLength)
+        {
+            return FieldErrors.For("reason", $"Use at most {SalesInvoice.CancelReasonMaxLength} characters.");
+        }
+
+        var refund = header.CustomerId is null || request.Refund == true;
+        var methods = (await MethodsAsync(cancellationToken).ConfigureAwait(false)).ToDictionary(m => m.Id);
+        if (refund && request.RefundMethodId is { } refundMethod && !methods.ContainsKey(refundMethod))
+        {
+            return FieldErrors.For("refundMethodId", "Choose how the money is paid back.");
+        }
+
+        var today = await time.TodayAsync(cancellationToken).ConfigureAwait(false);
+        var transaction = await db.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            var now = clock.UtcNow;
+            var customer = header.CustomerId is { } cid ? await locks.CustomerAsync(cid, cancellationToken).ConfigureAwait(false) : null;
+            var invoice = (await locks.InvoicesAsync([id], cancellationToken).ConfigureAwait(false)).Single();
+            await db.Entry(invoice).Collection(i => i.Items).LoadAsync(cancellationToken).ConfigureAwait(false);
+            if (invoice.Status != InvoiceStatus.Posted)
+            {
+                return Rollback(Error.Conflict(ErrorCodes.InvalidStatusTransition, "This invoice is already cancelled."));
+            }
+
+            if (!InvoiceViews.InCancelPeriod(invoice.InvoiceDate, today))
+            {
+                return Rollback(Error.Rule(ErrorCodes.CancelPeriodClosed,
+                    "Invoices can be cancelled only in the month they were issued, because that month's GST return may already be filed. Use a sales return instead."));
+            }
+
+            if (invoice.Items.Any(i => i.QtyReturned > 0))
+            {
+                return Rollback(Error.Rule(ErrorCodes.InvalidStatusTransition, "Goods from this invoice were returned, so it cannot be cancelled."));
+            }
+
+            // Stock comes back at the cost it left at (docs/design/04 §1.4).
+            var originals = await db.StockTransactions.AsNoTracking()
+                .Where(t => t.ReferenceType == BillingReferences.Invoice && t.ReferenceId == id && t.ReversalOfId == null)
+                .OrderBy(t => t.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
+            var movements = originals.Select(t => new StockMovementRequest(
+                t.WarehouseId, t.ProductId, t.BatchId, -t.Quantity, t.UnitCost, StockTxnType.SaleCancel,
+                t.EnteredUnitId, t.EnteredQuantity is { } q ? -q : null, t.ConversionFactor, t.ReferenceLineId, t.Id)).ToList();
+            if (movements.Count > 0)
+            {
+                var posted = await posting.PostAsync(
+                    new StockPostingRequest(BillingReferences.Invoice, id, invoice.InvoiceNo, "Cancelled: " + reason, now, movements), cancellationToken).ConfigureAwait(false);
+                if (posted.IsFailure)
+                {
+                    return Rollback(posted.Error!);
+                }
+            }
+
+            // Payments applied to the invoice are released: they become customer credit, or are paid back.
+            var allocations = await db.SalesPaymentAllocations.Where(a => a.InvoiceId == id && a.ReleasedAt == null)
+                .Select(a => a.PaymentId).Distinct().ToArrayAsync(cancellationToken).ConfigureAwait(false);
+            var payments = await locks.PaymentsAsync(allocations, cancellationToken).ConfigureAwait(false);
+            if (customer is not null && invoice.GrandTotal > 0)
+            {
+                db.PartyLedger.Add(PartyLedgerEntry.ForCustomer(customer, LedgerEntryTypes.InvoiceCancel, 0, invoice.GrandTotal, BillingReferences.Invoice, id,
+                    invoice.InvoiceNo, "Cancelled: " + reason, context.UserId, now));
+            }
+
+            var refunded = 0m;
+            foreach (var payment in payments)
+            {
+                var released = 0m;
+                foreach (var allocation in payment.Allocations.Where(a => a.InvoiceId == id && a.IsActive).ToList())
+                {
+                    payment.Release(allocation, context.UserId, now);
+                    released += allocation.Amount;
+                }
+
+                if (!refund || released == 0)
+                {
+                    continue;
+                }
+
+                var method = request.RefundMethodId is { } chosen ? methods[chosen] : methods.GetValueOrDefault(payment.PaymentMethodId)
+                    ?? throw new InvalidOperationException("The payment method of a payment is missing.");
+                payment.UseForRefund(released);
+                var receiptNo = await numbers.NextAsync(DocumentTypes.SalesReceipt, BillingReferences.ReceiptNumberCode, today, cancellationToken).ConfigureAwait(false);
+                var refundPayment = SalesPayment.Create(receiptNo, invoice.BranchId, customer?.Id, PaymentKind.Refund, released, method, payment.ReceiptNo,
+                    Ids.New(now), id, context.UserId, now);
+                db.SalesPayments.Add(refundPayment);
+                money.Record(refundPayment.AccountId, false, released, PaymentTransaction.CustomerRefund, method.Id, BillingReferences.Payment, refundPayment.Id, receiptNo);
+                if (customer is not null)
+                {
+                    db.PartyLedger.Add(PartyLedgerEntry.ForCustomer(customer, LedgerEntryTypes.Refund, released, 0, BillingReferences.Payment, refundPayment.Id, receiptNo,
+                        $"Refund for {invoice.InvoiceNo}", context.UserId, now));
+                }
+
+                refunded += released;
+            }
+
+            invoice.Cancel(reason, context.UserId, now);
+            await money.ApplyAsync(cancellationToken).ConfigureAwait(false);
+            audit.Record(AuditActions.InvoiceCancelled, "sales_invoice", id, newValues: new { invoice.InvoiceNo, Reason = reason, invoice.GrandTotal, Refunded = refunded });
+            if (refunded > 0)
+            {
+                audit.Record(AuditActions.CustomerRefunded, "sales_invoice", id, newValues: new { invoice.InvoiceNo, Amount = refunded });
+            }
+
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        db.ChangeTracker.Clear();
+        return (await views.BuildAsync(id, canCancel: false, cancellationToken).ConfigureAwait(false))!;
+    }
+
+    public async Task<Result<SalesSettings>> GetSettingsAsync(CancellationToken cancellationToken) =>
+        await settingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<Result<SalesSettings>> UpdateSettingsAsync(SalesSettings settings, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        if (settings.DiscountLimitPercent is < 0 or > 100 || decimal.Round(settings.DiscountLimitPercent, 2) != settings.DiscountLimitPercent)
+        {
+            return FieldErrors.For("discountLimitPercent", "Enter a percentage from 0 to 100.");
+        }
+
+        var before = await settingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
+        await settingsStore.SetAsync(settings, cancellationToken).ConfigureAwait(false);
+        audit.Record(AuditActions.SalesSettingsUpdated, "tenant_setting", null, before, settings);
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return settings;
+    }
+
+    // ---- Lines ---------------------------------------------------------------------------------------------------------
+
+    private sealed record PlannedLine(
+        StockProduct Product, StockUnit Unit, Guid? BatchId, decimal Quantity, decimal BaseQuantity, decimal ListPrice, decimal UnitPrice,
+        bool PriceChanged, decimal? Mrp, decimal DiscountPercent, decimal? DiscountAmount);
+
+    private async Task<Result<List<PlannedLine>>> PlanLinesAsync(
+        IReadOnlyList<InvoiceLineRequest> lines, Dictionary<Guid, StockProduct> products, AccessibleWarehouse warehouse, SalesSettings settings,
+        IReadOnlySet<string> effective, FieldErrors errors, CancellationToken ct)
+    {
+        var batchOn = await features.IsEnabledAsync(FeatureCodes.BatchTracking, ct).ConfigureAwait(false);
+        var today = await time.TodayAsync(ct).ConfigureAwait(false);
+        var batchProducts = products.Values.Where(p => batchOn && p.IsBatchTracked).Select(p => p.Product.Id).ToList();
+        var batches = await StockLines.LoadBatchesAsync(db, batchProducts, ct).ConfigureAwait(false);
+        var batchStock = await db.StockBalances.AsNoTracking()
+            .Where(b => b.WarehouseId == warehouse.Id && batchProducts.Contains(b.ProductId) && b.BatchId != null)
+            .ToListAsync(ct).ConfigureAwait(false);
+        var canOverride = effective.Contains(PermissionCodes.SalesPriceOverride);
+        var canDiscount = effective.Contains(PermissionCodes.SalesDiscountAboveLimit);
+
+        var planned = new List<PlannedLine>();
+        for (var i = 0; i < lines.Count; i++)
+        {
+            var line = lines[i];
+            var field = $"lines[{i}]";
+            if (!products.TryGetValue(line.ProductId, out var product) || product.Product.Status != ProductStatus.Active)
+            {
+                errors.Add($"{field}.productId", "This product was not found or is not active.");
+                continue;
+            }
+
+            var unit = product.UnitFor(line.UnitId);
+            if (unit is null)
+            {
+                errors.Add($"{field}.unitId", $"{product.Product.Name} is not sold in this unit.");
+                continue;
+            }
+
+            if (line.Quantity <= 0 || decimal.Round(line.Quantity, unit.DecimalPlaces) != line.Quantity)
+            {
+                errors.Add($"{field}.quantity", unit.DecimalPlaces == 0 ? "Enter a whole quantity above zero." : $"Enter a quantity above zero with at most {unit.DecimalPlaces} decimals.");
+                continue;
+            }
+
+            var baseQuantity = decimal.Round(line.Quantity * unit.Factor, StockMath.QuantityDecimals, MidpointRounding.AwayFromZero);
+            var saleUnit = SaleUnitOf(product, unit);
+            var price = line.UnitPrice ?? saleUnit.Price;
+            if (price < 0 || decimal.Round(price, BillCalculator.PriceDecimals) != price)
+            {
+                errors.Add($"{field}.unitPrice", "Enter a price of zero or more, with at most 2 decimals.");
+                continue;
+            }
+
+            var changed = price != saleUnit.Price;
+            var belowMin = saleUnit.MinPrice is { } min && price < min;
+            if ((belowMin || (changed && !settings.AllowPriceEdit)) && !canOverride)
+            {
+                return Error.Forbidden(ErrorCodes.PermissionDenied,
+                    belowMin ? $"{product.Product.Name}: the price is below the minimum selling price." : $"{product.Product.Name}: you may not change the selling price.",
+                    new Dictionary<string, object?> { ["permission"] = PermissionCodes.SalesPriceOverride, ["line"] = i });
+            }
+
+            if (saleUnit.Mrp is { } mrp && product.Product.PriceIncludesTax && price > mrp)
+            {
+                errors.Add($"{field}.unitPrice", $"The price cannot be above the MRP ({InvoiceViews.Money(mrp)}).");
+                continue;
+            }
+
+            var percent = line.DiscountPercent ?? 0;
+            var amount = line.DiscountAmount;
+            if (percent is < 0 or > 100 || decimal.Round(percent, BillCalculator.DiscountPercentDecimals) != percent || amount < 0 || (amount is { } a && decimal.Round(a, 2) != a))
+            {
+                errors.Add($"{field}.discount", "Enter a discount from 0 to 100% or an amount with at most 2 decimals.");
+                continue;
+            }
+
+            var gross = decimal.Round(line.Quantity * price, 2, MidpointRounding.AwayFromZero);
+            var effectivePercent = amount is { } off ? (gross == 0 ? 0 : off * 100 / gross) : percent;
+            if (effectivePercent > settings.DiscountLimitPercent && !canDiscount)
+            {
+                return DiscountDenied(settings, i);
+            }
+
+            Guid? batchId = null;
+            if (batchOn && product.IsBatchTracked)
+            {
+                var stock = batchStock.Where(b => b.ProductId == product.Product.Id && b.BatchId is { } bid && batches.ContainsKey(bid)).ToList();
+                if (line.BatchId is { } chosen)
+                {
+                    if (!batches.TryGetValue(chosen, out var batch) || batch.ProductId != product.Product.Id)
+                    {
+                        errors.Add($"{field}.batchId", "This batch does not belong to the product.");
+                        continue;
+                    }
+
+                    if (batch.ExpiryDate is { } expiry && expiry < today)
+                    {
+                        errors.Add($"{field}.batchId", $"Batch {batch.BatchNo} expired on {expiry:dd MMM yyyy} and cannot be sold.");
+                        continue;
+                    }
+
+                    batchId = chosen;
+                }
+                else
+                {
+                    // First expiry first: the earliest unexpired batch that has enough stock for the whole line.
+                    var needed = baseQuantity + planned.Where(p => p.Product.Product.Id == product.Product.Id).Sum(p => p.BaseQuantity);
+                    var pick = stock.Select(b => (Balance: b, Batch: batches[b.BatchId!.Value]))
+                        .Where(x => x.Batch.ExpiryDate is null || x.Batch.ExpiryDate >= today)
+                        .Where(x => x.Balance.Available >= needed)
+                        .OrderBy(x => x.Batch.ExpiryDate ?? DateOnly.MaxValue).ThenBy(x => x.Batch.BatchNo)
+                        .Select(x => (Guid?)x.Batch.Id).FirstOrDefault();
+                    if (pick is null)
+                    {
+                        errors.Add($"{field}.batchId", $"Choose the batch of {product.Product.Name}: no single batch has {needed:0.###} in stock.");
+                        continue;
+                    }
+
+                    batchId = pick;
+                }
+            }
+
+            var mrpOfBatch = batchId is { } b2 && batches[b2].Mrp is { } bm ? decimal.Round(bm * unit.Factor, 2, MidpointRounding.AwayFromZero) : saleUnit.Mrp;
+            planned.Add(new PlannedLine(product, unit, batchId, line.Quantity, baseQuantity, saleUnit.Price, price, changed, mrpOfBatch, amount is null ? percent : 0, amount));
+        }
+
+        return planned;
+    }
+
+    /// <summary>Price, minimum and MRP of a product in a unit: the unit's own price, else the base price × factor.</summary>
+    private static SaleUnit SaleUnitOf(StockProduct product, StockUnit unit)
+    {
+        var p = product.Product;
+        var own = p.Units.FirstOrDefault(u => u.UnitId == unit.UnitId);
+        var factor = unit.Factor;
+        var price = own?.SellingPrice ?? decimal.Round(p.SellingPrice * factor, 2, MidpointRounding.AwayFromZero);
+        var min = p.MinSellingPrice is { } m ? decimal.Round(m * factor, 2, MidpointRounding.AwayFromZero) : (decimal?)null;
+        var mrp = p.Mrp is { } r ? decimal.Round(r * factor, 2, MidpointRounding.AwayFromZero) : (decimal?)null;
+        return new SaleUnit(unit.UnitId, unit.Code, unit.DecimalPlaces, factor, price, min, mrp, own?.IsDefaultSale ?? false);
+    }
+
+    private static List<SaleUnit> SaleUnits(StockProduct product)
+    {
+        var units = new List<SaleUnit> { SaleUnitOf(product, product.BaseUnit) };
+        units.AddRange(product.Units.Values.Where(u => u.UnitId != product.BaseUnit.UnitId).OrderBy(u => u.Factor).Select(u => SaleUnitOf(product, u)));
+        if (!units.Any(u => u.IsDefault))
+        {
+            units[0] = units[0] with { IsDefault = true };
+        }
+
+        return units;
+    }
+
+    private static Error DiscountDenied(SalesSettings settings, int? line = null) => Error.Forbidden(
+        ErrorCodes.PermissionDenied,
+        $"Discounts above {settings.DiscountLimitPercent:0.##}% need a manager's permission.",
+        new Dictionary<string, object?> { ["permission"] = PermissionCodes.SalesDiscountAboveLimit, ["line"] = line });
+
+    private async Task<List<PaymentMethod>> MethodsAsync(CancellationToken ct) =>
+        await db.PaymentMethods.AsNoTracking().Where(m => m.IsActive && m.DefaultAccountId != null).OrderBy(m => m.SortOrder)
+            .ToListAsync(ct).ConfigureAwait(false);
+
+    private async Task<bool> CanCancelAsync(CancellationToken ct) =>
+        await permissions.HasAsync(PermissionCodes.SalesInvoiceCancel, ct).ConfigureAwait(false);
+
+    private async Task<InvoiceView?> FindByClientTxnAsync(Guid clientTxnId, CancellationToken ct)
+    {
+        var id = await db.SalesInvoices.AsNoTracking().Where(i => i.ClientTransactionId == clientTxnId).Select(i => (Guid?)i.Id)
+            .FirstOrDefaultAsync(ct).ConfigureAwait(false);
+        return id is { } found ? await views.BuildAsync(found, await CanCancelAsync(ct).ConfigureAwait(false), ct).ConfigureAwait(false) : null;
+    }
+
+    /// <summary>Drops everything this request staged; the caller's transaction is disposed without commit (rollback).</summary>
+    private Error Rollback(Error error)
+    {
+        db.ChangeTracker.Clear();
+        return error;
+    }
+
+    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+}

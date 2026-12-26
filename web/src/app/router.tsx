@@ -14,6 +14,10 @@ import { NewAdjustmentPage } from '@/features/inventory/NewAdjustmentPage'
 import { MovementsPage, StockCardPage } from '@/features/inventory/StockCardPage'
 import { StockPage } from '@/features/inventory/StockPage'
 import { TenantDetailPage } from '@/features/platform/TenantDetailPage'
+import { BillingPage } from '@/features/sales/BillingPage'
+import { CustomerDetailPage, CustomersPage } from '@/features/sales/CustomersPage'
+import { InvoiceDetailPage } from '@/features/sales/InvoiceDetailPage'
+import { InvoicesPage, PaymentsPage } from '@/features/sales/InvoicesPage'
 import { TenantsPage } from '@/features/platform/TenantsPage'
 import { CategoriesPage } from '@/features/products/CategoriesPage'
 import { ImportPage } from '@/features/products/ImportPage'
@@ -29,10 +33,12 @@ import { Home } from './Home'
 import { GuestOnly, RequireAccess, RequireSession, SessionBootstrap } from './guards'
 import { navigation, type NavItem } from './navigation'
 
-const built = new Set(['/products', '/inventory', '/users', '/settings', '/audit'])
+const built = new Set(['/products', '/inventory', '/billing', '/sales', '/customers', '/users', '/settings', '/audit'])
 
 const products = { feature: 'PRODUCTS', permission: 'products.view' }
 const inventory = { feature: 'INVENTORY', permission: 'inventory.view' }
+const sales = { feature: 'SALES', permission: 'sales.view' }
+const customers = { feature: 'CUSTOMERS', permission: 'customers.view' }
 
 function gated(item: Pick<NavItem, 'feature' | 'permission'>, element: ReactNode) {
   return (
@@ -79,6 +85,13 @@ export const routes: RouteObject[] = [
               { path: 'inventory/counts/new', element: gated({ ...inventory, permission: 'inventory.count' }, <StartCountPage />) },
               { path: 'inventory/counts/:countId', element: gated(inventory, <CountSheetPage />) },
               { path: 'inventory/expiry', element: gated({ feature: 'EXPIRY', permission: 'inventory.expiry.view' }, <ExpiryPage />) },
+              { path: 'billing', element: gated({ feature: 'SALES', permission: 'sales.invoice.create' }, <BillingPage />) },
+              { path: 'sales', element: gated(sales, <InvoicesPage />) },
+              { path: 'sales/payments', element: gated(sales, <PaymentsPage />) },
+              { path: 'sales/invoices/:invoiceId', element: gated(sales, <InvoiceDetailPage />) },
+              { path: 'customers', element: gated(customers, <CustomersPage />) },
+              { path: 'customers/new', element: gated({ ...customers, permission: 'customers.manage' }, <CustomerDetailPage key="new" />) },
+              { path: 'customers/:customerId', element: gated(customers, <CustomerDetailPage />) },
               { path: 'users', element: gated({ permission: 'users.view' }, <UsersPage />) },
               { path: 'users/:userId', element: gated({ permission: 'users.view' }, <UserDetailPage />) },
               { path: 'settings', element: gated({ permission: 'settings.view' }, <SettingsPage />) },

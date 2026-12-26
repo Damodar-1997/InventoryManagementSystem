@@ -155,6 +155,66 @@ internal static class SecuritySql
             """);
     }
 
+    /// <summary>
+    /// Phase 5 sales and finance schemas (ADR 0007). Nothing is deleted. The customer ledger and money movements are
+    /// append-only (no UPDATE grant, and a trigger even for the owner). An issued invoice keeps its number, party and
+    /// amounts: a trigger refuses changing them, so only payment progress and cancellation can move.
+    /// </summary>
+    public static void GrantBilling(MigrationBuilder migrationBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(migrationBuilder);
+        migrationBuilder.Sql("""
+            GRANT USAGE ON SCHEMA sales, finance TO ims_app, ims_platform;
+            GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA sales, finance TO ims_app, ims_platform;
+            REVOKE UPDATE, DELETE ON finance.party_ledger_entries, finance.payment_transactions FROM ims_app, ims_platform;
+            ALTER DEFAULT PRIVILEGES IN SCHEMA sales GRANT SELECT, INSERT, UPDATE ON TABLES TO ims_app, ims_platform;
+            ALTER DEFAULT PRIVILEGES IN SCHEMA finance GRANT SELECT, INSERT, UPDATE ON TABLES TO ims_app, ims_platform;
+
+            CREATE TRIGGER trg_party_ledger_immutable BEFORE UPDATE OR DELETE ON finance.party_ledger_entries
+                FOR EACH ROW EXECUTE FUNCTION sys.forbid_change();
+            CREATE TRIGGER trg_payment_txn_immutable BEFORE UPDATE OR DELETE ON finance.payment_transactions
+                FOR EACH ROW EXECUTE FUNCTION sys.forbid_change();
+
+            CREATE OR REPLACE FUNCTION sales.forbid_invoice_rewrite() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN
+                IF TG_OP = 'DELETE' THEN
+                    RAISE EXCEPTION 'Issued invoices are cancelled, never deleted';
+                END IF;
+                IF (NEW.invoice_no, NEW.fiscal_year, NEW.invoice_type, NEW.invoice_date, NEW.customer_id, NEW.branch_id,
+                    NEW.warehouse_id, NEW.subtotal, NEW.item_discount_total, NEW.invoice_discount, NEW.taxable_amount,
+                    NEW.cgst_amount, NEW.sgst_amount, NEW.igst_amount, NEW.round_off, NEW.grand_total, NEW.cost_total,
+                    NEW.place_of_supply, NEW.is_interstate)
+                   IS DISTINCT FROM
+                   (OLD.invoice_no, OLD.fiscal_year, OLD.invoice_type, OLD.invoice_date, OLD.customer_id, OLD.branch_id,
+                    OLD.warehouse_id, OLD.subtotal, OLD.item_discount_total, OLD.invoice_discount, OLD.taxable_amount,
+                    OLD.cgst_amount, OLD.sgst_amount, OLD.igst_amount, OLD.round_off, OLD.grand_total, OLD.cost_total,
+                    OLD.place_of_supply, OLD.is_interstate)
+                   OR (OLD.status = 'cancelled' AND NEW.status <> 'cancelled') THEN
+                    RAISE EXCEPTION 'An issued invoice cannot be rewritten; cancel it instead';
+                END IF;
+                RETURN NEW;
+            END $$;
+            CREATE TRIGGER trg_sales_invoice_rewrite BEFORE UPDATE OR DELETE ON sales.sales_invoices
+                FOR EACH ROW EXECUTE FUNCTION sales.forbid_invoice_rewrite();
+
+            CREATE OR REPLACE FUNCTION sales.forbid_invoice_item_rewrite() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN
+                IF TG_OP = 'DELETE' OR (NEW.invoice_id, NEW.line_no, NEW.product_id, NEW.batch_id, NEW.unit_id, NEW.quantity,
+                    NEW.base_quantity, NEW.unit_price, NEW.discount_amount, NEW.invoice_discount_share, NEW.taxable_amount,
+                    NEW.gst_rate, NEW.cgst_amount, NEW.sgst_amount, NEW.igst_amount, NEW.line_total, NEW.unit_cost)
+                   IS DISTINCT FROM
+                   (OLD.invoice_id, OLD.line_no, OLD.product_id, OLD.batch_id, OLD.unit_id, OLD.quantity,
+                    OLD.base_quantity, OLD.unit_price, OLD.discount_amount, OLD.invoice_discount_share, OLD.taxable_amount,
+                    OLD.gst_rate, OLD.cgst_amount, OLD.sgst_amount, OLD.igst_amount, OLD.line_total, OLD.unit_cost) THEN
+                    RAISE EXCEPTION 'Invoice lines cannot be changed or deleted';
+                END IF;
+                RETURN NEW;
+            END $$;
+            CREATE TRIGGER trg_sales_invoice_item_rewrite BEFORE UPDATE OR DELETE ON sales.sales_invoice_items
+                FOR EACH ROW EXECUTE FUNCTION sales.forbid_invoice_item_rewrite();
+            """);
+    }
+
     public static void ApplyTenantRls(MigrationBuilder migrationBuilder)
     {
         ArgumentNullException.ThrowIfNull(migrationBuilder);

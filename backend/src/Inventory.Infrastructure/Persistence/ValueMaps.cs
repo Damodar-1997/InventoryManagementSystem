@@ -14,6 +14,8 @@ internal static class Schemas
     public const string Sys = "sys";
     public const string Catalog = "catalog";
     public const string Inventory = "inventory";
+    public const string Sales = "sales";
+    public const string Finance = "finance";
 }
 
 /// <summary>Enum ↔ database string mappings. Values match the CHECK constraints in the schema.</summary>

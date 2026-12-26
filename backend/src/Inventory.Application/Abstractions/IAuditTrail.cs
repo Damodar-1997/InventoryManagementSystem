@@ -68,4 +68,13 @@ public static class AuditActions
     public const string StockCountPosted = "stock.count_posted";
     public const string StockCountDiscarded = "stock.count_discarded";
     public const string BatchUpdated = "batch.updated";
+
+    public const string CustomerCreated = "customer.created";
+    public const string CustomerUpdated = "customer.updated";
+    public const string InvoiceCreated = "sales.invoice_created";
+    public const string InvoiceCancelled = "sales.invoice_cancelled";
+    public const string InvoiceReprinted = "sales.invoice_reprinted";
+    public const string PaymentReceived = "sales.payment_received";
+    public const string CustomerRefunded = "sales.refund_paid";
+    public const string SalesSettingsUpdated = "sales.settings_updated";
 }

@@ -766,3 +766,340 @@ export interface StockShortage {
   available: number
   requested: number
 }
+
+// ---- Sales and billing (Phase 5 part A) ----------------------------------------------------------------------------
+
+export type CustomerType = 'retail' | 'wholesale' | 'business'
+export type InvoiceType = 'tax_invoice' | 'bill_of_supply'
+export type InvoiceStatus = 'posted' | 'cancelled'
+export type PaymentStatus = 'unpaid' | 'partial' | 'paid'
+export type PaymentKind = 'receipt' | 'advance' | 'refund'
+export type PaymentMethodType = 'cash' | 'upi' | 'card' | 'bank' | 'other'
+
+export interface CustomerListItem {
+  id: string
+  code: string | null
+  name: string
+  phone: string | null
+  gstin: string | null
+  customerType: CustomerType
+  creditLimit: number | null
+  balance: number
+  isActive: boolean
+}
+
+export interface CustomerView {
+  id: string
+  code: string | null
+  name: string
+  phone: string | null
+  email: string | null
+  gstin: string | null
+  stateCode: string | null
+  addressLine1: string | null
+  addressLine2: string | null
+  city: string | null
+  postalCode: string | null
+  customerType: CustomerType
+  creditLimit: number | null
+  openingBalance: number
+  /** Positive: the customer owes; negative: the business owes them (advance or refund due). */
+  balance: number
+  creditAvailable: number | null
+  unusedCredit: number
+  isActive: boolean
+  version: number
+}
+
+export interface CustomerRequest {
+  code?: string | null
+  name: string
+  phone?: string | null
+  email?: string | null
+  gstin?: string | null
+  stateCode?: string | null
+  addressLine1?: string | null
+  addressLine2?: string | null
+  city?: string | null
+  postalCode?: string | null
+  customerType?: CustomerType
+  creditLimit?: number | null
+  openingBalance?: number | null
+  isActive?: boolean
+  version?: number
+}
+
+export interface LedgerEntryView {
+  id: string
+  entryDate: string
+  entryType: 'opening' | 'invoice' | 'invoice_cancel' | 'receipt' | 'refund'
+  debit: number
+  credit: number
+  balanceAfter: number
+  referenceType: string
+  referenceId: string
+  referenceNo: string | null
+  narration: string | null
+}
+
+export interface CustomerLedgerView {
+  customer: CustomerView
+  entries: PagedResult<LedgerEntryView>
+}
+
+export interface CustomerPick {
+  id: string
+  name: string
+  phone: string | null
+  gstin: string | null
+  stateCode: string | null
+  balance: number
+  creditAvailable: number | null
+  unusedCredit: number
+}
+
+export interface PaymentMethodView {
+  id: string
+  code: string
+  name: string
+  methodType: PaymentMethodType
+  requiresReference: boolean
+}
+
+export interface SalesSettings {
+  roundOff: boolean
+  discountLimitPercent: number
+  allowPriceEdit: boolean
+}
+
+export interface BillingWarehouse {
+  id: string
+  name: string
+  branchId: string
+  branchName: string
+  stateCode: string | null
+  isDefault: boolean
+}
+
+export interface BillingSetup {
+  warehouses: BillingWarehouse[]
+  paymentMethods: PaymentMethodView[]
+  settings: SalesSettings
+  chargeTax: boolean
+  invoiceType: InvoiceType
+  sellerStateCode: string | null
+  canOverridePrice: boolean
+  canDiscountAboveLimit: boolean
+  canManageCustomers: boolean
+}
+
+export interface SaleUnit {
+  unitId: string
+  code: string
+  decimals: number
+  factor: number
+  price: number
+  minPrice: number | null
+  mrp: number | null
+  isDefault: boolean
+}
+
+export interface SaleBatch {
+  id: string
+  batchNo: string
+  expiryDate: string | null
+  available: number
+}
+
+export interface SaleProduct {
+  id: string
+  sku: string
+  name: string
+  hsnCode: string | null
+  gstRate: number
+  priceIncludesTax: boolean
+  trackingMode: 'none' | 'batch' | 'serial'
+  available: number
+  units: SaleUnit[]
+  batches: SaleBatch[]
+  matchedBarcode: string | null
+  matchedUnitId: string | null
+}
+
+export interface InvoiceLineRequest {
+  productId: string
+  unitId?: string | null
+  batchId?: string | null
+  quantity: number
+  unitPrice?: number | null
+  discountPercent?: number | null
+  discountAmount?: number | null
+}
+
+export interface PaymentLineRequest {
+  paymentMethodId: string
+  amount: number
+  reference?: string | null
+}
+
+export interface CreateInvoiceRequest {
+  clientTransactionId: string
+  warehouseId: string
+  customerId?: string | null
+  customerName?: string | null
+  customerPhone?: string | null
+  lines: InvoiceLineRequest[]
+  invoiceDiscount?: number | null
+  payments: PaymentLineRequest[]
+  useCredit?: boolean
+  notes?: string | null
+}
+
+export interface InvoiceListItem {
+  id: string
+  invoiceNo: string
+  invoiceDate: string
+  createdAt: string
+  invoiceType: InvoiceType
+  status: InvoiceStatus
+  paymentStatus: PaymentStatus
+  customerId: string | null
+  customerName: string | null
+  customerPhone: string | null
+  lineCount: number
+  grandTotal: number
+  amountPaid: number
+  amountDue: number
+}
+
+export interface InvoiceLineView {
+  lineNo: number
+  productId: string
+  productName: string
+  hsnCode: string | null
+  batchNo: string | null
+  expiryDate: string | null
+  unitCode: string
+  quantity: number
+  mrp: number | null
+  unitPrice: number
+  priceOverridden: boolean
+  discountPercent: number
+  discountAmount: number
+  invoiceDiscountShare: number
+  taxableAmount: number
+  gstRate: number
+  cgstAmount: number
+  sgstAmount: number
+  igstAmount: number
+  lineTotal: number
+}
+
+export interface InvoicePaymentView {
+  paymentId: string
+  receiptNo: string
+  method: string
+  amount: number
+  reference: string | null
+  at: string
+  released: boolean
+}
+
+export interface TaxSummaryRow {
+  rate: number
+  taxable: number
+  cgst: number
+  sgst: number
+  igst: number
+}
+
+export interface SellerView {
+  name: string
+  gstin: string | null
+  pan: string | null
+  stateCode: string | null
+  address: string | null
+  phone: string | null
+  branchName: string
+}
+
+export interface InvoiceView {
+  id: string
+  invoiceNo: string
+  invoiceType: InvoiceType
+  invoiceDate: string
+  createdAt: string
+  createdByName: string | null
+  status: InvoiceStatus
+  paymentStatus: PaymentStatus
+  seller: SellerView
+  warehouseId: string
+  customerId: string | null
+  customerName: string | null
+  customerPhone: string | null
+  customerGstin: string | null
+  billingAddress: string | null
+  placeOfSupply: string
+  isInterstate: boolean
+  lines: InvoiceLineView[]
+  taxSummary: TaxSummaryRow[]
+  subtotal: number
+  itemDiscountTotal: number
+  invoiceDiscount: number
+  taxableAmount: number
+  cgstAmount: number
+  sgstAmount: number
+  igstAmount: number
+  roundOff: number
+  grandTotal: number
+  amountPaid: number
+  amountDue: number
+  payments: InvoicePaymentView[]
+  notes: string | null
+  cancelledAt: string | null
+  cancelReason: string | null
+  canCancel: boolean
+}
+
+export interface CancelInvoiceRequest {
+  reason: string
+  /** Pay the money back now instead of keeping it as customer credit (a walk-in is always refunded). */
+  refund?: boolean
+  refundMethodId?: string | null
+}
+
+export interface CollectPaymentRequest {
+  clientTransactionId: string
+  customerId: string
+  paymentMethodId: string
+  amount: number
+  reference?: string | null
+  invoiceId?: string | null
+}
+
+export interface PaymentAllocationView {
+  invoiceId: string
+  invoiceNo: string
+  amount: number
+  released: boolean
+}
+
+export interface PaymentView {
+  id: string
+  receiptNo: string
+  paymentKind: PaymentKind
+  paymentDate: string
+  customerId: string | null
+  customerName: string | null
+  method: string
+  amount: number
+  unallocated: number
+  reference: string | null
+  allocations: PaymentAllocationView[]
+}
+
+export interface PaymentCollected {
+  payment: PaymentView
+  created: boolean
+  customerBalance: number
+}
