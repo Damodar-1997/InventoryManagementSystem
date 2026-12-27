@@ -28,8 +28,9 @@
 16. [My account](#16-my-account)
 17. [Lists, pages and export](#17-lists-pages-and-export)
 18. [Super Admin screens](#18-super-admin-screens)
-19. [Menus that are coming later](#19-menus-that-are-coming-later)
-20. [Messages you may see](#20-messages-you-may-see)
+19. [The mobile app](#19-the-mobile-app)
+20. [Menus that are coming later](#20-menus-that-are-coming-later)
+21. [Messages you may see](#21-messages-you-may-see)
 
 ---
 
@@ -728,7 +729,111 @@ Actions by Super Admins across all businesses.
 
 ---
 
-## 19. Menus that are coming later
+## 19. The mobile app
+
+The app for Android phones. It uses the **same account and the same data** as the web app. It needs the **internet**.
+
+### Who can use it
+
+- Your business needs the **Mobile Application** feature. It is in the **Standard** and **Complete** plans.
+- Your role must allow it. **Owner, Manager, Inventory Manager, Billing Operator** and **Staff** can use it. **Accountant** cannot.
+- The **Super Admin** uses the web app only.
+- The Owner can stop one person: **User Management** → the user → **Permission exceptions** → **Deny** next to *Sign in to the mobile app*.
+
+If the mobile app is switched off for you, the app signs you out and shows: *"You are not allowed to use the mobile app. Ask your Owner to switch it on for you."*
+
+### Signing in
+
+| Box | What to type |
+|---|---|
+| **User name or email** | The same as on the web. |
+| **Password** | The same as on the web. |
+| **Code from your authenticator app** | Only if you turned on two-factor sign-in. |
+
+The app stays signed in, so you do not type your password every day. Use **More → Sign out** on a shared phone.
+
+### The tabs at the bottom
+
+You see only the tabs your role allows.
+
+| Tab | What it shows |
+|---|---|
+| **Home** | The dashboard: today's, this week's and this month's sales, what customers owe, low and out of stock, stock alerts and best sellers. Pull down to refresh. |
+| **Bill** | Make a bill. |
+| **Stock** | Products and how much stock you have. |
+| **Customers** | Customers and what they owe. |
+| **More** | Your name, recent bills, sign out. |
+
+### Bill tab
+
+| Option | What it does |
+|---|---|
+| **Add product** | Type a name or SKU (2 letters or more) and tap the product. |
+| **Scan** | Opens the camera. Point it at the barcode; the product is added by itself. |
+| **−** / **+** | One less / one more. At zero the item is removed. |
+| **Clear** | Removes everything from the bill. |
+| **Customer** | Empty means a walk-in customer. Type a **Name** and **Mobile / WhatsApp** to send the bill. Or tap **Choose a saved customer**. |
+| **New customer** | In *Choose customer*: add a customer with name and mobile. |
+| **Overall discount (₹)** | Amount off the whole bill. |
+| **Take payment** | Opens the payment screen. |
+
+If your business has more than one warehouse, choose it at the top.
+
+### Payment screen
+
+| Option | What it does |
+|---|---|
+| **UPI** | Shows a **QR code** with the amount. The customer scans it. Check the money arrived before you save. |
+| **Cash** | Type the **cash given**. The app shows **Give back** (the change). |
+| **Card/Bank** | Choose the method and type the **reference** number. |
+| **Split** | Part in one way, part in another, for example part cash and part UPI. |
+| **Credit** | Only for a saved customer: the rest goes on their account, up to their credit limit. |
+| **Save bill** | Saves the bill. The stock goes down at once. |
+
+The same rules as the web apply: a walk-in customer pays the full bill, and credit is allowed only up to the credit limit.
+
+### After saving: the bill screen
+
+| Option | What it does |
+|---|---|
+| **Send on WhatsApp** | Sends the bill from your business WhatsApp number (when WhatsApp is connected). |
+| **Open WhatsApp** | When WhatsApp is not connected: opens WhatsApp on the phone with the message ready. You press Send. |
+| **Send by e-mail** | Sends the bill by e-mail (when e-mail is set up). |
+| **New bill** | Starts the next bill. |
+
+### Stock tab
+
+| Option | What it does |
+|---|---|
+| **Search** / **Scan** | Find a product by name, SKU or barcode. |
+| **All** / **Low or out** / **Out of stock** | Which products to show. |
+| Tap a product | Price, MRP, GST, barcode, units, and the stock in each warehouse. |
+
+### Customers tab
+
+| Option | What it does |
+|---|---|
+| **All** / **Owe money** | All customers, or only those with money due. |
+| Tap a customer | Balance, credit limit, credit left, and the latest 20 entries of their account. |
+| **Receive payment** | Type the amount, choose how they paid, tap **Save receipt**. It pays their oldest bills first. |
+| **Send receipt on WhatsApp** | Sends the receipt after a payment. |
+| **Remind on WhatsApp** | A polite message about the money due. |
+
+### More tab
+
+| Option | What it does |
+|---|---|
+| **Recent bills** | Find a bill, see it again, send it again. |
+| **Refresh my access** | Loads your role again after the Owner changed it. |
+| **Sign out** | Ends the session on this phone. |
+
+### Only on the web app
+
+Reports, stock changes (damage, counts, corrections), cancelling bills, settings, users and the audit log. Use a computer for these.
+
+---
+
+## 20. Menus that are coming later
 
 You may see these menus, but they are not built yet. Clicking them shows "not built yet".
 
@@ -738,11 +843,11 @@ You may see these menus, but they are not built yet. Clicking them shows "not bu
 | **Suppliers** | Your suppliers and what you owe them. |
 | **Finance** | Cash and bank accounts, cash drawer, expenses, profit and loss. |
 | **Branches & Warehouses** | Add branches and warehouses, and move stock between them. |
-| **Mobile app** | Billing and stock check on an Android phone. |
+| **Mobile app without internet** | Make bills on the phone with no internet. They are saved when the internet comes back. |
 
 ---
 
-## 20. Messages you may see
+## 21. Messages you may see
 
 | Message | What it means | What to do |
 |---|---|---|
@@ -754,3 +859,4 @@ You may see these menus, but they are not built yet. Clicking them shows "not bu
 | "Not enough stock: … available, … needed" | The sale is bigger than the stock, and stock below zero is not allowed. | Check the stock, or record the stock first. |
 | "Someone else changed this… Reload the page" | Two people changed the same record. | Reload the page and try again. |
 | "A walk-in sale must be paid in full" | A bill without a customer cannot be on credit. | Take full payment, or choose a customer. |
+| "You are not allowed to use the mobile app" | The mobile app is off for your business or for you. | Ask your Owner, or the Super Admin. |

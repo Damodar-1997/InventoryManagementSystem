@@ -37,7 +37,7 @@ With it, a shop can:
 
 **Many businesses use the same app**, but each business sees **only its own data**. This kind of app is called **SaaS** (Software as a Service): businesses use it over the internet instead of installing it.
 
-It works in a web browser today. A **mobile app** for Android phones is planned.
+It works in a web browser, and in a **mobile app** for Android phones (with the internet). Billing on the phone without internet is coming next.
 
 ---
 
@@ -70,7 +70,7 @@ Small shops in India face the same problems every day:
 7. **Never lose history.** Bills and stock records are never deleted or changed silently. Mistakes are fixed with a cancellation that stays on record.
 8. **Safe sign-in and clear permissions.** Each person sees only what their job needs.
 9. **Free software only.** The app is built only with free, open-source tools that allow business use, so there are no licence fees.
-10. **Works on the phone, even without internet** (coming). Billing on a mobile phone, with offline billing that syncs later.
+10. **Works on the phone, even without internet.** The phone app is ready (it needs the internet). Billing without internet, saved later, is coming next.
 
 ---
 
@@ -125,6 +125,7 @@ Then it is saved ("committed") as one step in the project history.
 | **5 · Billing (part A)** | Customers, the billing counter, GST, invoices, payments, credit, printing. |
 | **7 · Reports and notifications** | The dashboard, 16 reports, the bell, automatic bills on WhatsApp and e-mail, UPI QR payments. |
 | **Extras** | Business logo and profile pictures; six colour themes; export to Excel, Word and PDF; page sizes on every list; the user guides. |
+| **9 · Mobile app (part A)** | The Android app: sign-in, dashboard, stock, billing with barcode scan and UPI QR, sending bills, customers and payments. Only people allowed by their business and role can use it. |
 
 > Phase numbers follow the original plan. Billing (5) was built before Purchases (4), because a shop gets value from billing from day one.
 
@@ -152,12 +153,13 @@ New team members can read these notes and understand the reasons.
 - Dashboard, 16 reports, exports to Excel, Word and PDF
 - Notifications, WhatsApp and e-mail bills, reminders
 - Business logo, profile pictures, colour themes
+- The mobile app (online): dashboard, stock, billing with scan and UPI QR, customers and payments
 
 **Coming next**
 
 | Part | What it will add |
 |---|---|
-| **Mobile app (Phase 9)** | Part A: billing and stock check on an Android phone, online. Part B: billing without internet, synced later. |
+| **Mobile app part B (Phase 9)** | Billing on the phone without internet; the bills are saved on the server when the internet comes back. |
 | **Purchases and suppliers (Phase 4)** | Buying from suppliers, goods received, purchase bills, supplier payments. |
 | **More sales documents (Phase 5 part B)** | Quotations, sales orders, sales returns, credit notes. |
 | **Finance (Phase 6)** | Cash and bank accounts, cash drawer, expenses, profit and loss. |
@@ -187,7 +189,10 @@ Think of the app like a restaurant:
 | **Look and design** | **Tailwind CSS**, **Lucide** icons, free fonts | Colours, spacing, buttons and icons. The six colour themes live here. |
 | **Fast screens** | **Vite** and **TanStack Query** | Vite builds the web app quickly. TanStack Query loads data and keeps screens up to date. |
 | **Barcodes and QR codes** | **bwip-js** | Draws barcodes on labels and the UPI QR code on the bill. |
-| **Phone app** | **React Native** with **Expo** | Will be the Android (and later iPhone) app. It uses the same server and shares code with the web app. |
+| **Phone app** | **React Native** with **Expo** | The Android (and later iPhone) app. It uses the same server and shares code with the web app. |
+| **Phone camera** | **expo-camera** | Reads barcodes with the phone camera. It does not record anything. |
+| **Safe storage on the phone** | **expo-secure-store** | Keeps the sign-in safely in the phone's locked storage, so the user stays signed in. |
+| **Moving between screens** | **React Navigation** | The tabs at the bottom and the screens of the phone app. |
 | **Shared code** | Our own **shared package** | Code used by both the web and phone apps, so both talk to the server the same way. |
 | **Excel and Word files** | **Open XML SDK** (from Microsoft, free) | Makes the Excel and Word downloads of reports and lists. |
 | **PDF files** | **PdfPig** (free) | Makes the PDF downloads of reports and the dashboard. |
@@ -284,7 +289,7 @@ If one guard ever failed, the others would still stop it.
 
 ## 11. What it costs
 
-- **All the software used to build the app is free.** About 130 server libraries and 460 web libraries are checked, and all allow business use.
+- **All the software used to build the app is free.** About 130 server libraries and 500 web and phone libraries are checked, and all allow business use.
 - **Running it on your own computer costs nothing.**
 - **Money is needed only for:**
   - WhatsApp messages: Meta charges about ₹0.12 per message, paid by each business;

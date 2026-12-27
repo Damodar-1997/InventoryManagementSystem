@@ -1,7 +1,9 @@
 using System.Threading.RateLimiting;
 using Inventory.API.Infrastructure;
 using Inventory.Application.Abstractions;
+using Inventory.Application.Authorization;
 using Inventory.Application.Identity;
+using Inventory.Domain.Authorization;
 using Inventory.Infrastructure.Identity;
 using Inventory.Shared.Results;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -151,6 +153,16 @@ internal sealed class TenantContextMiddleware(RequestDelegate next)
                     await Deny(http, StatusCodes.Status403Forbidden, ErrorCodes.TenantInactive, "This business account is not active. Contact support.");
                     return;
                 }
+
+                // A mobile token keeps working only while the business has the Mobile Application feature and the user
+                // holds mobile.use. Sign-in endpoints stay open so the app can still sign out.
+                if (user.FindFirst(AuthClaims.ClientType)?.Value == "mobile"
+                    && !http.Request.Path.StartsWithSegments("/api/v1/auth", StringComparison.OrdinalIgnoreCase)
+                    && !await http.RequestServices.GetRequiredService<IPermissionService>().HasAsync(PermissionCodes.MobileUse, http.RequestAborted))
+                {
+                    await Deny(http, StatusCodes.Status403Forbidden, ErrorCodes.MobileNotAllowed, MobileNotAllowedMessage);
+                    return;
+                }
             }
         }
 
@@ -161,6 +173,8 @@ internal sealed class TenantContextMiddleware(RequestDelegate next)
 
         await next(http);
     }
+
+    internal const string MobileNotAllowedMessage = "You are not allowed to use the mobile app. Ask your Owner to switch it on for you.";
 
     private static Task Deny(HttpContext http, int status, string code, string message) =>
         ResultHttp.Problem(new Error(code, message, status == StatusCodes.Status401Unauthorized ? ErrorType.Unauthorized : ErrorType.Forbidden))

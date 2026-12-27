@@ -36,7 +36,11 @@ internal static class Api
     }
 
     public static async Task<JsonElement> LoginAsync(HttpClient client, string userName, string password, string? code = null) =>
-        await ReadAsync(await client.PostAsJsonAsync(U("/api/v1/auth/login"), new { userName, password, twoFactorCode = code, clientType = "mobile" }, Ct));
+        await ReadAsync(await client.PostAsJsonAsync(U("/api/v1/auth/login"), new { userName, password, twoFactorCode = code, clientType = "web" }, Ct));
+
+    /// <summary>Signs in as the mobile app, which gets the refresh token in the body (the web gets a cookie).</summary>
+    public static async Task<JsonElement> MobileLoginAsync(HttpClient client, string userName, string password) =>
+        await ReadAsync(await client.PostAsJsonAsync(U("/api/v1/auth/login"), new { userName, password, clientType = "mobile" }, Ct));
 
     /// <summary>Signs in a user whose password is temporary: the limited token can only change it.</summary>
     public static async Task<string> FirstSignInAsync(PostgresApi api, string userName, string temporaryPassword)
@@ -47,7 +51,7 @@ internal static class Api
 
         using var limited = api.ClientWith(first.GetProperty("accessToken").GetString());
         var changed = await ReadAsync(await limited.PostAsJsonAsync(U("/api/v1/auth/change-password"),
-            new { currentPassword = temporaryPassword, newPassword = UserPassword, clientType = "mobile" }, Ct));
+            new { currentPassword = temporaryPassword, newPassword = UserPassword, clientType = "web" }, Ct));
         return changed.GetProperty("accessToken").GetString()!;
     }
 

@@ -25,6 +25,9 @@ public static class ErrorCodes
     public const string PasswordRejected = "password_rejected";
     public const string TooManyRequests = "too_many_requests";
 
+    /// <summary>The mobile app needs the Mobile Application feature and the mobile.use permission; Super Admins use the web app.</summary>
+    public const string MobileNotAllowed = "mobile_not_allowed";
+
     // Tenancy
     public const string DuplicateTenantCode = "duplicate_tenant_code";
     public const string DuplicateUserName = "duplicate_user_name";

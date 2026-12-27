@@ -16,7 +16,7 @@ public class AuthFlowTests(PostgresApi api)
         api.RequireDatabase();
         var tenant = await CreateTenantAsync(api);
         using var client = api.CreateClient();
-        var login = await LoginAsync(client, tenant.AdminUserName, UserPassword);
+        var login = await MobileLoginAsync(client, tenant.AdminUserName, UserPassword);
         var first = login.GetProperty("refreshToken").GetString()!;
 
         var rotated = await ReadAsync(await client.PostAsJsonAsync(U("/api/v1/auth/refresh"), new { refreshToken = first, clientType = "mobile" }, Ct));
@@ -140,9 +140,9 @@ public class AuthFlowTests(PostgresApi api)
         api.RequireDatabase();
         using var client = api.CreateClient();
 
-        await client.PostAsJsonAsync(U("/api/v1/auth/login"), new { userName = PostgresApi.SuperAdminUserName, password = PostgresApi.SuperAdminPassword, clientType = "mobile" }, Ct)
+        await client.PostAsJsonAsync(U("/api/v1/auth/login"), new { userName = PostgresApi.SuperAdminUserName, password = PostgresApi.SuperAdminPassword, clientType = "web" }, Ct)
             .ShouldFailAsync(HttpStatusCode.Unauthorized, "two_factor_required");
-        await client.PostAsJsonAsync(U("/api/v1/auth/login"), new { userName = PostgresApi.SuperAdminUserName, password = PostgresApi.SuperAdminPassword, twoFactorCode = "000000", clientType = "mobile" }, Ct)
+        await client.PostAsJsonAsync(U("/api/v1/auth/login"), new { userName = PostgresApi.SuperAdminUserName, password = PostgresApi.SuperAdminPassword, twoFactorCode = "000000", clientType = "web" }, Ct)
             .ShouldFailAsync(HttpStatusCode.Unauthorized, "invalid_two_factor_code");
 
         var token = await api.SuperAdminSignInAsync();

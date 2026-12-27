@@ -1,6 +1,8 @@
 using System.Net;
 using Inventory.Application.Abstractions;
 using Inventory.Application.Features;
+using Inventory.Domain.Authorization;
+using Inventory.Infrastructure.Authorization;
 using Inventory.Application.Identity;
 using Inventory.Domain.Features;
 using Inventory.Domain.Tenancy;
@@ -38,6 +40,7 @@ internal sealed class AuthService(
     ISessionCache sessionCache,
     ITenantAccessCache tenantAccess,
     IFeatureGate features,
+    PermissionService permissions,
     IClock clock) : IAuthService
 {
     private const string RotatedReason = "rotated";
@@ -102,6 +105,11 @@ internal sealed class AuthService(
             authMethods = "pwd otp";
         }
 
+        if (request.ClientType == ClientType.Mobile && !await MayUseMobileAppAsync(user, cancellationToken).ConfigureAwait(false))
+        {
+            return await FailAsync(user, identifier, request.ClientType, "mobile_not_allowed", MobileNotAllowed, cancellationToken).ConfigureAwait(false);
+        }
+
         await users.ResetAccessFailedCountAsync(user).ConfigureAwait(false);
         var now = clock.UtcNow;
         user.LastLoginAt = now;
@@ -115,7 +123,7 @@ internal sealed class AuthService(
 
         var result = limit == TokenLimit.None
             ? StartSession(user, request.ClientType, request.DeviceId, authMethods, now)
-            : LimitedTokens(user, authMethods, limit, now);
+            : LimitedTokens(user, authMethods, limit, request.ClientType, now);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return result;
     }
@@ -165,6 +173,11 @@ internal sealed class AuthService(
             return Error.Forbidden(ErrorCodes.TenantInactive, "This business account is not active. Contact support.");
         }
 
+        if (clientType == ClientType.Mobile && !await MayUseMobileAppAsync(user, cancellationToken).ConfigureAwait(false))
+        {
+            return MobileNotAllowed;
+        }
+
         var sliding = TimeSpan.FromDays(clientType == ClientType.Web ? sessionOptions.WebSlidingDays : sessionOptions.MobileSlidingDays);
         var (raw, next) = NewRefreshToken(user, token.SessionId, token.FamilyId, clientType, token.DeviceId, token.SessionExpiresAt, sliding, now);
         token.RevokedAt = now;
@@ -173,7 +186,7 @@ internal sealed class AuthService(
         token.LastUsedAt = now;
         db.RefreshTokens.Add(next);
 
-        var (access, accessExpires) = tokens.Create(user, token.SessionId, "pwd", TokenLimit.None, now);
+        var (access, accessExpires) = tokens.Create(user, token.SessionId, "pwd", TokenLimit.None, now, clientType);
         try
         {
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -290,7 +303,7 @@ internal sealed class AuthService(
         var limit = user.TenantId is null && !user.TwoFactorEnabled ? TokenLimit.TwoFactorSetup : TokenLimit.None;
         var result = limit == TokenLimit.None
             ? StartSession(user, clientType, deviceId: null, "pwd", now)
-            : LimitedTokens(user, "pwd", limit, now);
+            : LimitedTokens(user, "pwd", limit, clientType, now);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         oldSessions.ForEach(sessionCache.Invalidate);
         return result;
@@ -346,7 +359,7 @@ internal sealed class AuthService(
         audit.Record(AuditActions.TwoFactorEnabled, "user", user.Id);
         var now = clock.UtcNow;
         var result = user.MustChangePassword
-            ? LimitedTokens(user, "pwd otp", TokenLimit.PasswordChange, now)
+            ? LimitedTokens(user, "pwd otp", TokenLimit.PasswordChange, clientType, now)
             : StartSession(user, clientType, deviceId: null, "pwd otp", now);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         return result;
@@ -367,6 +380,8 @@ internal sealed class AuthService(
 
     private static readonly Error Unauthenticated = new(ErrorCodes.Unauthenticated, "Sign in first.", ErrorType.Unauthorized);
 
+    private static readonly Error MobileNotAllowed = Error.Forbidden(ErrorCodes.MobileNotAllowed, "You are not allowed to use the mobile app. Ask your Owner to switch it on for you.");
+
     private static Error PasswordRejected(IdentityResult result) => new(
         ErrorCodes.PasswordRejected,
         "The password was not accepted.",
@@ -380,13 +395,13 @@ internal sealed class AuthService(
         var sliding = TimeSpan.FromDays(clientType == ClientType.Web ? sessionOptions.WebSlidingDays : sessionOptions.MobileSlidingDays);
         var (raw, refresh) = NewRefreshToken(user, sessionId, familyId: Ids.New(now), clientType, deviceId, absolute, sliding, now);
         db.RefreshTokens.Add(refresh);
-        var (access, expires) = tokens.Create(user, sessionId, authMethods, TokenLimit.None, now);
+        var (access, expires) = tokens.Create(user, sessionId, authMethods, TokenLimit.None, now, clientType);
         return new AuthTokens(access, expires, raw, refresh.ExpiresAt, TokenLimit.None, ToUser(user));
     }
 
-    private AuthTokens LimitedTokens(AppUser user, string authMethods, TokenLimit limit, DateTimeOffset now)
+    private AuthTokens LimitedTokens(AppUser user, string authMethods, TokenLimit limit, ClientType clientType, DateTimeOffset now)
     {
-        var (access, expires) = tokens.Create(user, Ids.New(now), authMethods, limit, now);
+        var (access, expires) = tokens.Create(user, Ids.New(now), authMethods, limit, now, clientType);
         return new AuthTokens(access, expires, null, null, limit, ToUser(user));
     }
 
@@ -412,6 +427,11 @@ internal sealed class AuthService(
             SessionExpiresAt = sessionExpiresAt,
         });
     }
+
+    /// <summary>Only business users whose business has the Mobile Application feature and who hold mobile.use.</summary>
+    private async Task<bool> MayUseMobileAppAsync(AppUser user, CancellationToken ct) =>
+        user.TenantId is { } tenantId
+        && (await permissions.ForUserAsync(user.Id, tenantId, ct).ConfigureAwait(false)).Contains(PermissionCodes.MobileUse);
 
     private async Task<Result<AuthTokens>> FailAsync(AppUser? user, string identifier, ClientType clientType, string reason, Error error, CancellationToken ct)
     {

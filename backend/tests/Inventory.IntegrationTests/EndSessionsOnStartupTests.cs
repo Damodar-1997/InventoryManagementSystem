@@ -27,7 +27,7 @@ public class EndSessionsOnStartupTests(PostgresApi api)
         api.RequireDatabase();
         var tenant = await CreateTenantAsync(api);
         using var client = api.CreateClient();
-        var token = (await LoginAsync(client, tenant.AdminUserName, UserPassword)).GetProperty("refreshToken").GetString()!;
+        var token = (await MobileLoginAsync(client, tenant.AdminUserName, UserPassword)).GetProperty("refreshToken").GetString()!;
 
         await RunAsync(endAllOnStartup: false);
         var rotated = await ReadAsync(await client.PostAsJsonAsync(U("/api/v1/auth/refresh"), new { refreshToken = token, clientType = "mobile" }, Ct));

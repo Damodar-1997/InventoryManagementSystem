@@ -61,9 +61,16 @@
 34. [Switch features on or off](#34-switch-features-on-or-off)
 35. [Suspend or reactivate a business](#35-suspend-or-reactivate-a-business)
 
-**Part I: Help**
-36. [Problems and solutions](#36-problems-and-solutions)
-37. [Good habits](#37-good-habits)
+**Part I: Mobile app**
+36. [Let a person use the mobile app](#36-let-a-person-use-the-mobile-app)
+37. [Sign in on the phone](#37-sign-in-on-the-phone)
+38. [Make a bill on the phone](#38-make-a-bill-on-the-phone)
+39. [Check stock on the phone](#39-check-stock-on-the-phone)
+40. [Take a payment on the phone](#40-take-a-payment-on-the-phone)
+
+**Part J: Help**
+41. [Problems and solutions](#41-problems-and-solutions)
+42. [Good habits](#42-good-habits)
 
 ---
 
@@ -510,9 +517,73 @@ Switching off never deletes data. It comes back when you switch on again.
 
 ---
 
-# Part I: Help
+# Part I: Mobile app
 
-## 36. Problems and solutions
+The mobile app works on Android phones with the internet. It uses the same account and data as the web app. See the [Application Guide](app-guide.md), section 19, for every option.
+
+## 36. Let a person use the mobile app
+
+**Super Admin:**
+1. Menu **Businesses** → open the business → **Features**.
+2. Check that **Mobile Application** is **on**. (It is on in the Standard and Complete plans.)
+
+**Owner:**
+1. Give the person a role that may use the app: **Manager**, **Inventory Manager**, **Billing Operator** or **Staff**.
+2. To stop one person only: **User Management** → the user → **Roles & permissions** → **Permission exceptions** → **Deny** next to *Sign in to the mobile app* → save. They are signed out of the phone at once.
+
+## 37. Sign in on the phone
+
+1. Open the app on the phone.
+2. Type your **User name or email** and **Password** (the same as on the web).
+3. Tap **Sign in**.
+4. If asked, type the **code from your authenticator app**.
+5. If your password is temporary, choose a new one and tap **Save and continue**.
+
+> The app stays signed in. On a shared phone, tap **More → Sign out** when you finish.
+
+## 38. Make a bill on the phone
+
+1. Tap the **Bill** tab.
+2. Tap **Scan** and point the camera at the barcode. Or type the name in **Add product** and tap the product.
+3. Use **+** and **−** to change the quantity.
+4. **Customer:**
+   - For a walk-in customer, type the **Mobile / WhatsApp** number if you want to send the bill.
+   - For a saved customer, tap **Choose a saved customer**.
+5. Type an **Overall discount** if needed.
+6. Tap **Take payment**.
+7. Choose how the customer pays:
+   - **UPI:** turn the phone to the customer. They scan the QR code. **Wait until the money arrives.**
+   - **Cash:** type the cash given. The app shows **Give back** (the change).
+   - **Card/Bank:** type the reference number.
+   - **Split:** type the amount for each way.
+   - **Credit:** only for a saved customer with a credit limit.
+8. Tap **Save bill**.
+9. On the next screen, tap **Send on WhatsApp** (or **Open WhatsApp**) to send the bill.
+10. Tap **New bill** for the next customer.
+
+## 39. Check stock on the phone
+
+1. Tap the **Stock** tab.
+2. Type a name, or tap **Scan** and scan the barcode.
+3. Tap **Low or out** to see what to buy.
+4. Tap a product to see its price and the stock in each warehouse.
+
+## 40. Take a payment on the phone
+
+1. Tap the **Customers** tab. Tap **Owe money** to see who owes.
+2. Tap the customer.
+3. In **Receive payment**, type the amount (or tap **Full amount**).
+4. Choose how they paid.
+5. Tap **Save receipt**.
+6. Tap **Send receipt on WhatsApp** if you want.
+
+To remind a customer, tap **Remind on WhatsApp** on their screen.
+
+---
+
+# Part J: Help
+
+## 41. Problems and solutions
 
 | Problem | Solution |
 |---|---|
@@ -531,8 +602,10 @@ Switching off never deletes data. It comes back when you switch on again.
 | Stock in the app does not match the shelf. | Do a **stock count** ([step 8](#8-count-your-stock)). |
 | Excel, Word or PDF buttons are missing on reports. | Your business needs **Advanced Reports**, and you need the export permission. |
 | "Someone else changed this." | Reload the page and do it again. |
+| The phone app says "You are not allowed to use the mobile app". | The Mobile Application feature is off, or your role does not allow it. Ask your Owner ([step 36](#36-let-a-person-use-the-mobile-app)). |
+| The phone app cannot reach the server. | Check the phone has internet. Pull down on the screen to try again. |
 
-## 37. Good habits
+## 42. Good habits
 
 - **Check UPI money arrived** before you save a UPI bill.
 - **Never share your password.** Each person uses their own account.

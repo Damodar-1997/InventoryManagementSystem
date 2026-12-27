@@ -1,0 +1,85 @@
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
+import { createNativeStackNavigator } from '@react-navigation/native-stack'
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect } from 'react'
+import { Text } from 'react-native'
+import { useAuth } from './authContext'
+import { useBill } from './billContext'
+import type { RootStackParamList, TabParamList } from './navigation'
+import { BillScreen } from './screens/BillScreen'
+import { CustomerScreen, CustomersScreen, PickCustomerScreen } from './screens/CustomersScreen'
+import { HomeScreen } from './screens/HomeScreen'
+import { InvoiceScreen, InvoicesScreen } from './screens/InvoiceScreen'
+import { MoreScreen } from './screens/MoreScreen'
+import { PaymentScreen } from './screens/PaymentScreen'
+import { ProductScreen, ProductsScreen } from './screens/ProductsScreen'
+import { ScanScreen } from './screens/ScanScreen'
+import { ChangePasswordScreen, SignInScreen } from './screens/SignInScreen'
+import { colors } from './theme'
+import { Loading } from './ui'
+
+const Stack = createNativeStackNavigator<RootStackParamList>()
+const Tab = createBottomTabNavigator<TabParamList>()
+
+/** A simple text icon, so the app needs no icon font. */
+function TabIcon({ symbol, color }: { symbol: string; color: string }) {
+  return <Text style={{ color, fontSize: 18, fontWeight: '700' }}>{symbol}</Text>
+}
+
+function Tabs() {
+  const { can } = useAuth()
+  return (
+    <Tab.Navigator screenOptions={{ tabBarActiveTintColor: colors.primary, tabBarInactiveTintColor: colors.muted, headerTitleStyle: { fontWeight: '700' } }}>
+      {can({ permission: 'dashboard.view' }) && (
+        <Tab.Screen name="Home" component={HomeScreen} options={{ title: 'Dashboard', tabBarLabel: 'Home', tabBarIcon: ({ color }) => <TabIcon symbol="⌂" color={color} /> }} />
+      )}
+      {can({ feature: 'SALES', permission: 'sales.invoice.create' }) && (
+        <Tab.Screen name="Bill" component={BillScreen} options={{ title: 'New bill', tabBarLabel: 'Bill', tabBarIcon: ({ color }) => <TabIcon symbol="₹" color={color} /> }} />
+      )}
+      {can({ feature: 'PRODUCTS', permission: 'products.view' }) && (
+        <Tab.Screen name="Products" component={ProductsScreen} options={{ title: 'Products & stock', tabBarLabel: 'Stock', tabBarIcon: ({ color }) => <TabIcon symbol="▦" color={color} /> }} />
+      )}
+      {can({ feature: 'CUSTOMERS', permission: 'customers.view' }) && (
+        <Tab.Screen name="Customers" component={CustomersScreen} options={{ tabBarIcon: ({ color }) => <TabIcon symbol="☺" color={color} /> }} />
+      )}
+      <Tab.Screen name="More" component={MoreScreen} options={{ tabBarIcon: ({ color }) => <TabIcon symbol="≡" color={color} /> }} />
+    </Tab.Navigator>
+  )
+}
+
+export function RootNavigator() {
+  const { state } = useAuth()
+  const queryClient = useQueryClient()
+  const { clear } = useBill()
+
+  // After signing out nothing of the last user stays on the phone: cached screens and the bill in progress go.
+  useEffect(() => {
+    if (state.status === 'signedOut') {
+      queryClient.clear()
+      clear()
+    }
+  }, [state.status, queryClient, clear])
+
+  if (state.status === 'starting') return <Loading />
+
+  return (
+    <Stack.Navigator screenOptions={{ headerTintColor: colors.primary, headerTitleStyle: { color: colors.text }, contentStyle: { backgroundColor: colors.background } }}>
+      {state.status === 'signedOut' ? (
+        <Stack.Screen name="Tabs" component={SignInScreen} options={{ headerShown: false }} />
+      ) : state.status === 'changePassword' ? (
+        <Stack.Screen name="Tabs" component={ChangePasswordScreen} options={{ headerShown: false }} />
+      ) : (
+        <>
+          <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
+          <Stack.Screen name="Product" component={ProductScreen} options={({ route }) => ({ title: route.params.name })} />
+          <Stack.Screen name="Customer" component={CustomerScreen} options={({ route }) => ({ title: route.params.name })} />
+          <Stack.Screen name="PickCustomer" component={PickCustomerScreen} options={{ title: 'Choose customer', presentation: 'modal' }} />
+          <Stack.Screen name="Payment" component={PaymentScreen} options={{ title: 'Payment' }} />
+          <Stack.Screen name="Invoice" component={InvoiceScreen} options={{ title: 'Bill' }} />
+          <Stack.Screen name="Invoices" component={InvoicesScreen} options={{ title: 'Recent bills' }} />
+          <Stack.Screen name="Scan" component={ScanScreen} options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+        </>
+      )}
+    </Stack.Navigator>
+  )
+}

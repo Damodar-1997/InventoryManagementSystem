@@ -43,6 +43,9 @@ public static class AuthClaims
     /// <summary>"1" on Super Admin tokens.</summary>
     public const string PlatformAdmin = "pa";
 
+    /// <summary>"mobile" on tokens issued to the mobile app, so every request re-checks that the user may still use it.</summary>
+    public const string ClientType = "ctp";
+
     /// <summary>Set on limited tokens: <c>password_change</c> or <c>2fa_setup</c>.</summary>
     public const string Limit = "lim";
 
@@ -113,7 +116,7 @@ public sealed class AccessTokenFactory(JwtOptions options, JwtSigningKey signing
 {
     private readonly JsonWebTokenHandler _handler = new();
 
-    public (string Token, DateTimeOffset ExpiresAt) Create(AppUser user, Guid sessionId, string authMethods, TokenLimit limit, DateTimeOffset now)
+    public (string Token, DateTimeOffset ExpiresAt) Create(AppUser user, Guid sessionId, string authMethods, TokenLimit limit, DateTimeOffset now, ClientType clientType = ClientType.Web)
     {
         ArgumentNullException.ThrowIfNull(user);
         var expires = now.AddMinutes(limit == TokenLimit.None ? options.AccessTokenMinutes : options.LimitedTokenMinutes);
@@ -133,6 +136,11 @@ public sealed class AccessTokenFactory(JwtOptions options, JwtSigningKey signing
         else
         {
             claims[AuthClaims.PlatformAdmin] = "1";
+        }
+
+        if (clientType == ClientType.Mobile)
+        {
+            claims[AuthClaims.ClientType] = "mobile";
         }
 
         if (limit != TokenLimit.None)

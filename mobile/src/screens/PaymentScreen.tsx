@@ -1,0 +1,211 @@
+import { formatMoney, upiLink, type CreateInvoiceRequest, type InvoiceView, type PaymentLineRequest, type PaymentMethodView } from '@ims/shared'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { StyleSheet, Text, View } from 'react-native'
+import { useMe } from '../authContext'
+import { round2, useBill, useBillTotals } from '../billContext'
+import { useBillingSetup } from '../billing'
+import { messageOf } from '../errors'
+import type { RootScreenProps } from '../navigation'
+import { QrCode } from '../QrCode'
+import { api } from '../session'
+import { colors, font, space } from '../theme'
+import { Button, Card, ErrorBox, Field, Loading, Muted, Notice, Row, Screen, Segmented, Title } from '../ui'
+
+type Mode = 'upi' | 'cash' | 'other' | 'split' | 'credit'
+
+const amount = (text: string | undefined) => {
+  const value = Number((text ?? '').replace(/[^\d.]/g, ''))
+  return Number.isFinite(value) ? value : 0
+}
+
+/**
+ * Taking payment, with the same rules as the web billing screen and the server:
+ * - a walk-in customer pays the whole bill;
+ * - a saved customer may leave the rest on credit, up to their credit limit; their advance is used first;
+ * - cash handed over may be more than the bill: the app shows the change.
+ * The app is not told whether a UPI payment arrived, so the cashier checks the phone or soundbox before saving.
+ */
+export function PaymentScreen({ navigation }: RootScreenProps<'Payment'>) {
+  const me = useMe()
+  const setup = useBillingSetup()
+  const bill = useBill()
+  const totals = useBillTotals(setup.data)
+  const queryClient = useQueryClient()
+  const methods = setup.data?.paymentMethods ?? []
+  const upi = methods.find((m) => m.methodType === 'upi')
+  const cash = methods.find((m) => m.methodType === 'cash')
+  const others = methods.filter((m) => m.methodType !== 'upi' && m.methodType !== 'cash')
+  const upiId = setup.data?.settings.upiId?.trim() || null
+  const customer = bill.customer
+
+  const [mode, setMode] = useState<Mode>(upi && upiId ? 'upi' : 'cash')
+  const [useCredit] = useState(true)
+  const [cashGivenText, setCashGivenText] = useState('')
+  const [chosenOtherId, setOtherId] = useState('')
+  const otherId = chosenOtherId || others[0]?.id || ''
+  const [reference, setReference] = useState('')
+  const [split, setSplit] = useState<Record<string, string>>({})
+  const [paidNowText, setPaidNowText] = useState('')
+
+  const save = useMutation({
+    mutationFn: (request: CreateInvoiceRequest) => api.send<InvoiceView>('POST', '/api/v1/sales/invoices', request),
+    onSuccess: (invoice) => {
+      // The answer is the saved bill: the next screen shows it without asking again (Staff may not read bills).
+      queryClient.setQueryData(['sales', 'invoice', invoice.id], invoice)
+      void queryClient.invalidateQueries({ queryKey: ['sales'] })
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+      void queryClient.invalidateQueries({ queryKey: ['mobile-products'] })
+      void queryClient.invalidateQueries({ queryKey: ['mobile-product-stock'] })
+      if (bill.customer) void queryClient.invalidateQueries({ queryKey: ['customers'] })
+      const change = mode === 'cash' ? Math.max(0, round2(amount(cashGivenText) - toPay)) : splitChange
+      bill.clear()
+      navigation.replace('Invoice', { invoiceId: invoice.id, change: change > 0 ? change : undefined })
+    },
+  })
+
+  if (setup.isPending) return <Loading />
+  const total = totals.result?.grandTotal ?? 0
+  const credit = customer && useCredit ? Math.min(customer.unusedCredit, total) : 0
+  const toPay = round2(total - credit)
+
+  // ---- What each mode pays ----
+  let payments: PaymentLineRequest[] = []
+  let splitChange = 0
+  if (mode === 'upi' && upi) payments = [{ paymentMethodId: upi.id, amount: toPay }]
+  else if (mode === 'cash' && cash) payments = [{ paymentMethodId: cash.id, amount: toPay }]
+  else if (mode === 'other' && otherId) payments = [{ paymentMethodId: otherId, amount: toPay, reference: reference.trim() || null }]
+  else if (mode === 'split') {
+    const nonCash = methods.filter((m) => m.id !== cash?.id).map((m) => ({ paymentMethodId: m.id, amount: round2(amount(split[m.id])), reference: null }))
+    const nonCashTotal = round2(nonCash.reduce((sum, p) => sum + p.amount, 0))
+    const cashGiven = cash ? amount(split[cash.id]) : 0
+    const cashApplied = Math.max(0, Math.min(cashGiven, round2(toPay - nonCashTotal)))
+    splitChange = round2(cashGiven - cashApplied)
+    payments = [...nonCash, ...(cash ? [{ paymentMethodId: cash.id, amount: cashApplied }] : [])].filter((p) => p.amount > 0)
+  } else if (mode === 'credit' && cash) {
+    const now = Math.min(amount(paidNowText), toPay)
+    payments = now > 0 ? [{ paymentMethodId: cash.id, amount: round2(now) }] : []
+  }
+  const paid = round2(payments.reduce((sum, p) => sum + p.amount, 0))
+  const due = round2(toPay - paid)
+  const upiAmount = mode === 'upi' ? toPay : mode === 'split' && upi ? round2(amount(split[upi.id])) : 0
+  const otherMethod: PaymentMethodView | undefined = others.find((m) => m.id === otherId)
+
+  const problem =
+    totals.error ??
+    (total <= 0 ? 'The bill is empty.' : null) ??
+    (!customer && due > 0 ? `Collect ${formatMoney(due)} more, or choose a saved customer to sell on credit.` : null) ??
+    (!customer && paid > toPay ? 'The payments are more than the bill.' : null) ??
+    (customer && due > 0 && customer.creditAvailable === null ? `${customer.name} has no credit limit: collect ${formatMoney(due)} more.` : null) ??
+    (customer && customer.creditAvailable !== null && due > customer.creditAvailable
+      ? `Over ${customer.name}'s credit limit: only ${formatMoney(Math.max(0, customer.creditAvailable))} more can go on credit.`
+      : null) ??
+    (mode === 'other' && otherMethod?.requiresReference && !reference.trim() ? `Type the ${otherMethod.name} reference number.` : null)
+
+  function submit() {
+    if (problem || save.isPending || !bill.warehouseId) return
+    save.mutate({
+      clientTransactionId: bill.transactionId,
+      warehouseId: bill.warehouseId,
+      customerId: customer?.id ?? null,
+      customerName: customer ? null : bill.walkInName.trim() || null,
+      customerPhone: customer ? null : bill.walkInPhone.trim() || null,
+      lines: bill.lines.map((line) => ({ productId: line.product.id, unitId: line.unitId, quantity: line.quantity, discountPercent: line.discountPercent || null })),
+      invoiceDiscount: bill.billDiscount || null,
+      payments,
+      useCredit: !!customer && useCredit,
+    })
+  }
+
+  const modes: { value: Mode; label: string }[] = [
+    ...(upi ? [{ value: 'upi' as const, label: 'UPI' }] : []),
+    ...(cash ? [{ value: 'cash' as const, label: 'Cash' }] : []),
+    ...(others.length > 0 ? [{ value: 'other' as const, label: 'Card/Bank' }] : []),
+    ...(methods.length > 1 ? [{ value: 'split' as const, label: 'Split' }] : []),
+    ...(customer ? [{ value: 'credit' as const, label: 'Credit' }] : []),
+  ]
+
+  return (
+    <Screen>
+      <Card>
+        <Row label="Bill total" value={formatMoney(total)} strong />
+        {credit > 0 && <Row label={`${customer?.name}'s advance used`} value={`− ${formatMoney(credit)}`} />}
+        <Text style={styles.toPay}>{formatMoney(toPay)}</Text>
+        <Muted>to pay</Muted>
+      </Card>
+
+      <Segmented options={modes} value={mode} onChange={setMode} />
+
+      {mode === 'upi' && (
+        <Card>
+          {upiId ? (
+            <>
+              <Title>Scan to pay {formatMoney(toPay)}</Title>
+              <QrCode value={upiLink(upiId, setup.data?.settings.upiPayeeName || me.tenant?.displayName || 'Shop', toPay)} />
+              <Muted>UPI ID: {upiId}</Muted>
+              <Notice tone="warning" message="Check that the money arrived on your phone or soundbox before you save the bill." />
+            </>
+          ) : (
+            <Notice tone="warning" message="No UPI QR code: add your UPI ID in Business Settings → Billing on the web app. You can still record a UPI payment." />
+          )}
+        </Card>
+      )}
+
+      {mode === 'cash' && (
+        <Card>
+          <Field label="Cash given by customer (optional)" value={cashGivenText} onChangeText={setCashGivenText} keyboardType="decimal-pad" placeholder={toPay.toFixed(2)} />
+          {amount(cashGivenText) > toPay && <Text style={styles.change}>Give back {formatMoney(round2(amount(cashGivenText) - toPay))}</Text>}
+        </Card>
+      )}
+
+      {mode === 'other' && (
+        <Card>
+          {others.length > 1 && <Segmented options={others.map((m) => ({ value: m.id, label: m.name }))} value={otherId} onChange={setOtherId} />}
+          <Field label={`${otherMethod?.name ?? 'Payment'} reference${otherMethod?.requiresReference ? '' : ' (optional)'}`} value={reference} onChangeText={setReference} autoCapitalize="characters" />
+        </Card>
+      )}
+
+      {mode === 'split' && (
+        <Card>
+          <Muted>Type how much is paid each way. Cash may be more than the rest: the app shows the change.</Muted>
+          {methods.map((m) => (
+            <Field key={m.id} label={m.name} value={split[m.id] ?? ''} onChangeText={(v) => setSplit((s) => ({ ...s, [m.id]: v }))} keyboardType="decimal-pad" placeholder="0" />
+          ))}
+          {upiAmount > 0 && upiId && (
+            <>
+              <Title>UPI {formatMoney(upiAmount)}</Title>
+              <QrCode value={upiLink(upiId, setup.data?.settings.upiPayeeName || me.tenant?.displayName || 'Shop', upiAmount)} size={180} />
+            </>
+          )}
+          <Row label="Paid" value={formatMoney(paid)} />
+          {splitChange > 0 && <Text style={styles.change}>Give back {formatMoney(splitChange)}</Text>}
+          {due > 0 && <Row label="Still to pay" value={formatMoney(due)} strong />}
+        </Card>
+      )}
+
+      {mode === 'credit' && customer && (
+        <Card>
+          <Muted>
+            {customer.creditAvailable === null
+              ? `${customer.name} has no credit limit.`
+              : `${customer.name} can take ${formatMoney(Math.max(0, customer.creditAvailable))} more on credit.`}
+          </Muted>
+          <Field label="Paid now in cash (optional)" value={paidNowText} onChangeText={setPaidNowText} keyboardType="decimal-pad" placeholder="0" />
+          <Row label="On credit" value={formatMoney(due)} strong />
+        </Card>
+      )}
+
+      <ErrorBox message={problem ?? (save.error ? messageOf(save.error) : null)} />
+      <View style={styles.actions}>
+        <Button label={`Save bill · ${formatMoney(total)}`} onPress={submit} disabled={!!problem} busy={save.isPending} />
+        <Button label="Back to bill" variant="outline" onPress={() => navigation.goBack()} />
+      </View>
+    </Screen>
+  )
+}
+
+const styles = StyleSheet.create({
+  toPay: { fontSize: 32, fontWeight: '700', color: colors.primary, marginTop: space.sm },
+  change: { fontSize: font.title, fontWeight: '700', color: colors.success },
+  actions: { gap: space.sm },
+})

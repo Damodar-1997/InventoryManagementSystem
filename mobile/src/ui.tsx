@@ -1,0 +1,230 @@
+import type { ReactNode } from 'react'
+import {
+  ActivityIndicator,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type StyleProp,
+  type TextInputProps,
+  type ViewStyle,
+} from 'react-native'
+import { colors, font, radius, space } from './theme'
+
+/** A full screen holding a list that scrolls by itself (FlatList). */
+export function ListScreen({ children }: { children: ReactNode }) {
+  return <View style={styles.screen}>{children}</View>
+}
+
+/** A scrolling screen with pull-to-refresh. */
+export function Screen({ children, refreshing, onRefresh }: { children: ReactNode; refreshing?: boolean; onRefresh?: () => void }) {
+  return (
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={styles.screenContent}
+      keyboardShouldPersistTaps="handled"
+      refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined}
+    >
+      {children}
+    </ScrollView>
+  )
+}
+
+export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return <View style={[styles.card, style]}>{children}</View>
+}
+
+export function Title({ children }: { children: ReactNode }) {
+  return <Text style={styles.title}>{children}</Text>
+}
+
+export function Muted({ children }: { children: ReactNode }) {
+  return <Text style={styles.muted}>{children}</Text>
+}
+
+type ButtonVariant = 'primary' | 'outline' | 'danger'
+
+export function Button({
+  label,
+  onPress,
+  variant = 'primary',
+  disabled,
+  busy,
+  style,
+}: {
+  label: string
+  onPress: () => void
+  variant?: ButtonVariant
+  disabled?: boolean
+  busy?: boolean
+  style?: StyleProp<ViewStyle>
+}) {
+  const off = disabled || busy
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: off, busy }}
+      onPress={off ? undefined : onPress}
+      style={({ pressed }) => [styles.button, buttonStyles[variant], off && styles.disabled, pressed && styles.pressed, style]}
+    >
+      {busy ? (
+        <ActivityIndicator color={variant === 'outline' ? colors.primary : colors.white} />
+      ) : (
+        <Text style={[styles.buttonText, variant === 'outline' && styles.buttonTextOutline]}>{label}</Text>
+      )}
+    </Pressable>
+  )
+}
+
+export function Field({ label, error, hint, ...input }: TextInputProps & { label: string; error?: string | null; hint?: string }) {
+  return (
+    <View style={styles.field}>
+      <Text style={styles.label}>{label}</Text>
+      <TextInput
+        placeholderTextColor={colors.muted}
+        accessibilityLabel={label}
+        style={[styles.input, error ? styles.inputError : null]}
+        {...input}
+      />
+      {error ? <Text style={styles.error}>{error}</Text> : hint ? <Text style={styles.hint}>{hint}</Text> : null}
+    </View>
+  )
+}
+
+export function ErrorBox({ message }: { message: string | null | undefined }) {
+  if (!message) return null
+  return (
+    <View accessibilityRole="alert" style={styles.errorBox}>
+      <Text style={styles.errorBoxText}>{message}</Text>
+    </View>
+  )
+}
+
+export function Notice({ message, tone = 'info' }: { message: string; tone?: 'info' | 'success' | 'warning' }) {
+  const palette = tone === 'success' ? [colors.successSoft, colors.success] : tone === 'warning' ? [colors.warningSoft, colors.warning] : [colors.primarySoft, colors.primary]
+  return (
+    <View style={[styles.notice, { backgroundColor: palette[0] }]}>
+      <Text style={[styles.noticeText, { color: palette[1] }]}>{message}</Text>
+    </View>
+  )
+}
+
+export function Loading() {
+  return (
+    <View style={styles.center}>
+      <ActivityIndicator size="large" color={colors.primary} />
+    </View>
+  )
+}
+
+export function Empty({ message }: { message: string }) {
+  return (
+    <View style={styles.empty}>
+      <Text style={styles.muted}>{message}</Text>
+    </View>
+  )
+}
+
+export type BadgeTone = 'success' | 'warning' | 'danger' | 'neutral'
+
+export function Badge({ label, tone = 'neutral' }: { label: string; tone?: BadgeTone }) {
+  const palette =
+    tone === 'success' ? [colors.successSoft, colors.success] : tone === 'warning' ? [colors.warningSoft, colors.warning] : tone === 'danger' ? [colors.dangerSoft, colors.danger] : [colors.background, colors.muted]
+  return <Text style={[styles.badge, { backgroundColor: palette[0], color: palette[1] }]}>{label}</Text>
+}
+
+/** A label on the left and a value on the right. */
+export function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <View style={styles.row}>
+      <Text style={[styles.rowLabel, strong && styles.strong]}>{label}</Text>
+      <Text style={[styles.rowValue, strong && styles.strong]}>{value}</Text>
+    </View>
+  )
+}
+
+/** A tappable line in a list. */
+export function ListItem({ title, subtitle, right, onPress }: { title: string; subtitle?: string | null; right?: ReactNode; onPress?: () => void }) {
+  return (
+    <Pressable accessibilityRole={onPress ? 'button' : undefined} onPress={onPress} style={({ pressed }) => [styles.listItem, pressed && onPress && styles.pressed]}>
+      <View style={styles.listText}>
+        <Text style={styles.listTitle} numberOfLines={2}>
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text style={styles.muted} numberOfLines={1}>
+            {subtitle}
+          </Text>
+        ) : null}
+      </View>
+      {typeof right === 'string' ? <Text style={styles.listRight}>{right}</Text> : right}
+    </Pressable>
+  )
+}
+
+/** Choose one of a few options, side by side. */
+export function Segmented<T extends string>({ options, value, onChange }: { options: { value: T; label: string }[]; value: T; onChange: (value: T) => void }) {
+  return (
+    <View style={styles.segmented}>
+      {options.map((option) => (
+        <Pressable
+          key={option.value}
+          accessibilityRole="button"
+          accessibilityState={{ selected: option.value === value }}
+          onPress={() => onChange(option.value)}
+          style={[styles.segment, option.value === value && styles.segmentOn]}
+        >
+          <Text style={[styles.segmentText, option.value === value && styles.segmentTextOn]}>{option.label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  )
+}
+
+const buttonStyles = StyleSheet.create({
+  primary: { backgroundColor: colors.primary },
+  outline: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.primary },
+  danger: { backgroundColor: colors.danger },
+})
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  screenContent: { padding: space.lg, gap: space.md, paddingBottom: space.xl * 2 },
+  card: { backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: space.lg, gap: space.sm },
+  title: { fontSize: font.title, fontWeight: '700', color: colors.text },
+  muted: { fontSize: font.small, color: colors.muted },
+  strong: { fontWeight: '700', color: colors.text },
+  button: { minHeight: 48, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.lg },
+  buttonText: { color: colors.white, fontSize: font.body, fontWeight: '600' },
+  buttonTextOutline: { color: colors.primary },
+  disabled: { opacity: 0.5 },
+  pressed: { opacity: 0.75 },
+  field: { gap: space.xs },
+  label: { fontSize: font.small, fontWeight: '600', color: colors.text },
+  input: { minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, paddingHorizontal: space.md, fontSize: font.body, color: colors.text, backgroundColor: colors.card },
+  inputError: { borderColor: colors.danger },
+  error: { fontSize: font.small, color: colors.danger },
+  hint: { fontSize: font.small, color: colors.muted },
+  errorBox: { backgroundColor: colors.dangerSoft, borderRadius: radius.sm, padding: space.md },
+  errorBoxText: { color: colors.danger, fontSize: font.body },
+  notice: { borderRadius: radius.sm, padding: space.md },
+  noticeText: { fontSize: font.body },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl, backgroundColor: colors.background },
+  empty: { padding: space.xl, alignItems: 'center' },
+  badge: { fontSize: 12, fontWeight: '600', paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: 999, overflow: 'hidden' },
+  row: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md, paddingVertical: 2 },
+  rowLabel: { fontSize: font.body, color: colors.muted, flexShrink: 1 },
+  rowValue: { fontSize: font.body, color: colors.text, textAlign: 'right' },
+  listItem: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  listText: { flex: 1, gap: 2 },
+  listTitle: { fontSize: font.body, fontWeight: '600', color: colors.text },
+  listRight: { fontSize: font.body, fontWeight: '600', color: colors.text },
+  segmented: { flexDirection: 'row', backgroundColor: colors.background, borderRadius: radius.sm, padding: 3, gap: 3 },
+  segment: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 6 },
+  segmentOn: { backgroundColor: colors.card },
+  segmentText: { fontSize: font.small, fontWeight: '600', color: colors.muted },
+  segmentTextOn: { color: colors.primary },
+})

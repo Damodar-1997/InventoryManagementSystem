@@ -2,7 +2,7 @@
 
 A multi-tenant inventory, billing and accounting platform for small businesses (retail shops, wholesalers, distributors), with a web app and an offline-capable Android/iOS app. It uses free and open-source software only.
 
-**Status:** Phases 0–3 built (tooling, foundation, products, inventory) and Phase 5 part A (customers, billing, invoices, payments). Next: Phase 5 part B (quotations, sales orders, returns) or Phase 4 (purchases). See the [roadmap](docs/design/07-roadmap.md).
+**Status:** Phases 0–3 built (tooling, foundation, products, inventory), Phase 5 part A (customers, billing, invoices, payments), Phase 7 (reports, dashboard, notifications, exports) and Phase 9 part A (the mobile app, online). Next: Phase 9 part B (offline billing), Phase 4 (purchases) or Phase 5 part B (quotations, sales orders, returns). See the [roadmap](docs/design/07-roadmap.md).
 
 ## Repository layout
 
@@ -59,10 +59,13 @@ npm run web:dev
 > **Visual Studio:** open `backend/Inventory.slnx`, set **Inventory.API** as the startup project and press **F5** with the **http** profile. It starts the API and the web app together and opens http://localhost:5173 (Swagger stays at http://localhost:5080/swagger). Pick the **api-only** profile to start just the API and open Swagger. Run `npm install` once first.
 
 ```powershell
-# 5. Mobile app (Expo). A phone can't reach localhost: start the API with
-#    --urls http://0.0.0.0:5080 and point the app at your PC's LAN address.
+# 5. Mobile app (Expo). A phone can't reach localhost: start the API with the **phone** profile in Visual Studio
+#    (it listens on the network; allow it in the Windows firewall for private networks) and point the app at your
+#    PC's LAN address (ipconfig → IPv4 address). Then scan the QR code with the Expo Go app.
 $env:EXPO_PUBLIC_API_URL = "http://192.168.1.20:5080"; npm run mobile:start
 ```
+
+> **Mobile sign-in** needs the business's **Mobile Application** feature (on in the Standard and Complete plans) and the **mobile.use** permission (Owner, Manager, Inventory Manager, Billing Operator and Staff have it; Accountant does not). Super Admins use the web app only. See [ADR 0012](docs/adr/0012-mobile-app-part-a.md).
 
 Health: `GET /health/live` (process up) and `GET /health/ready` (database reachable; 503 otherwise). API info: `GET /api/v1/system/info`.
 

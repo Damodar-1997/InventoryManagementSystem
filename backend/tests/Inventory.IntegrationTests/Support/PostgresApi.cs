@@ -125,6 +125,9 @@ public sealed class PostgresApi : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>Signs the shared Super Admin in again, for tests that end every session.</summary>
     internal async Task RenewSuperAdminTokenAsync() => SuperAdminToken = await SuperAdminSignInAsync();
 
+    /// <summary>The Super Admin's current authenticator code.</summary>
+    internal string SuperAdminCode() => Totp.Code(_superAdminKey!, DateTimeOffset.UtcNow);
+
     internal async Task<string> SuperAdminSignInAsync()
     {
         using var client = CreateClient();
@@ -144,12 +147,12 @@ public sealed class PostgresApi : WebApplicationFactory<Program>, IAsyncLifetime
         _superAdminKey = setup.GetProperty("sharedKey").GetString()!;
 
         var enabled = await Api.ReadAsync(await limited.PostAsJsonAsync(new Uri("/api/v1/auth/two-factor/enable", UriKind.Relative),
-            new { code = Totp.Code(_superAdminKey, DateTimeOffset.UtcNow), clientType = "mobile" }));
+            new { code = Totp.Code(_superAdminKey, DateTimeOffset.UtcNow), clientType = "web" }));
         enabled.GetProperty("requires").GetString().ShouldBe("password_change");
 
         using var changing = ClientWith(enabled.GetProperty("accessToken").GetString());
         var changed = await Api.ReadAsync(await changing.PostAsJsonAsync(new Uri("/api/v1/auth/change-password", UriKind.Relative),
-            new { currentPassword = BootstrapPassword, newPassword = SuperAdminPassword, clientType = "mobile" }));
+            new { currentPassword = BootstrapPassword, newPassword = SuperAdminPassword, clientType = "web" }));
         changed.GetProperty("requires").ValueKind.ShouldBe(JsonValueKind.Null);
         return changed.GetProperty("accessToken").GetString()!;
     }
