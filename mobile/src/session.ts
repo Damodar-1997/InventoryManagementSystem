@@ -1,4 +1,4 @@
-import { ApiError, createApiClient, type TokenResponse } from '@ims/shared'
+import { ApiError, createApiClient, type ForgotPasswordRequest, type ResetPasswordWithCodeRequest, type TokenResponse } from '@ims/shared'
 import * as SecureStore from 'expo-secure-store'
 import { apiBaseUrl } from './config'
 import { fetchWithTimeout, isNetworkError } from './offline/network'
@@ -111,4 +111,14 @@ export function newTransactionId(): string {
     const r = (Math.random() * 16) | 0
     return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16)
   })
+}
+
+/** Forgot password: the server e-mails a code (or tells the Owner). It answers the same for every name. */
+export async function requestPasswordCode(login: string): Promise<void> {
+  await authApi.send('POST', '/api/v1/auth/forgot-password', { login } satisfies ForgotPasswordRequest)
+}
+
+/** Sets a new password with the e-mailed code; the person then signs in as usual. */
+export async function resetPasswordWithCode(body: ResetPasswordWithCodeRequest): Promise<void> {
+  await authApi.send('POST', '/api/v1/auth/reset-password', body)
 }

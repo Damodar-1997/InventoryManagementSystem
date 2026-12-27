@@ -24,6 +24,10 @@ internal static class AuthEndpoints
 
     public sealed record TwoFactorCodeBody(string Code, ClientType ClientType = ClientType.Web);
 
+    public sealed record ForgotPasswordBody(string? Login);
+
+    public sealed record ResetPasswordBody(string? Login, string? Code, string? NewPassword);
+
     /// <summary>What the client receives. <see cref="RefreshToken"/> is null for web (cookie) and for limited tokens.</summary>
     public sealed record TokenResponse(
         string AccessToken,
@@ -46,6 +50,20 @@ internal static class AuthEndpoints
             .WithSystemScope()
             .RequireRateLimiting(AuthenticationSetup.AuthRateLimit)
             .WithSummary("Sign in with user name (or email) and password; Super Admins also send a TOTP code.");
+
+        auth.MapPost("/forgot-password", (ForgotPasswordBody body, IPasswordRecoveryService service) =>
+                service.Request(new ForgotPasswordRequest(body.Login ?? string.Empty)).ToHttp())
+            .AllowAnonymous()
+            .WithSystemScope()
+            .RequireRateLimiting(AuthenticationSetup.AuthRateLimit)
+            .WithSummary("Forgot password: e-mails a 6-digit code, or asks the people who manage users for help. Always the same answer.");
+
+        auth.MapPost("/reset-password", async (ResetPasswordBody body, IPasswordRecoveryService service, CancellationToken ct) =>
+                (await service.ResetAsync(new ResetPasswordWithCodeRequest(body.Login ?? string.Empty, body.Code ?? string.Empty, body.NewPassword ?? string.Empty), ct)).ToHttp())
+            .AllowAnonymous()
+            .WithSystemScope()
+            .RequireRateLimiting(AuthenticationSetup.AuthRateLimit)
+            .WithSummary("Set a new password with the e-mailed code. Ends every session of the account.");
 
         auth.MapPost("/refresh", async (RefreshBody? body, IAuthService service, HttpContext http, CancellationToken ct) =>
             {

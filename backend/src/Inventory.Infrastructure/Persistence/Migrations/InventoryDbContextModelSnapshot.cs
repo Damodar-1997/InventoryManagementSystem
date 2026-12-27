@@ -2021,7 +2021,7 @@ namespace Inventory.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_notifications_severity", "severity IN ('info', 'warning', 'critical')");
 
-                            t.HasCheckConstraint("ck_notifications_type", "type IN ('new_bill', 'bill_cancelled', 'payment_received', 'low_stock', 'out_of_stock', 'daily_summary', 'stock_mismatch', 'email_failed', 'whatsapp_failed', 'sync_conflict')");
+                            t.HasCheckConstraint("ck_notifications_type", "type IN ('new_bill', 'bill_cancelled', 'payment_received', 'low_stock', 'out_of_stock', 'daily_summary', 'stock_mismatch', 'email_failed', 'whatsapp_failed', 'sync_conflict', 'password_help')");
                         });
                 });
 

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import {
   ActivityIndicator,
   Pressable,
@@ -79,16 +79,36 @@ export function Button({
   )
 }
 
-export function Field({ label, error, hint, ...input }: TextInputProps & { label: string; error?: string | null; hint?: string }) {
+/**
+ * A labelled text box. A secret box (password, PIN) gets a Show / Hide button, so people can check what they typed.
+ */
+export function Field({ label, error, hint, secureTextEntry, ...input }: TextInputProps & { label: string; error?: string | null; hint?: string }) {
+  const [shown, setShown] = useState(false)
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
-      <TextInput
-        placeholderTextColor={colors.muted}
-        accessibilityLabel={label}
-        style={[styles.input, error ? styles.inputError : null]}
-        {...input}
-      />
+      <View>
+        <TextInput
+          placeholderTextColor={colors.muted}
+          accessibilityLabel={label}
+          style={[styles.input, secureTextEntry ? styles.inputSecret : null, error ? styles.inputError : null]}
+          secureTextEntry={secureTextEntry && !shown}
+          autoCapitalize={secureTextEntry ? 'none' : undefined}
+          autoCorrect={secureTextEntry ? false : undefined}
+          {...input}
+        />
+        {secureTextEntry ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={shown ? `Hide ${label}` : `Show ${label}`}
+            onPress={() => setShown((s) => !s)}
+            hitSlop={8}
+            style={styles.reveal}
+          >
+            <Text style={styles.revealText}>{shown ? 'Hide' : 'Show'}</Text>
+          </Pressable>
+        ) : null}
+      </View>
       {error ? <Text style={styles.error}>{error}</Text> : hint ? <Text style={styles.hint}>{hint}</Text> : null}
     </View>
   )
@@ -206,6 +226,9 @@ const styles = StyleSheet.create({
   label: { fontSize: font.small, fontWeight: '600', color: colors.text },
   input: { minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, paddingHorizontal: space.md, fontSize: font.body, color: colors.text, backgroundColor: colors.card },
   inputError: { borderColor: colors.danger },
+  inputSecret: { paddingRight: 64 },
+  reveal: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 60, alignItems: 'center', justifyContent: 'center' },
+  revealText: { color: colors.primary, fontWeight: '700', fontSize: font.small },
   error: { fontSize: font.small, color: colors.danger },
   hint: { fontSize: font.small, color: colors.muted },
   errorBox: { backgroundColor: colors.dangerSoft, borderRadius: radius.sm, padding: space.md },

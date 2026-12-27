@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Field, Input } from '@/components/ui/form'
+import { Field, Input, PasswordInput } from '@/components/ui/form'
 import { api, errorMessage } from '@/lib/api'
 import { auth } from '@/lib/auth'
 import { groupKey } from '@/lib/format'
@@ -48,12 +48,12 @@ export function ChangePasswordForm({
     <form onSubmit={onSubmit} className="space-y-4">
       {change.error && <Alert variant="error">{errorMessage(change.error)}</Alert>}
       {change.isSuccess && showSuccess && <Alert variant="success">Password changed. Your other sessions were signed out.</Alert>}
-      <Field label="Current password">{(props) => <Input {...props} name="currentPassword" type="password" required autoComplete="current-password" />}</Field>
+      <Field label="Current password">{(props) => <PasswordInput {...props} name="currentPassword" required autoComplete="current-password" />}</Field>
       <Field label="New password" hint="At least 10 characters, with a lowercase letter and a digit.">
-        {(props) => <Input {...props} name="newPassword" type="password" required minLength={10} autoComplete="new-password" />}
+        {(props) => <PasswordInput {...props} name="newPassword" required minLength={10} autoComplete="new-password" />}
       </Field>
       <Field label="Confirm new password" error={mismatch ? 'The passwords do not match.' : undefined}>
-        {(props) => <Input {...props} name="confirm" type="password" required autoComplete="new-password" />}
+        {(props) => <PasswordInput {...props} name="confirm" required autoComplete="new-password" />}
       </Field>
       <Button type="submit" disabled={change.isPending}>
         {change.isPending ? 'Saving…' : submitLabel}

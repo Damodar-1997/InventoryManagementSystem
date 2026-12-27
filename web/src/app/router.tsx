@@ -5,6 +5,7 @@ import { AccountPage } from '@/features/account/AccountPage'
 import { AuditPage, PlatformAuditPage } from '@/features/audit/AuditPage'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { RegisterPage } from '@/features/auth/RegisterPage'
+import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage'
 import { SetupPage } from '@/features/auth/SetupPage'
 import { AdjustmentDetailPage } from '@/features/inventory/AdjustmentDetailPage'
 import { AdjustmentsPage } from '@/features/inventory/AdjustmentsPage'
@@ -60,6 +61,7 @@ export const routes: RouteObject[] = [
         children: [
           { path: '/login', element: <LoginPage /> },
           { path: '/register', element: <RegisterPage /> },
+          { path: '/forgot-password', element: <ForgotPasswordPage /> },
         ],
       },
       { path: '/setup', element: <SetupPage /> },

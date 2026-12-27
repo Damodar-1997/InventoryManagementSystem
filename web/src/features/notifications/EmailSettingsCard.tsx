@@ -5,7 +5,7 @@ import { QueryState } from '@/components/common'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Field, Input, Select } from '@/components/ui/form'
+import { Field, Input, PasswordInput, Select } from '@/components/ui/form'
 import { useCan } from '@/lib/access'
 import { api, errorMessage } from '@/lib/api'
 import { fieldErrors } from '../products/queries'
@@ -85,7 +85,7 @@ export function EmailSettingsCard() {
                       {(props) => <Input {...props} name="userName" autoComplete="off" spellCheck={false} defaultValue={data.userName ?? ''} disabled={readOnly} />}
                     </Field>
                     <Field label="Password" hint={data.hasPassword ? 'Saved. Leave empty to keep it.' : 'The app password for the mailbox.'} error={errors.password}>
-                      {(props) => <Input {...props} name="password" type="password" autoComplete="new-password" disabled={readOnly} />}
+                      {(props) => <PasswordInput {...props} name="password" autoComplete="new-password" disabled={readOnly} />}
                     </Field>
                     <Field label="From e-mail" error={errors.fromAddress} className="sm:col-span-2">
                       {(props) => <Input {...props} name="fromAddress" type="email" autoComplete="off" defaultValue={data.fromAddress ?? ''} disabled={readOnly} />}

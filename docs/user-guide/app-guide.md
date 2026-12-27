@@ -108,11 +108,29 @@ If you need something you cannot see, ask your Owner.
 | Box | What to type |
 |---|---|
 | **User name** | The user name your Owner gave you. You can also type your e-mail. |
-| **Password** | Your password. |
+| **Password** | Your password. Click the **eye** at the end of the box to see what you typed; click it again to hide it. |
 | **Authenticator code** | Shown only if your account uses two-factor sign-in. Type the 6-digit code from the app on your phone. |
 
 - If you type a wrong password many times, your account is **locked** for 15 minutes. Your Owner can unlock it.
+- The link **Forgot password?** helps you choose a new password. See *Forgot password* below.
 - The link **Register** opens the screen to register a new business.
+
+### Forgot password
+
+1. **Forgot password** screen: type your **User name or e-mail**, then **Send code**.
+2. **Choose a new password** screen:
+
+| Box or button | What it means |
+|---|---|
+| **Code from the e-mail** | A 6-digit code sent to your e-mail. It works for **15 minutes**. Look in the spam folder too. |
+| **New password**, **Confirm new password** | At least 10 characters, with a small letter and a number. |
+| **Save new password** | Saves it. You are signed out everywhere; sign in again with the new password. |
+| **Send the code again** | Sends a new code. You can use it after 1 minute. |
+
+- The code comes from your business's mailbox (**Business Settings → E-mail**).
+- **No e-mail?** If you have no e-mail address, or your business has no mailbox, no code comes. Your **Owner** gets a notification *"… forgot their password"* and resets it for you.
+- After **5 wrong codes** the code stops working. Ask for a new one.
+- The screen always says the same thing, so nobody can use it to find out which user names exist.
 
 ### Register your business
 
@@ -748,8 +766,9 @@ If the mobile app is switched off for you, the app signs you out and shows: *"Yo
 | Box | What to type |
 |---|---|
 | **User name or email** | The same as on the web. |
-| **Password** | The same as on the web. |
+| **Password** | The same as on the web. Tap **Show** to see what you typed, **Hide** to hide it. PIN boxes have **Show** too. |
 | **Code from your authenticator app** | Only if you turned on two-factor sign-in. |
+| **Forgot password?** | The same steps as on the web: your user name or e-mail, then the 6-digit code from the e-mail and a new password. |
 
 The app stays signed in, so you do not type your password every day. Use **More → Sign out** on a shared phone.
 
@@ -949,6 +968,7 @@ You may see these menus, but they are not built yet. Clicking them shows "not bu
 | "Not enough stock: … available, … needed" | The sale is bigger than the stock, and stock below zero is not allowed. | Check the stock, or record the stock first. |
 | "Someone else changed this… Reload the page" | Two people changed the same record. | Reload the page and try again. |
 | "A walk-in sale must be paid in full" | A bill without a customer cannot be on credit. | Take full payment, or choose a customer. |
+| "The code is wrong or has expired" | The code is not right, is older than 15 minutes, or was already used. | Tap **Send the code again** and use the newest code. |
 | "You are not allowed to use the mobile app" | The mobile app is off for your business or for you. | Ask your Owner, or the Super Admin. |
 | "No internet: the bill is saved on this phone" | There is no internet. The bill is kept on the phone. | Nothing. It is sent by itself later. |
 | "No internet, and this phone is not set up for offline billing" | The phone has no saved products, or offline billing is off. | Connect to the internet once. Ask your Owner to switch on Offline Billing. |

@@ -16,8 +16,9 @@ public static class NotificationTypes
     public const string EmailFailed = "email_failed";
     public const string WhatsAppFailed = "whatsapp_failed";
     public const string SyncConflict = "sync_conflict";
+    public const string PasswordHelp = "password_help";
 
-    public static IReadOnlyList<string> All { get; } = [NewBill, BillCancelled, PaymentReceived, LowStock, OutOfStock, DailySummary, StockMismatch, EmailFailed, WhatsAppFailed, SyncConflict];
+    public static IReadOnlyList<string> All { get; } = [NewBill, BillCancelled, PaymentReceived, LowStock, OutOfStock, DailySummary, StockMismatch, EmailFailed, WhatsAppFailed, SyncConflict, PasswordHelp];
 }
 
 public static class NotificationSeverities

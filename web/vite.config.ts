@@ -32,5 +32,7 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     css: false,
     restoreMocks: true,
+    // Every core runs a test file at once; on a busy machine a full page test can take longer than the 5 s default.
+    testTimeout: 15_000,
   },
 })

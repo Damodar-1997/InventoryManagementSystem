@@ -93,6 +93,17 @@
 
 > Keep your password secret. Do not write it on the counter.
 
+> To see the password you typed, click the **eye** at the end of the box.
+
+**If you forgot your password:**
+1. On the sign-in screen, click **Forgot password?**
+2. Type your **User name or e-mail** and click **Send code**.
+3. Open your e-mail. Find the 6-digit code (look in spam too).
+4. Type the **Code from the e-mail**, your **New password** two times, and click **Save new password**.
+5. Sign in with the new password.
+
+> No e-mail came? Your Owner got a notification. Ask them to reset your password ([step 23](#23-reset-a-users-password)).
+
 ## 2. Register a new business
 
 Do this only once, when you start.
@@ -543,6 +554,10 @@ The mobile app works on Android phones. It can also make bills without internet 
 4. If asked, type the **code from your authenticator app**.
 5. If your password is temporary, choose a new one and tap **Save and continue**.
 
+> Tap **Show** in the password box to see what you typed.
+>
+> Forgot your password? Tap **Forgot password?** under **Sign in**. The steps are the same as on the web ([step 1](#1-sign-in-for-the-first-time)).
+
 > The app stays signed in. On a shared phone, tap **More → Sign out** when you finish.
 
 ## 38. Make a bill on the phone
@@ -666,7 +681,9 @@ When the internet comes back, the bill is sent **by itself**. You do not need to
 
 | Problem | Solution |
 |---|---|
-| I forgot my password. | Ask your Owner to **Reset password**. |
+| I forgot my password. | Click **Forgot password?** on the sign-in screen ([step 1](#1-sign-in-for-the-first-time)). No e-mail? Ask your Owner to **Reset password**. |
+| I got a notification "… forgot their password". | Owner: open it, then **Reset password** for that person ([step 23](#23-reset-a-users-password)), and give them the temporary password. |
+| The forgot-password code does not come. | Check the spam folder. The business needs a mailbox in **Business Settings → E-mail**, and the person needs an e-mail address in **User Management**. |
 | It says my account is locked. | Wait a little, or ask your Owner to **Unlock** it. |
 | I cannot see a menu. | Your role or your business plan does not include it. Ask your Owner. |
 | "You are not assigned to any branch." | Owner: **User Management** → the user → **Branches** → tick a branch. |

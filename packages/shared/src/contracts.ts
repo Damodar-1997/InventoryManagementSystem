@@ -1282,6 +1282,7 @@ export type NotificationType =
   | 'email_failed'
   | 'whatsapp_failed'
   | 'sync_conflict'
+  | 'password_help'
 
 export type NotificationSeverity = 'info' | 'warning' | 'critical'
 
@@ -1565,4 +1566,18 @@ export interface SyncConflictView {
   payload: Record<string, unknown>
   details: Record<string, unknown> | null
   warnings: string[]
+}
+
+// ---- Forgot password ------------------------------------------------------------------------------------------------
+
+/** POST /auth/forgot-password: the user name or e-mail. The answer is always 204, whether or not the account exists. */
+export interface ForgotPasswordRequest {
+  login: string
+}
+
+/** POST /auth/reset-password: the 6-digit code from the e-mail and the new password. */
+export interface ResetPasswordWithCodeRequest {
+  login: string
+  code: string
+  newPassword: string
 }

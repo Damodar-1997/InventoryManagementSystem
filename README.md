@@ -69,6 +69,8 @@ npm run mobile:start
 > **Mobile sign-in** needs the business's **Mobile Application** feature (on in the Standard and Complete plans) and the **mobile.use** permission (Owner, Manager, Inventory Manager, Billing Operator and Staff have it; Accountant does not). Super Admins use the web app only. See [ADR 0012](docs/adr/0012-mobile-app-part-a.md).
 >
 > **Offline billing** needs the **Offline Billing** feature and the **sales.offline.create** permission (Owner, Manager, Billing Operator). Open the app once with internet so it saves the products; after that bills, payments and new customers are kept on the phone and sent by themselves. Problems a manager must decide are on the web under **Offline sync**. See [ADR 0013](docs/adr/0013-mobile-app-part-b-offline.md).
+>
+> **Forgot password** (web and phone) e-mails a 6-digit code from the business's own mailbox (Business Settings → E-mail). When there is no mailbox or no e-mail address, the Owner gets a notification to reset the password. Super Admin codes use the server's mailbox: set `Email:Platform:Host`, `Port`, `Security`, `UserName`, `FromAddress` and `FromName`, and keep `Email:Platform:Password` in user-secrets or an environment variable. See [ADR 0014](docs/adr/0014-forgot-password.md).
 
 Health: `GET /health/live` (process up) and `GET /health/ready` (database reachable; 503 otherwise). API info: `GET /api/v1/system/info`.
 

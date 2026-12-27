@@ -21,4 +21,30 @@ public sealed class EmailOptions
     public bool DailySummaryEnabled { get; set; } = true;
 
     public double DailySummaryIntervalMinutes { get; set; } = 5;
+
+    /// <summary>
+    /// The server's own mailbox (section <c>Email:Platform</c>), used only for Super Admin password-reset codes.
+    /// Businesses send from their own mailbox. Keep the password in user-secrets or an environment variable.
+    /// </summary>
+    public PlatformMailbox Platform { get; set; } = new();
+}
+
+public sealed class PlatformMailbox
+{
+    public string? Host { get; set; }
+
+    public int Port { get; set; } = 587;
+
+    /// <summary>starttls, ssl or none.</summary>
+    public string Security { get; set; } = "starttls";
+
+    public string? UserName { get; set; }
+
+    public string? Password { get; set; }
+
+    public string? FromAddress { get; set; }
+
+    public string FromName { get; set; } = "Inventory";
+
+    public bool Configured => !string.IsNullOrWhiteSpace(Host) && !string.IsNullOrWhiteSpace(FromAddress);
 }

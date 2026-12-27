@@ -5,7 +5,7 @@ import { QueryState } from '@/components/common'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Field, Input } from '@/components/ui/form'
+import { Field, Input, PasswordInput } from '@/components/ui/form'
 import { useCan } from '@/lib/access'
 import { api, errorMessage } from '@/lib/api'
 import { fieldErrors } from '../products/queries'
@@ -100,7 +100,7 @@ export function WhatsAppSettingsCard() {
                       {(props) => <Input {...props} name="phoneNumberId" inputMode="numeric" autoComplete="off" defaultValue={data.phoneNumberId ?? ''} disabled={readOnly} />}
                     </Field>
                     <Field label="Permanent access token" hint={data.hasAccessToken ? 'Saved. Leave empty to keep it.' : 'From your system user in Meta Business Settings.'} error={errors.accessToken}>
-                      {(props) => <Input {...props} name="accessToken" type="password" autoComplete="off" disabled={readOnly} />}
+                      {(props) => <PasswordInput {...props} name="accessToken" autoComplete="off" disabled={readOnly} />}
                     </Field>
                     {templates.map((t) => (
                       <Field key={t.name} label={t.label} hint={`Values: ${t.values}. Example: ${t.example}`} error={errors[t.name]}>

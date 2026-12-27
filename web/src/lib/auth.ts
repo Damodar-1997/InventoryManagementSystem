@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { ApiError, createApiClient, type AuthenticatedUser, type TokenResponse } from '@ims/shared'
+import { ApiError, createApiClient, type AuthenticatedUser, type ForgotPasswordRequest, type ResetPasswordWithCodeRequest, type TokenResponse } from '@ims/shared'
 import { queryClient } from './queryClient'
 
 /**
@@ -55,6 +55,16 @@ export const auth = {
       user: tokens.user,
       requires: tokens.requires,
     })
+  },
+
+  /** Forgot password: asks for a code by e-mail (or help from the Owner). The server answers the same for every name. */
+  async forgotPassword(login: string) {
+    await authApi.send('POST', '/api/v1/auth/forgot-password', { login } satisfies ForgotPasswordRequest)
+  },
+
+  /** Sets a new password with the e-mailed code. The user then signs in as usual. */
+  async resetPassword(body: ResetPasswordWithCodeRequest) {
+    await authApi.send('POST', '/api/v1/auth/reset-password', body)
   },
 
   async login(userName: string, password: string, twoFactorCode?: string) {

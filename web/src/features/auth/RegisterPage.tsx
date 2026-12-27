@@ -4,7 +4,7 @@ import { type FormEvent, useState } from 'react'
 import { Link } from 'react-router'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Field, Input } from '@/components/ui/form'
+import { Field, Input, PasswordInput } from '@/components/ui/form'
 import { text } from '@/lib/formData'
 import { api, errorMessage } from '@/lib/api'
 import { AuthLayout } from './AuthLayout'
@@ -83,10 +83,10 @@ export function RegisterPage() {
           <Field label="Mobile">{(props) => <Input {...props} name="phone" type="tel" autoComplete="tel" />}</Field>
         </div>
         <Field label="Password" hint="At least 10 characters, with a lowercase letter and a digit.">
-          {(props) => <Input {...props} name="password" type="password" required minLength={10} autoComplete="new-password" />}
+          {(props) => <PasswordInput {...props} name="password" required minLength={10} autoComplete="new-password" />}
         </Field>
         <Field label="Confirm password" error={mismatch ? 'The passwords do not match.' : undefined}>
-          {(props) => <Input {...props} name="confirm" type="password" required autoComplete="new-password" />}
+          {(props) => <PasswordInput {...props} name="confirm" required autoComplete="new-password" />}
         </Field>
         <Button type="submit" className="w-full" disabled={register.isPending}>
           {register.isPending ? 'Registering…' : 'Register'}

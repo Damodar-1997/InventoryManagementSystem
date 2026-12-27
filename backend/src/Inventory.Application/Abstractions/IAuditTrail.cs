@@ -33,6 +33,7 @@ public static class AuditActions
     public const string RefreshTokenReuse = "refresh_token.reuse_detected";
     public const string PasswordChanged = "password.changed";
     public const string PasswordReset = "password.reset";
+    public const string PasswordResetRequested = "password.reset_requested";
     public const string TwoFactorEnabled = "two_factor.enabled";
     public const string AccessDenied = "access_denied";
 

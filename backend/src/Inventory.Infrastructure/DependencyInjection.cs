@@ -179,6 +179,14 @@ public static class DependencyInjection
             services.AddHostedService(sp => sp.GetRequiredService<WhatsAppOutboxWorker>());
         }
 
+        services.AddSingleton<PasswordResetQueue>();
+        services.AddScoped<PasswordRecoveryService>();
+        services.AddScoped<IPasswordRecoveryService>(sp => sp.GetRequiredService<PasswordRecoveryService>());
+        if (database.IsConfigured)
+        {
+            services.AddHostedService<PasswordResetWorker>();
+        }
+
         services.AddSingleton<EmailOutboxWorker>();
         services.AddSingleton<DailySummaryJob>();
         if (database.IsConfigured && email.OutboxEnabled)

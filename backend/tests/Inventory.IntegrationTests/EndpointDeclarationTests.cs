@@ -60,7 +60,9 @@ public class EndpointDeclarationTests(ApiSmokeTests.NoDatabaseApi factory) : ICl
     {
         var anonymous = ApiEndpoints().Where(IsAnonymous).Select(e => e.RoutePattern.RawText!).Order(StringComparer.Ordinal).ToList();
 
-        anonymous.ShouldBe(["/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/registration", "/api/v1/system/info"], ignoreOrder: true);
+        anonymous.ShouldBe(
+            ["/api/v1/auth/forgot-password", "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/reset-password", "/api/v1/registration", "/api/v1/system/info"],
+            ignoreOrder: true);
     }
 
     [Fact]

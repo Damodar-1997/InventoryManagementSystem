@@ -3,7 +3,7 @@ import { type FormEvent, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Field, Input } from '@/components/ui/form'
+import { Field, Input, PasswordInput } from '@/components/ui/form'
 import { errorCode, errorMessage } from '@/lib/api'
 import { auth, returnPath } from '@/lib/auth'
 import { AuthLayout } from './AuthLayout'
@@ -12,6 +12,11 @@ export function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const [needsCode, setNeedsCode] = useState(false)
+  const [userName, setUserName] = useState(() => {
+    const typed = (location.state as { userName?: unknown } | null)?.userName
+    return typeof typed === 'string' ? typed : ''
+  })
+  const passwordReset = (location.state as { passwordReset?: unknown } | null)?.passwordReset === true
 
   const login = useMutation({
     mutationFn: (input: { userName: string; password: string; code?: string }) => auth.login(input.userName, input.password, input.code),
@@ -46,9 +51,10 @@ export function LoginPage() {
       }
     >
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
+        {passwordReset && !login.error && <Alert variant="success">Your password is changed. Sign in with your new password.</Alert>}
         {login.error && <Alert variant={promptOnly ? 'info' : 'error'}>{errorMessage(login.error)}</Alert>}
-        <Field label="User name">{(props) => <Input {...props} name="userName" autoComplete="username" required autoFocus />}</Field>
-        <Field label="Password">{(props) => <Input {...props} name="password" type="password" autoComplete="current-password" required />}</Field>
+        <Field label="User name">{(props) => <Input {...props} name="userName" autoComplete="username" required autoFocus={!userName} value={userName} onChange={(e) => setUserName(e.target.value)} />}</Field>
+        <Field label="Password">{(props) => <PasswordInput {...props} name="password" autoComplete="current-password" required autoFocus={!!userName} />}</Field>
         {needsCode && (
           <Field label="Authenticator code" hint="The 6-digit code from your authenticator app.">
             {(props) => <Input {...props} name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={8} required autoFocus />}
@@ -57,7 +63,11 @@ export function LoginPage() {
         <Button type="submit" className="w-full" disabled={login.isPending}>
           {login.isPending ? 'Signing in…' : 'Sign in'}
         </Button>
-        <p className="text-xs text-muted-foreground">Forgot your password? Ask your business administrator to reset it.</p>
+        <p className="text-center text-sm">
+          <Link to="/forgot-password" state={{ userName: userName.trim() }} className="font-medium text-primary hover:underline">
+            Forgot password?
+          </Link>
+        </p>
       </form>
     </AuthLayout>
   )
