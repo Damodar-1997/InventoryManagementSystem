@@ -159,7 +159,9 @@ public sealed record SaleProduct(
     Guid? MatchedUnitId,
     Guid? CategoryId,
     // ImageId changes when the picture changes, so the screen knows to fetch it again. Null: no picture.
-    Guid? ImageId);
+    Guid? ImageId,
+    string? Brand = null,
+    string? Model = null);
 
 // ---- Invoices ------------------------------------------------------------------------------------------------------
 

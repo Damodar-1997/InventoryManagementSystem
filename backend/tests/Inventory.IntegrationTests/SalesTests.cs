@@ -254,8 +254,14 @@ public class SalesTests(PostgresApi api)
         var only = list.GetProperty("items").EnumerateArray().ShouldHaveSingleItem();
         only.GetProperty("brand").GetString().ShouldBe("Samsung");
         only.GetProperty("model").GetString().ShouldBe("Galaxy S24");
-        (await ReadAsync(await shop.Owner.GetAsync(U($"/api/v1/sales/billing/products?q=galaxy&warehouseId={shop.WarehouseId}"), Ct)))
-            .EnumerateArray().Select(p => p.GetProperty("name").GetString()).ShouldBe(["Phone 128 GB"]);
+        var tile = (await ReadAsync(await shop.Owner.GetAsync(U($"/api/v1/sales/billing/products?q=galaxy&warehouseId={shop.WarehouseId}"), Ct))).EnumerateArray().ShouldHaveSingleItem();
+        tile.GetProperty("name").GetString().ShouldBe("Phone 128 GB");
+        // The billing and Record stock tiles show brand and model.
+        tile.GetProperty("brand").GetString().ShouldBe("Samsung");
+        tile.GetProperty("model").GetString().ShouldBe("Galaxy S24");
+        var stockRow = (await ReadAsync(await shop.Owner.GetAsync(U($"/api/v1/inventory/stock?q=galaxy&warehouseId={shop.WarehouseId}"), Ct))).GetProperty("items").EnumerateArray().ShouldHaveSingleItem();
+        stockRow.GetProperty("brand").GetString().ShouldBe("Samsung");
+        stockRow.GetProperty("model").GetString().ShouldBe("Galaxy S24");
         (await ReadAsync(await shop.Owner.GetAsync(U("/api/v1/products/lookup?q=s24"), Ct)))
             .EnumerateArray().Select(p => p.GetProperty("name").GetString()).ShouldBe(["Phone 128 GB"]);
 

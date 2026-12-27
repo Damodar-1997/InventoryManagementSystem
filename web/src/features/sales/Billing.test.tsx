@@ -98,7 +98,7 @@ const invoice: InvoiceView = {
   canCancel: true,
 }
 
-const tea: SaleProduct = { ...soap, id: 'p-2', sku: 'TEA-1', name: 'Assam Tea 250 g', gstRate: 5, available: 0, imageId: null, units: [{ ...soap.units[0]!, price: 120, mrp: null }] }
+const tea: SaleProduct = { ...soap, id: 'p-2', sku: 'TEA-1', name: 'Assam Tea 250 g', brand: 'Tata', model: 'Gold', gstRate: 5, available: 0, imageId: null, units: [{ ...soap.units[0]!, price: 120, mrp: null }] }
 
 const cashier = (permissions = ['sales.invoice.create']) =>
   meContext({ enabledFeatures: ['PRODUCTS', 'INVENTORY', 'SALES', 'CUSTOMERS', 'GST'], permissions })
@@ -148,6 +148,9 @@ describe('billing counter', () => {
     const teaTile = screen.getByRole('group', { name: /^Assam Tea 250 g/ })
     expect(within(teaTile).getByText('AT')).toBeInTheDocument()
     expect(within(teaTile).getByText('Out of stock')).toBeInTheDocument()
+    // Brand and model show under the name; a product without them shows neither.
+    expect(within(teaTile).getByText('Tata · Gold')).toBeInTheDocument()
+    expect(within(soapTile).queryByText(/ · /)).not.toBeInTheDocument()
     expect(productRequests[0]).toMatchObject({ browse: 'true', warehouseId: 'w-1' })
 
     await userEvent.click(screen.getByRole('button', { name: /^Tea/ }))

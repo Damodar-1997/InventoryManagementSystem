@@ -560,6 +560,8 @@ export interface StockRow {
   /** The product's picture (changes when the picture changes); null when there is none. */
   imageId: string | null
   categoryId: string | null
+  brand?: string | null
+  model?: string | null
 }
 
 export interface StockSummary {
@@ -967,6 +969,8 @@ export interface SaleProduct {
   categoryId: string | null
   /** Changes when the picture changes; null when there is none. */
   imageId: string | null
+  brand?: string | null
+  model?: string | null
 }
 
 export interface InvoiceLineRequest {

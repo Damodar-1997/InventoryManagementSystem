@@ -107,6 +107,8 @@ internal sealed class StockQueryService(
                 s.Value,
                 s.Product.ImageFileId,
                 s.Product.CategoryId,
+                s.Product.Brand,
+                s.Product.Model,
             })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         var cost = await views.CanSeeCostAsync(cancellationToken).ConfigureAwait(false);
@@ -116,7 +118,9 @@ internal sealed class StockQueryService(
             cost && r.OnHand > 0 ? decimal.Round(r.Value / r.OnHand, StockMath.CostDecimals) : null,
             cost ? decimal.Round(r.Value, 2) : null,
             r.ImageFileId,
-            r.CategoryId)).ToList();
+            r.CategoryId,
+            r.Brand,
+            r.Model)).ToList();
         return new PagedResult<StockRow>(items, page.Page, page.PageSize, total);
     }
 

@@ -382,7 +382,7 @@ All stock details of one product.
 | **Expired stock** | Expired stock removed from the shelf. |
 | **Correction** | Fix a mistake. A plus number adds stock; a minus number (like -5) removes it. |
 
-**Boxes:** Type, Warehouse, Date, Reason (or Note), then products with Quantity, Unit, Cost per unit, and Batch and Expiry if used. Products show as **pictures**, like the billing counter: category buttons on top, then the **first six** products (in **priority order**) as tiles with their stock in the chosen warehouse. Type in the search box (name, SKU or barcode) and the tiles change to the **matching products**; clear the search to see the first six again. Click **+ Add** on a tile to put it on the list (clicking the picture does nothing); the tile then says **On the list**. A barcode scanner adds the product at once. A product with no picture shows its first letters.
+**Boxes:** Type, Warehouse, Date, Reason (or Note), then products with Quantity, Unit, Cost per unit, and Batch and Expiry if used. Products show as **pictures**, like the billing counter: category buttons on top, then the **first six** products (in **priority order**) as tiles with their brand · model and stock in the chosen warehouse. Type in the search box (any product box: name, SKU, brand, model, category…, or scan a barcode) and the tiles change to the **matching products**; clear the search to see the first six again. Click **+ Add** on a tile to put it on the list (clicking the picture does nothing); the tile then says **On the list**. A barcode scanner adds the product at once. A product with no picture shows its first letters.
 
 - Saving a document changes stock at once.
 - To undo it, open it and click **Cancel document**. The stock goes back, and both stay on record.
@@ -418,7 +418,8 @@ Menu: **Sales & Billing**. The screen where the cashier makes bills.
 
 - **Search or scan a product (F2).**
 - **Categories:** tap a category to see its products as tiles.
-- Tap a product tile to add it. Use **+** and **−** to change the quantity.
+- Each tile shows the picture, name, **brand · model** (if the product has them), price and stock.
+- Click **+ Add** on a tile to add it (clicking the picture adds nothing). Use **+** and **−** to change the quantity.
 - A product with no stock shows **Out of stock**.
 
 ### Right side: the bill

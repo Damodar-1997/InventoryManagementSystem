@@ -239,6 +239,11 @@ function ProductTile({ product, width, line, onAdd, onQuantity }: {
           <Text style={styles.tileName} numberOfLines={2}>
             {product.name}
           </Text>
+          {(product.brand || product.model) && (
+            <Text style={styles.brand} numberOfLines={1}>
+              {[product.brand, product.model].filter(Boolean).join(' · ')}
+            </Text>
+          )}
           <Text style={styles.price}>
             {formatMoney(unit?.price ?? 0)} <Text style={styles.perUnit}>/ {unit?.code}</Text>
           </Text>
@@ -446,6 +451,7 @@ const styles = StyleSheet.create({
   onBill: { position: 'absolute', right: space.sm, top: space.sm, minWidth: 28, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 14, overflow: 'hidden', backgroundColor: colors.primary, color: colors.white, textAlign: 'center', fontSize: 13, fontWeight: '700' },
   tileBody: { paddingHorizontal: space.sm, paddingTop: space.sm, gap: 2 },
   tileName: { minHeight: 38, fontSize: 14, lineHeight: 19, fontWeight: '600', color: colors.text },
+  brand: { fontSize: 12, color: colors.muted },
   price: { fontSize: font.body, fontWeight: '700', color: colors.text },
   perUnit: { fontSize: 12, fontWeight: '400', color: colors.muted },
   stock: { fontSize: 12, color: colors.muted },

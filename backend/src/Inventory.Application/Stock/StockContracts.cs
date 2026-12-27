@@ -73,7 +73,9 @@ public sealed record StockRow(
     decimal? AverageCost,
     decimal? StockValue,
     Guid? ImageId = null,
-    Guid? CategoryId = null);
+    Guid? CategoryId = null,
+    string? Brand = null,
+    string? Model = null);
 
 public sealed record StockSummary(int ProductCount, int LowCount, int OutCount, decimal? StockValue);
 

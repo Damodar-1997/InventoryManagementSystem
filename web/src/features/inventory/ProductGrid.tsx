@@ -112,6 +112,7 @@ function Tile({ row, picked, busy, onAdd }: { row: StockRow; picked: boolean; bu
       </div>
       <div className="flex flex-1 flex-col gap-0.5 p-3">
         <span className="line-clamp-2 text-sm leading-snug font-medium">{row.name}</span>
+        {(row.brand || row.model) && <span className="truncate text-xs text-muted-foreground">{[row.brand, row.model].filter(Boolean).join(' · ')}</span>}
         <span className="font-mono text-xs text-muted-foreground">{row.sku}</span>
         <span className={cn('mt-auto text-xs', row.onHand <= 0 ? 'text-danger' : 'text-muted-foreground')}>
           {formatQty(row.onHand, row.unitDecimals)} {row.unitCode} in stock

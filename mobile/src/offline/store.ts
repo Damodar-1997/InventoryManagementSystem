@@ -97,6 +97,8 @@ function toSaleProduct(p: SyncProduct, available: number, matchedBarcode: string
     matchedUnitId,
     categoryId: p.categoryId,
     imageId: p.imageId,
+    brand: p.brand ?? null,
+    model: p.model ?? null,
   }
 }
 

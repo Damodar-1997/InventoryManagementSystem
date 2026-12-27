@@ -862,6 +862,7 @@ function ProductTile({ product, line, onAdd, onStep, onQuantity, onSettle }: {
       </div>
       <div className="flex flex-1 flex-col gap-1 p-3">
         <span className="line-clamp-2 text-sm leading-snug font-medium">{product.name}</span>
+        {(product.brand || product.model) && <span className="truncate text-xs text-muted-foreground">{[product.brand, product.model].filter(Boolean).join(' · ')}</span>}
         <span className="mt-auto flex items-baseline gap-1">
           <span className="text-base font-semibold tabular-nums">{formatMoney(unit.price)}</span>
           <span className="text-xs text-muted-foreground">/ {unit.code}</span>

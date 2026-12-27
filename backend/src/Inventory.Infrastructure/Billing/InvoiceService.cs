@@ -163,7 +163,7 @@ internal sealed class InvoiceService(
             var isScanned = id == scannedId;
             result.Add(new SaleProduct(
                 p.Id, p.Sku, p.Name, p.HsnCode, p.GstRate, p.PriceIncludesTax, CatalogNames.Of(p.TrackingMode), own.Sum(b => b.Available),
-                SaleUnits(sp), saleBatches, isScanned ? scanned!.Value.Code : null, isScanned ? scanned!.Value.UnitId : null, p.CategoryId, p.ImageFileId));
+                SaleUnits(sp), saleBatches, isScanned ? scanned!.Value.Code : null, isScanned ? scanned!.Value.UnitId : null, p.CategoryId, p.ImageFileId, p.Brand, p.Model));
         }
 
         return result;
