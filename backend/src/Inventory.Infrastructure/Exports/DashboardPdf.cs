@@ -28,7 +28,7 @@ internal static class DashboardPdf
         var layout = new PdfLayout(builder, landscape: false);
         layout.Heading(business, "Dashboard",
         [
-            $"Figures for {ExportText.Date(data.Today)} · the branches you work in · Currency: INR (₹)",
+            $"Figures for {ExportText.Date(data.Today)} · the branches you work in · {(data.Who == ReportWho.Mine ? "your own sales" : "sales of all users")} · Currency: INR (₹)",
             $"Exported {ExportText.DateTime(generatedLocal)}",
         ]);
 

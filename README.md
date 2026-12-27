@@ -71,6 +71,8 @@ npm run mobile:start
 > **Offline billing** needs the **Offline Billing** feature and the **sales.offline.create** permission (Owner, Manager, Billing Operator). Open the app once with internet so it saves the products; after that bills, payments and new customers are kept on the phone and sent by themselves. Problems a manager must decide are on the web under **Offline sync**. See [ADR 0013](docs/adr/0013-mobile-app-part-b-offline.md).
 >
 > **Forgot password** (web and phone) e-mails a 6-digit code from the business's own mailbox (Business Settings → E-mail). When there is no mailbox or no e-mail address, the Owner gets a notification to reset the password. Super Admin codes use the server's mailbox: set `Email:Platform:Host`, `Port`, `Security`, `UserName`, `FromAddress` and `FromName`, and keep `Email:Platform:Password` in user-secrets or an environment variable. See [ADR 0014](docs/adr/0014-forgot-password.md).
+>
+> **Shared stock and own sales.** Every user sees and sells all of the business's stock by default (permission `inventory.all_branches`; set it to Deny for a user to keep them to their ticked branches). Reports and the dashboard show **Everyone** or **Only mine** for Owner, Manager and Accountant (`reports.all_users`); everyone else sees only their own sales. See [ADR 0015](docs/adr/0015-shared-stock-and-own-sales.md).
 
 Health: `GET /health/live` (process up) and `GET /health/ready` (database reachable; 503 otherwise). API info: `GET /api/v1/system/info`.
 

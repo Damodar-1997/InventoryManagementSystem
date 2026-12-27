@@ -1,4 +1,4 @@
-import type { CategoryValue, DashboardView, SalesPeriod, SalesTrends, StockAlert, TopProduct } from '@ims/shared'
+import type { CategoryValue, DashboardView, ReportWho, SalesPeriod, SalesTrends, StockAlert, TopProduct } from '@ims/shared'
 import { AlertTriangle, Boxes, CalendarCheck, CalendarDays, CalendarRange, ChartPie, CircleX, HandCoins, Landmark, type LucideIcon, Package, Plus, Wallet } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { Link } from 'react-router'
@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils'
 import { formatMoney } from '../products/queries'
 import { formatDate } from '../inventory/queries'
 import { formatReportValue, useDashboard } from '../reports/queries'
+import { OnlyMineNote, WhoToggle } from '../reports/WhoToggle'
 
 /**
  * The business at a glance, laid out after the admin design: figure cards, a sales trend, stock health, best sellers
@@ -19,7 +20,10 @@ import { formatReportValue, useDashboard } from '../reports/queries'
  */
 export function DashboardPage() {
   const { context: me, has } = useCan()
-  const dashboard = useDashboard()
+  const [who, setWho] = useState<ReportWho>('all')
+  const dashboard = useDashboard(who)
+  const data = dashboard.data
+  const hasSales = data?.todaySales != null
   const canBill = has('sales.invoice.create') && (me?.enabledFeatures.includes('SALES') ?? false)
   return (
     <div className="mx-auto max-w-[1440px] space-y-6">
@@ -27,11 +31,13 @@ export function DashboardPage() {
         <div>
           <h1 className="font-heading text-2xl font-bold tracking-tight">Dashboard</h1>
           <p className="text-sm text-muted-foreground">
-            {me?.tenant ? `Welcome, ${me.user.fullName}.` : 'Welcome.'} Figures cover the branches you work in · Currency: INR (₹)
+            {me?.tenant ? `Welcome, ${me.user.fullName}.` : 'Welcome.'} Figures cover the branches you work in
+            {hasSales && (data.who === 'mine' ? ' · sales are your own bills' : ' · sales of all users')} · Currency: INR (₹)
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 print:hidden">
-          <DownloadButton path="/api/v1/dashboard/export" fallback="dashboard.pdf" label="Export PDF" title="Download the dashboard as a PDF" disabled={!dashboard.data} />
+          {hasSales && (data.canSeeEveryone ? <WhoToggle value={who} onChange={setWho} /> : <OnlyMineNote />)}
+          <DownloadButton path={`/api/v1/dashboard/export?who=${who}`} fallback="dashboard.pdf" label="Export PDF" title="Download the dashboard as a PDF" disabled={!data} />
           {canBill && (
             <Link to="/billing" className={buttonVariants()}>
               <Plus aria-hidden /> New bill

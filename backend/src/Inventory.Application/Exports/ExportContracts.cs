@@ -40,5 +40,5 @@ public interface IExportService
     Task<Result<ExportFile>> StockAsync(StockListQuery query, string? scope, CancellationToken cancellationToken);
 
     /// <summary>The dashboard as a PDF: the same cards, trend, stock health and lists the user sees on screen.</summary>
-    Task<Result<ExportFile>> DashboardAsync(CancellationToken cancellationToken);
+    Task<Result<ExportFile>> DashboardAsync(string? who, CancellationToken cancellationToken);
 }

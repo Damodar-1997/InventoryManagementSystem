@@ -14,11 +14,11 @@ internal static class ReportEndpoints
 {
     public static RouteGroupBuilder MapReportEndpoints(this RouteGroupBuilder api)
     {
-        api.MapGet("/dashboard", async (IReportService service, CancellationToken ct) => TypedResults.Ok(await service.DashboardAsync(ct)))
+        api.MapGet("/dashboard", async (string? who, IReportService service, CancellationToken ct) => TypedResults.Ok(await service.DashboardAsync(who, ct)))
             .WithTags("Reports")
             .AlwaysOn()
             .RequirePermission(PermissionCodes.DashboardView)
-            .WithSummary("Dashboard cards the user may see: stock, sales, profit (with products.cost.view) and customer dues.");
+            .WithSummary("Dashboard cards the user may see: stock, sales, profit (with products.cost.view) and customer dues; who=mine|all picks whose sales.");
 
         var reports = api.MapGroup("/reports").WithTags("Reports");
         reports.MapGet("/", async (IReportService service, CancellationToken ct) => TypedResults.Ok(await service.CatalogAsync(ct)))

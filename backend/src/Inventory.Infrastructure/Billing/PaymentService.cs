@@ -126,7 +126,7 @@ internal sealed class PaymentService(
                 NotificationTypes.PaymentReceived, NotificationSeverities.Info,
                 $"Payment received · {InvoiceEmailRenderer.Money(amount)}",
                 $"{locked.Name} paid by {method.Name} · receipt {receiptNo}",
-                payment.BranchId, BillingReferences.Payment, payment.Id, [PermissionCodes.SalesView, PermissionCodes.ReportsView], SkipActor: true), cancellationToken).ConfigureAwait(false);
+                payment.BranchId, BillingReferences.Payment, payment.Id, [PermissionCodes.SalesView, PermissionCodes.ReportsAllUsers], SkipActor: true), cancellationToken).ConfigureAwait(false);
             audit.Record(AuditActions.PaymentReceived, "sales_payment", payment.Id, newValues: new
             {
                 payment.ReceiptNo,

@@ -7,12 +7,13 @@ import { datePresets, formatReportValue } from './queries'
 
 const catalogue: ReportCatalogView = {
   reports: [
-    { code: 'sales-daily', name: 'Daily sales', group: 'Sales', description: 'Bills, tax and takings for each day.', filters: ['dates', 'warehouse'], defaultDays: null },
+    { code: 'sales-daily', name: 'Daily sales', group: 'Sales', description: 'Bills, tax and takings for each day.', filters: ['dates', 'warehouse', 'who'], defaultDays: null },
     { code: 'customer-ledger', name: 'Customer ledger', group: 'Customers', description: "A customer's account.", filters: ['customer', 'dates'], defaultDays: null },
     { code: 'low-stock', name: 'Low stock', group: 'Stock', description: 'Products at or below their minimum.', filters: ['warehouse', 'category', 'search'], defaultDays: null },
   ],
   warehouses: [{ id: 'w-1', name: 'Main branch · Main warehouse' }],
   categories: [],
+  canSeeEveryone: true,
 }
 
 const daily: ReportResult = {
@@ -35,6 +36,7 @@ const daily: ReportResult = {
   pageSize: 100,
   totalCount: 1,
   generatedAt: '2026-12-26T10:00:00Z',
+  who: 'all',
 }
 
 const reporter = (permissions: string[] = []) =>
@@ -89,6 +91,47 @@ describe('reports', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Print' }))
     expect(print).toHaveBeenCalled()
     print.mockRestore()
+  })
+
+  it('switches between everyone and only my own sales', async () => {
+    const asked: URL[] = []
+    mockApi({
+      'GET /api/v1/me/context': () => json(reporter()),
+      'GET /api/v1/reports': () => json(catalogue),
+      'GET /api/v1/reports/sales-daily': ({ url }) => {
+        asked.push(url)
+        return json(url.searchParams.get('who') === 'mine' ? { ...daily, who: 'mine', notes: ['Only the bills and receipts you made yourself.'] } : daily)
+      },
+    })
+    renderApp('/reports/sales-daily')
+
+    const whose = await screen.findByRole('radiogroup', { name: 'Whose sales' })
+    expect(within(whose).getByRole('radio', { name: 'Everyone' })).toHaveAttribute('aria-checked', 'true')
+    await waitFor(() => expect(asked.length).toBeGreaterThan(0))
+    expect(asked.at(-1)?.searchParams.has('who')).toBe(false)
+
+    await userEvent.click(within(whose).getByRole('radio', { name: 'Only mine' }))
+    await waitFor(() => expect(asked.at(-1)?.searchParams.get('who')).toBe('mine'))
+    expect(await screen.findByText('Only the bills and receipts you made yourself.')).toBeInTheDocument()
+    expect(within(whose).getByRole('radio', { name: 'Only mine' })).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('tells a user who may see only their own sales', async () => {
+    const asked: URL[] = []
+    mockApi({
+      'GET /api/v1/me/context': () => json(reporter()),
+      'GET /api/v1/reports': () => json({ ...catalogue, canSeeEveryone: false }),
+      'GET /api/v1/reports/sales-daily': ({ url }) => {
+        asked.push(url)
+        return json({ ...daily, who: 'mine' })
+      },
+    })
+    renderApp('/reports/sales-daily?who=all')
+
+    expect(await screen.findByText('Your own sales only')).toBeInTheDocument()
+    expect(screen.queryByRole('radiogroup', { name: 'Whose sales' })).not.toBeInTheDocument()
+    await waitFor(() => expect(asked.length).toBeGreaterThan(0))
+    expect(asked.at(-1)?.searchParams.has('who')).toBe(false)
   })
 
   it('asks for a customer before showing a ledger', async () => {
@@ -184,6 +227,8 @@ describe('dashboard', () => {
       ],
     },
     topProducts: [{ productId: 'p-1', name: 'Soap', sku: 'SOAP-1', category: 'Bath', quantity: 3, unitCode: 'PCS', sellingPrice: 118, amount: 354, available: 7, level: 'ok' }],
+    who: 'all',
+    canSeeEveryone: true,
   }
 
   it('shows only the cards the server sends, linked to their reports', async () => {
@@ -209,5 +254,41 @@ describe('dashboard', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Monthly' }))
     expect(screen.getByRole('button', { name: 'Monthly' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('listitem', { name: 'Nov: ₹487.00, 3 bills' })).toBeInTheDocument()
+  })
+
+  it("shows everybody's sales or only mine", async () => {
+    const asked: (string | null)[] = []
+    mockApi({
+      'GET /api/v1/me/context': () => json(reporter()),
+      'GET /api/v1/dashboard': ({ url }) => {
+        asked.push(url.searchParams.get('who'))
+        return json(url.searchParams.get('who') === 'mine' ? { ...board, who: 'mine', todaySales: { amount: 118, bills: 1 } } : board)
+      },
+      'GET /api/v1/system/info': () => json({ name: 'Inventory API', version: '0.1.0', environment: 'Test', databaseConfigured: true }),
+      'GET /health/ready': () => json({ status: 'Healthy' }),
+    })
+    renderApp('/')
+
+    const figures = await screen.findByRole('region', { name: 'Business figures' })
+    expect(within(figures).getByRole('link', { name: "Today's sales: ₹413.00" })).toBeInTheDocument()
+    expect(screen.getByText(/sales of all users/)).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Only mine' }))
+    expect(await within(figures).findByRole('link', { name: "Today's sales: ₹118.00" })).toBeInTheDocument()
+    expect(asked).toEqual(['all', 'mine'])
+    expect(screen.getByText(/sales are your own bills/)).toBeInTheDocument()
+  })
+
+  it('offers no switch to a user who may see only their own sales', async () => {
+    mockApi({
+      'GET /api/v1/me/context': () => json(reporter()),
+      'GET /api/v1/dashboard': () => json({ ...board, who: 'mine', canSeeEveryone: false }),
+      'GET /api/v1/system/info': () => json({ name: 'Inventory API', version: '0.1.0', environment: 'Test', databaseConfigured: true }),
+      'GET /health/ready': () => json({ status: 'Healthy' }),
+    })
+    renderApp('/')
+
+    expect(await screen.findByText('Your own sales only')).toBeInTheDocument()
+    expect(screen.queryByRole('radiogroup', { name: 'Whose sales' })).not.toBeInTheDocument()
   })
 })

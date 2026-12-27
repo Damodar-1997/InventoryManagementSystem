@@ -390,6 +390,12 @@ function BranchesTab({ user, readOnly }: { user: UserDetail; readOnly: boolean }
         <CardTitle>Branches</CardTitle>
         <CardDescription>The branches this user works in.</CardDescription>
       </CardHeader>
+      {user.effectivePermissions.includes('inventory.all_branches') && (
+        <p className="px-6 pb-3 text-sm text-muted-foreground">
+          This user can see and sell the stock of every branch (permission inventory.all_branches). The ticks below count only if you set that
+          permission to Deny on the Permissions tab.
+        </p>
+      )}
       <CardContent>
         <form
           className="space-y-3"

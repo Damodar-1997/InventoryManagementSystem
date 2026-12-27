@@ -188,6 +188,15 @@ The first screen after sign in. It shows how your business is doing today. You s
 
 Click a card to open its report.
 
+**Everyone or Only mine**
+
+Above the sales cards:
+
+- **Everyone** shows the sales of all users together (overall).
+- **Only mine** shows only the bills you made yourself (individual).
+
+Only the Owner, Manager and Accountant see this switch. Other people (for example a Billing Operator) always see only their own sales. They see the words **Your own sales only**. The stock cards are the same for everyone.
+
 **Other parts**
 
 - **Sales trend:** a bar chart of sales. Choose **Daily**, **Weekly** or **Monthly**.
@@ -400,7 +409,7 @@ Shows batches that have expired or will expire soon. **Expiring within:** Expire
 
 Menu: **Sales & Billing**. The screen where the cashier makes bills.
 
-> If you see "You are not assigned to any branch", ask your Owner to give you a branch in User Management.
+> If you see "You are not assigned to any branch", ask your Owner to give you a branch in User Management, or to set **See and sell the stock of every branch** back to **From roles** for you.
 
 ### Left side: products
 
@@ -535,6 +544,7 @@ Menu: **Reports**. Figures from your bills and stock, for the branches you work 
 | **Category** | One category only. |
 | **Search products** | Product, SKU or barcode. |
 | **Customer** | For the customer ledger. |
+| **Everyone / Only mine** | For sales, payment, customer outstanding and GST reports. **Everyone** = the sales of all users. **Only mine** = only the bills you made. Only the Owner, Manager and Accountant see this. Other people see **Your own sales only**. |
 | **Rows per page** | 100, 500 or 1,000 rows. |
 | **Excel / Word / PDF** | Download the **whole report** with your filters. Needs the Advanced Reports feature and the export permission. |
 | **Print** | Print the report. |
@@ -634,9 +644,22 @@ Give Full name, User name, Email, Mobile, a **temporary password**, the **Role**
 | **Owner** | Everything, including users, settings and the audit log. |
 | **Manager** | Daily work. Not users, settings or the audit log. |
 | **Inventory Manager** | Products and stock. |
-| **Billing Operator** | The billing counter: bills, payments, label printing. |
+| **Billing Operator** | The billing counter: bills, payments, label printing. Reports of their own sales. |
 | **Accountant** | Payments, money due, financial and GST reports. |
-| **Staff** | Basic billing and product lookup. |
+| **Staff** | Basic billing and product lookup. Reports of their own sales. |
+
+### Shared stock and own sales
+
+Two permissions decide what a person sees. You find them on the **Roles & permissions** tab of a user.
+
+| Permission | When it is on | When it is off (Deny) |
+|---|---|---|
+| **See and sell the stock of every branch** (`inventory.all_branches`) | The person sees and sells **all** the stock of the business. All users share the same stock. You do not need to tick branches. | The person sees and sells only the stock of the branches ticked on the **Branches** tab. |
+| **See the sales of all users** (`reports.all_users`) | Reports and the dashboard can show **Everyone** or **Only mine**. | The person sees only the bills they made themselves. |
+
+- **See and sell the stock of every branch** is **on for every role** at the start. To keep one person to their own branch, set it to **Deny** for that person, then tick their branch on the **Branches** tab.
+- **See the sales of all users** is on for the Owner, Manager and Accountant at the start.
+- Owners and Managers always see every branch.
 
 ### One user
 
@@ -778,7 +801,7 @@ You see only the tabs your role allows.
 
 | Tab | What it shows |
 |---|---|
-| **Home** | The dashboard: today's, this week's and this month's sales, what customers owe, low and out of stock, stock alerts and best sellers. Pull down to refresh. |
+| **Home** | The dashboard: today's, this week's and this month's sales, what customers owe, low and out of stock, stock alerts and best sellers. Owner, Manager and Accountant can choose **Everyone** or **Only mine**. Pull down to refresh. |
 | **Bill** | Make a bill. |
 | **Stock** | Products and how much stock you have. |
 | **Customers** | Customers and what they owe. |

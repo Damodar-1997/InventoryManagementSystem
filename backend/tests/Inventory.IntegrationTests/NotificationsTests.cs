@@ -74,7 +74,8 @@ public class NotificationsTests(PostgresApi api)
         var product = await ProductAsync(shop, "Tea 250g");
         var (_, managerToken) = await CreateUserAsync(api, shop.Tenant, "MANAGER");
         var (_, accountantToken) = await CreateUserAsync(api, shop.Tenant, [shop.BranchId], "ACCOUNTANT");
-        var (_, otherBranchToken) = await CreateUserAsync(api, shop.Tenant, [], "ACCOUNTANT");
+        var (otherBranchId, otherBranchToken) = await CreateUserAsync(api, shop.Tenant, [], "ACCOUNTANT");
+        await DenyAsync(api, shop.Tenant, otherBranchId, "inventory.all_branches");
         var (_, cashierToken) = await CreateUserAsync(api, shop.Tenant, [shop.BranchId], "BILLING_OPERATOR");
         using var manager = api.ClientWith(managerToken);
         using var accountant = api.ClientWith(accountantToken);
@@ -94,7 +95,7 @@ public class NotificationsTests(PostgresApi api)
             seen.GetProperty("readAt").ValueKind.ShouldBe(JsonValueKind.Null);
         }
 
-        // The cashier made it (and has no reports), the other accountant works in no branch, the other business never hears.
+        // The cashier made it (and sees only their own sales), the other accountant works in no branch, the other business never hears.
         (await NotificationsAsync(cashier, "new_bill")).ShouldBeEmpty();
         (await NotificationsAsync(otherBranch, "new_bill")).ShouldBeEmpty();
         (await NotificationsAsync(otherOwner)).ShouldBeEmpty();

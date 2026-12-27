@@ -214,6 +214,55 @@ public class ReportsTests(PostgresApi api)
     }
 
     [Fact]
+    public async Task Sales_reports_and_the_dashboard_show_everyone_or_only_my_own_bills()
+    {
+        api.RequireDatabase();
+        var (shop, soap, _, _, _) = await TradedShopAsync();
+        using var _shop = shop;
+
+        // A cashier of no branch still sells from the shop (inventory.all_branches by default): one soap, cash.
+        var (_, cashierToken) = await CreateUserAsync(api, shop.Tenant, "BILLING_OPERATOR");
+        using var cashier = api.ClientWith(cashierToken);
+        await ReadAsync(await cashier.PostAsJsonAsync(U("/api/v1/sales/invoices"), new
+        {
+            clientTransactionId = Guid.NewGuid(), warehouseId = shop.WarehouseId, lines = new[] { new { productId = soap, quantity = 1m } },
+            payments = new[] { new { paymentMethodId = shop.Methods["CASH"], amount = 118m } },
+        }, Ct), HttpStatusCode.Created);
+
+        // The cashier sees only their own bill and receipt, even when asking for everyone.
+        (await ReadAsync(await cashier.GetAsync(U("/api/v1/reports"), Ct))).GetProperty("canSeeEveryone").GetBoolean().ShouldBeFalse();
+        var mine = await ReportAsync(cashier, ReportCodes.SalesDaily, "who=all");
+        mine.GetProperty("who").GetString().ShouldBe("mine");
+        mine.GetProperty("totals").GetProperty("total").GetDecimal().ShouldBe(118m);
+        mine.GetProperty("notes").EnumerateArray().Select(n => n.GetString()).ShouldContain("Only the bills and receipts you made yourself.");
+        (await ReportAsync(cashier, ReportCodes.PaymentCollection)).GetProperty("totals").GetProperty("amount").GetDecimal().ShouldBe(118m);
+        (await ReportAsync(cashier, ReportCodes.CustomerOutstanding)).GetProperty("rows").GetArrayLength().ShouldBe(0);
+        (await ReportAsync(cashier, ReportCodes.SalesByProduct)).GetProperty("rows").GetArrayLength().ShouldBe(1);
+        var cashierBoard = await ReadAsync(await cashier.GetAsync(U("/api/v1/dashboard"), Ct));
+        cashierBoard.GetProperty("who").GetString().ShouldBe("mine");
+        cashierBoard.GetProperty("todaySales").GetProperty("amount").GetDecimal().ShouldBe(118m);
+        cashierBoard.GetProperty("customerDues").GetDecimal().ShouldBe(0m);
+
+        // The owner sees everybody by default (413 of their own + 118), or only their own.
+        (await ReadAsync(await shop.Owner.GetAsync(U("/api/v1/reports"), Ct))).GetProperty("canSeeEveryone").GetBoolean().ShouldBeTrue();
+        var everyone = await ReportAsync(shop.Owner, ReportCodes.SalesDaily);
+        everyone.GetProperty("who").GetString().ShouldBe("all");
+        everyone.GetProperty("totals").GetProperty("total").GetDecimal().ShouldBe(531m);
+        (await ReportAsync(shop.Owner, ReportCodes.SalesDaily, "who=mine")).GetProperty("totals").GetProperty("total").GetDecimal().ShouldBe(413m);
+        (await ReportAsync(shop.Owner, ReportCodes.PaymentCollection, "who=all")).GetProperty("totals").GetProperty("amount").GetDecimal().ShouldBe(354m);
+        (await ReadAsync(await shop.Owner.GetAsync(U("/api/v1/dashboard"), Ct))).GetProperty("todaySales").GetProperty("amount").GetDecimal().ShouldBe(531m);
+        var ownBoard = await ReadAsync(await shop.Owner.GetAsync(U("/api/v1/dashboard?who=mine"), Ct));
+        ownBoard.GetProperty("who").GetString().ShouldBe("mine");
+        ownBoard.GetProperty("canSeeEveryone").GetBoolean().ShouldBeTrue();
+        ownBoard.GetProperty("todaySales").GetProperty("amount").GetDecimal().ShouldBe(413m);
+
+        // Stock reports are not per person, and a wrong choice is refused.
+        (await ReportAsync(cashier, ReportCodes.StockAvailability)).TryGetProperty("who", out var who).ShouldBeTrue();
+        who.ValueKind.ShouldBe(JsonValueKind.Null);
+        await shop.Owner.GetAsync(U($"/api/v1/reports/{ReportCodes.SalesDaily}?who=boss"), Ct).ShouldFailAsync(HttpStatusCode.BadRequest, "validation_failed");
+    }
+
+    [Fact]
     public async Task Every_report_respects_permissions_features_branches_and_tenants()
     {
         api.RequireDatabase();
@@ -230,17 +279,26 @@ public class ReportsTests(PostgresApi api)
             (await ReportAsync(shop.Owner, report.Code, QueryFor(report.Code))).GetProperty("code").GetString().ShouldBe(report.Code);
         }
 
-        // Staff hold no report permission: the catalogue and every report are refused; the dashboard shows no sales.
+        // Staff make bills but may not see other people's: they get the sales reports of their own bills (none yet), never
+        // Everyone, and no customer, cost or valuation report; the dashboard shows their own sales and no stock value.
         var (_, staffToken) = await CreateUserAsync(api, shop.Tenant, [shop.BranchId], "STAFF");
         using var staff = api.ClientWith(staffToken);
-        await staff.GetAsync(U("/api/v1/reports"), Ct).ShouldFailAsync(HttpStatusCode.Forbidden, "permission_denied");
-        foreach (var report in ReportCatalog.All)
-        {
-            await staff.GetAsync(U($"/api/v1/reports/{report.Code}?{QueryFor(report.Code)}"), Ct).ShouldFailAsync(HttpStatusCode.Forbidden, "permission_denied");
-        }
+        var staffCatalogue = await ReadAsync(await staff.GetAsync(U("/api/v1/reports"), Ct));
+        staffCatalogue.GetProperty("canSeeEveryone").GetBoolean().ShouldBeFalse();
+        var staffReports = staffCatalogue.GetProperty("reports").EnumerateArray().Select(r => r.GetProperty("code").GetString()).ToList();
+        staffReports.ShouldContain(ReportCodes.SalesDaily);
+        staffReports.ShouldNotContain(ReportCodes.CustomerOutstanding);
+        staffReports.ShouldNotContain(ReportCodes.InventoryValuation);
+        var staffSales = await ReportAsync(staff, ReportCodes.SalesDaily, "who=all");
+        staffSales.GetProperty("who").GetString().ShouldBe("mine");
+        staffSales.GetProperty("rows").GetArrayLength().ShouldBe(0);
+        await staff.GetAsync(U($"/api/v1/reports/{ReportCodes.InventoryValuation}"), Ct).ShouldFailAsync(HttpStatusCode.Forbidden, "permission_denied");
+        await staff.GetAsync(U($"/api/v1/reports/{ReportCodes.CustomerOutstanding}"), Ct).ShouldFailAsync(HttpStatusCode.Forbidden, "permission_denied");
 
-        var staffBoard = await ReadAsync(await staff.GetAsync(U("/api/v1/dashboard"), Ct));
-        staffBoard.GetProperty("todaySales").ValueKind.ShouldBe(JsonValueKind.Null);
+        var staffBoard = await ReadAsync(await staff.GetAsync(U("/api/v1/dashboard?who=all"), Ct));
+        staffBoard.GetProperty("who").GetString().ShouldBe("mine");
+        staffBoard.GetProperty("canSeeEveryone").GetBoolean().ShouldBeFalse();
+        staffBoard.GetProperty("todaySales").GetProperty("amount").GetDecimal().ShouldBe(0m);
         staffBoard.GetProperty("stockValue").ValueKind.ShouldBe(JsonValueKind.Null);
 
         // An accountant sees sales but not stock reports, and no cost or profit.
@@ -255,8 +313,9 @@ public class ReportsTests(PostgresApi api)
         sales.GetProperty("totals").GetProperty("total").GetDecimal().ShouldBe(413m);
         sales.GetProperty("columns").EnumerateArray().Select(c => c.GetProperty("key").GetString()).ShouldNotContain("profit");
 
-        // An accountant of no branch sees nothing.
-        var (_, elsewhereToken) = await CreateUserAsync(api, shop.Tenant, [], "ACCOUNTANT");
+        // An accountant of no branch, without inventory.all_branches, sees nothing.
+        var (elsewhereId, elsewhereToken) = await CreateUserAsync(api, shop.Tenant, [], "ACCOUNTANT");
+        await DenyAsync(api, shop.Tenant, elsewhereId, "inventory.all_branches");
         using var elsewhere = api.ClientWith(elsewhereToken);
         (await ReportAsync(elsewhere, ReportCodes.SalesDaily)).GetProperty("rows").GetArrayLength().ShouldBe(0);
         (await ReportAsync(elsewhere, ReportCodes.PaymentCollection)).GetProperty("rows").GetArrayLength().ShouldBe(0);

@@ -16,6 +16,12 @@ public static class PermissionCodes
     public const string OrgManage = "org.manage";
     public const string ReportsView = "reports.view";
 
+    /// <summary>Reports and the dashboard may show everybody's sales (Everyone); without it only the user's own.</summary>
+    public const string ReportsAllUsers = "reports.all_users";
+
+    /// <summary>Work with the stock of every branch and warehouse; without it only the branches assigned to the user.</summary>
+    public const string InventoryAllBranches = "inventory.all_branches";
+
     // Catalog
     public const string ProductsView = "products.view";
     public const string ProductsManage = "products.manage";

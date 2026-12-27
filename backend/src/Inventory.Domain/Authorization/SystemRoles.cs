@@ -35,7 +35,7 @@ public static class SystemRoles
 
         new(InventoryManager, "Inventory Manager", "Products, stock, transfers and purchase receiving.", false,
             Set([
-                DashboardView, ReportsView, OrgView,
+                DashboardView, ReportsView, OrgView, InventoryAllBranches,
                 ProductsView, ProductsManage, ProductsImport, ProductsCostView, ProductsExport, CategoriesManage, UnitsManage, BarcodesManage, LabelsPrint,
                 InventoryView, InventoryLedgerView, InventoryExport, InventoryOpeningStock, InventoryStockIn, InventoryStockOut, InventoryAdjust,
                 InventoryCount, InventoryBatchManage, InventoryExpiryView, InventoryTransfer, InventoryTransferReceive,
@@ -45,7 +45,7 @@ public static class SystemRoles
 
         new(BillingOperator, "Billing Operator", "Billing counter: invoices, payments and the cash drawer.", false,
             Set([
-                DashboardView, ProductsView, InventoryView, LabelsPrint,
+                DashboardView, ReportsView, ProductsView, InventoryView, InventoryAllBranches, LabelsPrint,
                 CustomersView, CustomersManage,
                 SalesView, SalesInvoiceCreate, SalesInvoiceReprint, SalesPaymentCollect, SalesReturnCreate, SalesQuotationManage,
                 FinanceCashOpen, FinanceCashClose,
@@ -54,7 +54,7 @@ public static class SystemRoles
 
         new(Accountant, "Accountant", "Money: payments, expenses, receivables, payables and financial reports.", false,
             Set([
-                DashboardView, ReportsView, ProductsView,
+                DashboardView, ReportsView, ReportsAllUsers, ProductsView, InventoryAllBranches,
                 CustomersView, SuppliersView, SalesView, PurchasesView,
                 PurchasesBillCreate, PurchasesPaymentCreate, SalesPaymentCollect, SalesCreditNoteCreate,
                 ReportsGstView,
@@ -64,7 +64,17 @@ public static class SystemRoles
             ])),
 
         new(Staff, "Staff", "Basic billing and product lookup.", false,
-            Set([DashboardView, ProductsView, InventoryView, CustomersView, SalesInvoiceCreate, NotificationsView, MobileUse])),
+            Set([DashboardView, ReportsView, ProductsView, InventoryView, InventoryAllBranches, CustomersView, SalesInvoiceCreate, NotificationsView, MobileUse])),
+    ];
+
+    /// <summary>
+    /// Defaults added to a role after businesses already existed. When <c>WithPermission</c> first appears in the
+    /// catalogue, every business's copy of <c>Role</c> also gets <c>Permission</c> (CatalogSynchronizer), once.
+    /// </summary>
+    public static IReadOnlyList<(string WithPermission, string Role, string Permission)> LaterDefaults { get; } =
+    [
+        (ReportsAllUsers, BillingOperator, ReportsView),
+        (ReportsAllUsers, Staff, ReportsView),
     ];
 
     public static IReadOnlyList<RoleDefinition> All { get; } = [SuperAdminRole, .. TenantRoles];

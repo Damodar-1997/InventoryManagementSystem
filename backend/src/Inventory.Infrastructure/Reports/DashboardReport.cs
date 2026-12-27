@@ -11,8 +11,9 @@ namespace Inventory.Infrastructure.Reports;
 
 /// <summary>
 /// Dashboard cards. Each card needs its module's feature and permission (costs, profit and stock value also
-/// products.cost.view), and counts only the warehouses the user may work in. Purchase and supplier cards come with
-/// Purchases (Phase 4).
+/// products.cost.view), and counts only the warehouses the user may work in. Sales cards count everybody's bills with
+/// reports.all_users and sales.view (unless the user asks for their own), else only the user's own bills; a user who makes
+/// bills without sales.view sees their own sales too. Purchase and supplier cards come with Purchases (Phase 4).
 /// </summary>
 internal sealed partial class ReportService
 {
@@ -23,9 +24,13 @@ internal sealed partial class ReportService
     private const int AlertCount = 5;
     private const int CategoryCount = 3;
 
-    public async Task<DashboardView> DashboardAsync(CancellationToken cancellationToken)
+    public async Task<DashboardView> DashboardAsync(string? who, CancellationToken cancellationToken)
     {
         var granted = await permissions.GetEffectiveAsync(cancellationToken).ConfigureAwait(false);
+        var canSeeEveryone = CanSeeEveryone(granted);
+        Guid? only = canSeeEveryone && !string.Equals(who?.Trim(), ReportWho.Mine, StringComparison.OrdinalIgnoreCase)
+            ? null
+            : context.UserId ?? Guid.Empty;
         async Task<bool> Can(string feature, params string[] needed) =>
             needed.All(granted.Contains) && await features.IsEnabledAsync(feature, cancellationToken).ConfigureAwait(false);
 
@@ -98,12 +103,14 @@ internal sealed partial class ReportService
         var monthStart = new DateOnly(today.Year, today.Month, 1);
         var weekStart = WeekStart(today);
         var yearStart = FiscalStart(today);
-        if (await Can(FeatureCodes.Sales, PermissionCodes.SalesView).ConfigureAwait(false))
+        if (await Can(FeatureCodes.Sales, PermissionCodes.SalesView).ConfigureAwait(false)
+            || await Can(FeatureCodes.Sales, PermissionCodes.SalesInvoiceCreate).ConfigureAwait(false))
         {
             DateOnly[] starts = [today.AddDays(1 - TrendDays), weekStart.AddDays(-7 * (TrendWeeks - 1)), monthStart.AddMonths(1 - TrendMonths), yearStart];
             var first = starts.Min();
             var days = await db.SalesInvoices.AsNoTracking()
-                .Where(i => scope.Contains(i.WarehouseId) && i.Status == InvoiceStatus.Posted && i.InvoiceDate >= first && i.InvoiceDate <= today)
+                .Where(i => scope.Contains(i.WarehouseId) && (only == null || i.CreatedBy == only) && i.Status == InvoiceStatus.Posted
+                    && i.InvoiceDate >= first && i.InvoiceDate <= today)
                 .GroupBy(i => i.InvoiceDate)
                 .Select(g => new { Date = g.Key, Amount = g.Sum(i => i.GrandTotal), Bills = g.Count(), Taxable = g.Sum(i => i.TaxableAmount), Cost = g.Sum(i => i.CostTotal) })
                 .ToListAsync(cancellationToken).ConfigureAwait(false);
@@ -142,7 +149,7 @@ internal sealed partial class ReportService
                 Periods(Enumerable.Range(0, TrendMonths).Select(i => monthStart.AddMonths(i + 1 - TrendMonths)), d => d.AddMonths(1),
                     d => d.ToString("MMM", CultureInfo.InvariantCulture)));
 
-            var sold = await SoldLines(scope, monthStart, today)
+            var sold = await SoldLines(scope, monthStart, today, only)
                 .GroupBy(l => l.ProductId)
                 .Select(g => new { ProductId = g.Key, Quantity = g.Sum(l => l.BaseQuantity), Amount = g.Sum(l => l.Total) })
                 .OrderByDescending(x => x.Amount).Take(TopProductCount)
@@ -169,7 +176,7 @@ internal sealed partial class ReportService
             && await Can(FeatureCodes.Customers, PermissionCodes.CustomersView).ConfigureAwait(false))
         {
             var due = await db.SalesInvoices.AsNoTracking()
-                .Where(i => scope.Contains(i.WarehouseId) && i.Status == InvoiceStatus.Posted && i.AmountDue > 0)
+                .Where(i => scope.Contains(i.WarehouseId) && (only == null || i.CreatedBy == only) && i.Status == InvoiceStatus.Posted && i.AmountDue > 0)
                 .GroupBy(_ => 1)
                 .Select(g => new { Amount = g.Sum(i => i.AmountDue), Customers = g.Select(i => i.CustomerId).Distinct().Count() })
                 .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
@@ -179,7 +186,8 @@ internal sealed partial class ReportService
 
         return new DashboardView(
             today, products, categories, available, stockValue, healthy, low, outOfStock, alerts, byCategory,
-            todaySales, weekSales, monthSales, yearSales, profit, margin, dues, debtors, trends, top);
+            todaySales, weekSales, monthSales, yearSales, profit, margin, dues, debtors, trends, top,
+            only is null ? ReportWho.Everyone : ReportWho.Mine, canSeeEveryone);
     }
 
     private static string LevelCode(StockLevel level) => level switch

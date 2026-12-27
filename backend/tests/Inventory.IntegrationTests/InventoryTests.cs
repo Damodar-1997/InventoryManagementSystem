@@ -378,9 +378,13 @@ public class InventoryTests(PostgresApi api)
         await staff.GetAsync(U("/api/v1/inventory/movements"), Ct).ShouldFailAsync(HttpStatusCode.Forbidden, "permission_denied");
         await staff.PutAsJsonAsync(U("/api/v1/inventory/settings"), new { allowNegativeStock = true }, Ct).ShouldFailAsync(HttpStatusCode.Forbidden, "permission_denied");
 
-        // A staff user not assigned to any branch sees no warehouse at all.
-        var (_, unassignedToken) = await CreateUserAsync(api, shop.Tenant, "STAFF");
+        // A staff user of no branch still sees all the stock, because every role has inventory.all_branches by default ...
+        var (unassignedId, unassignedToken) = await CreateUserAsync(api, shop.Tenant, "STAFF");
         using var unassigned = api.ClientWith(unassignedToken);
+        (await StockAsync(unassigned, product)).GetProperty("onHand").GetDecimal().ShouldBe(6m);
+
+        // ... and with it taken away sees no warehouse at all.
+        await DenyAsync(api, shop.Tenant, unassignedId, "inventory.all_branches");
         (await StockAsync(unassigned, product)).GetProperty("onHand").GetDecimal().ShouldBe(0m);
         await unassigned.GetAsync(U($"/api/v1/inventory/stock?warehouseId={shop.WarehouseId}"), Ct).ShouldFailAsync(HttpStatusCode.NotFound, "not_found");
 

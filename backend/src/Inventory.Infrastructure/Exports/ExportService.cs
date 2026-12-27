@@ -225,7 +225,7 @@ internal sealed class ExportService(
 
     private static bool IsFull(string? scope) => string.Equals(scope?.Trim(), ExportScopes.All, StringComparison.OrdinalIgnoreCase);
 
-    public async Task<Result<ExportFile>> DashboardAsync(CancellationToken cancellationToken)
+    public async Task<Result<ExportFile>> DashboardAsync(string? who, CancellationToken cancellationToken)
     {
         var allowed = await permissions.EnsureAsync(PermissionCodes.DashboardView, cancellationToken).ConfigureAwait(false);
         if (allowed.IsFailure)
@@ -234,7 +234,7 @@ internal sealed class ExportService(
         }
 
         // The dashboard service leaves out every card the business's features or the user's permissions do not allow.
-        var view = await reports.DashboardAsync(cancellationToken).ConfigureAwait(false);
+        var view = await reports.DashboardAsync(who, cancellationToken).ConfigureAwait(false);
         var table = await TableAsync("Dashboard", [], [], [], [], null, [], cancellationToken).ConfigureAwait(false);
         var content = DashboardPdf.Write(view, table.BusinessName, table.GeneratedLocal, table.Zone);
         await AuditAsync("dashboard", new { Format = ExportFormats.Pdf }, cancellationToken).ConfigureAwait(false);

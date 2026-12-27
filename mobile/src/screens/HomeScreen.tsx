@@ -1,19 +1,28 @@
-import { formatMoney, type DashboardView } from '@ims/shared'
+import { formatMoney, type DashboardView, type ReportWho } from '@ims/shared'
 import { useNavigation } from '@react-navigation/native'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { useAuth, useMe } from '../authContext'
 import { messageOf } from '../errors'
 import { api } from '../session'
 import { colors, font, space } from '../theme'
-import { Badge, Button, Card, ErrorBox, ListItem, Loading, Muted, Screen, Title } from '../ui'
+import { Badge, Button, Card, ErrorBox, ListItem, Loading, Muted, Screen, Segmented, Title } from '../ui'
 
-/** The dashboard: the same figures as the web dashboard, cut down to what fits a phone. */
+/**
+ * The dashboard: the same figures as the web dashboard, cut down to what fits a phone. Sales figures are everybody's or
+ * only the user's own bills; the server allows everybody's only with reports.all_users.
+ */
 export function HomeScreen() {
   const me = useMe()
   const { can } = useAuth()
   const navigation = useNavigation()
-  const dashboard = useQuery({ queryKey: ['dashboard'], queryFn: () => api.getJson<DashboardView>('/api/v1/dashboard') })
+  const [who, setWho] = useState<ReportWho>('all')
+  const dashboard = useQuery({
+    queryKey: ['dashboard', who],
+    queryFn: () => api.getJson<DashboardView>(`/api/v1/dashboard?who=${who}`),
+    placeholderData: keepPreviousData,
+  })
   const data = dashboard.data
 
   if (dashboard.isPending) return <Loading />
@@ -32,6 +41,20 @@ export function HomeScreen() {
 
       {data && (
         <>
+          {data.todaySales &&
+            (data.canSeeEveryone ? (
+              <Segmented
+                options={[
+                  { value: 'all', label: 'Everyone' },
+                  { value: 'mine', label: 'Only mine' },
+                ]}
+                value={who}
+                onChange={setWho}
+              />
+            ) : (
+              <Muted>Sales: your own bills only</Muted>
+            ))}
+
           <View style={styles.grid}>
             {data.todaySales && <Figure label="Today's sales" value={formatMoney(data.todaySales.amount)} detail={bills(data.todaySales.bills)} />}
             {data.weekSales && <Figure label="This week" value={formatMoney(data.weekSales.amount)} detail={bills(data.weekSales.bills)} />}

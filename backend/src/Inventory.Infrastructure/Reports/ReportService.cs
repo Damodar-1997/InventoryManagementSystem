@@ -1,3 +1,4 @@
+using Inventory.Application.Abstractions;
 using Inventory.Application.Authorization;
 using Inventory.Application.Features;
 using Inventory.Application.Reports;
@@ -16,7 +17,8 @@ namespace Inventory.Infrastructure.Reports;
 /// Read-only reports over the ledgers and documents (docs/design/07 §3.2). Each report checks the access its
 /// <see cref="ReportDefinition"/> declares (the endpoint gate checks it too), counts only the warehouses and branches the
 /// user may work in, and shows costs and profit only with products.cost.view. Tenant isolation comes from the
-/// DbContext filters and row-level security, as everywhere else.
+/// DbContext filters and row-level security, as everywhere else. Sales reports count everybody's bills only for users
+/// with reports.all_users and sales.view; everybody else sees only the bills and receipts they made (<see cref="ReportWho"/>).
 /// </summary>
 internal sealed partial class ReportService(
     InventoryDbContext db,
@@ -24,14 +26,21 @@ internal sealed partial class ReportService(
     IPermissionService permissions,
     IFeatureGate features,
     TenantTime time,
+    ITenantContext context,
     IClock clock) : IReportService
 {
     public const int DefaultPageSize = 100;
     public const int MaxPageSize = 1000;
     private const int MaxDays = 3660;
 
-    /// <summary>What a running report knows: its definition and filters, today, the warehouses in scope and whether costs show.</summary>
-    private sealed record Run(ReportDefinition Definition, ReportQuery Query, DateOnly Today, IReadOnlyList<Guid> Scope, bool CanSeeCost, bool AllRows = false);
+    private const string MineNote = "Only the bills and receipts you made yourself.";
+
+    /// <summary>
+    /// What a running report knows: its definition and filters, today, the warehouses in scope, whether costs show, and
+    /// the one user whose bills it counts (null = everybody).
+    /// </summary>
+    private sealed record Run(
+        ReportDefinition Definition, ReportQuery Query, DateOnly Today, IReadOnlyList<Guid> Scope, bool CanSeeCost, bool AllRows = false, Guid? OnlyUser = null);
 
     private sealed record ProductInfo(Guid Id, string Sku, string Name, string? Category, string Unit, decimal? MinStock, ProductStatus Status);
 
@@ -45,7 +54,7 @@ internal sealed partial class ReportService(
         }
 
         var reports = ReportCatalog.All
-            .Where(r => r.Features.All(f => enabled[f]) && r.Permissions.All(granted.Contains))
+            .Where(r => r.Features.All(f => enabled[f]) && r.Permissions.All(granted.Contains) && (r.AnyPermissions is not { Count: > 0 } any || any.Any(granted.Contains)))
             .Select(r => new ReportInfo(r.Code, r.Name, r.Group, r.Description, r.Filters, r.DefaultDays))
             .ToList();
         var places = (await warehouses.ListAsync(cancellationToken).ConfigureAwait(false))
@@ -54,7 +63,7 @@ internal sealed partial class ReportService(
             ? await db.Categories.AsNoTracking().Where(c => c.IsActive).OrderBy(c => c.Name).Select(c => new ReportOption(c.Id, c.Name))
                 .ToListAsync(cancellationToken).ConfigureAwait(false)
             : [];
-        return new ReportCatalogView(reports, places, categories);
+        return new ReportCatalogView(reports, places, categories, CanSeeEveryone(granted));
     }
 
     public Task<Result<ReportResult>> RunAsync(string code, ReportQuery query, CancellationToken cancellationToken) =>
@@ -90,6 +99,24 @@ internal sealed partial class ReportService(
             }
         }
 
+        if (definition.AnyPermissions is { Count: > 0 } anyOf
+            && !anyOf.Any((await permissions.GetEffectiveAsync(cancellationToken).ConfigureAwait(false)).Contains))
+        {
+            return (await permissions.EnsureAsync(anyOf[0], cancellationToken).ConfigureAwait(false)).Error!;
+        }
+
+        Guid? onlyUser = null;
+        if (definition.Filters.Contains(ReportFilters.Who))
+        {
+            var who = await OnlyUserAsync(query.Who, cancellationToken).ConfigureAwait(false);
+            if (who.IsFailure)
+            {
+                return who.Error!;
+            }
+
+            onlyUser = who.Value;
+        }
+
         var warehouseId = definition.Filters.Contains(ReportFilters.Warehouse) ? query.WarehouseId : null;
         var scope = await warehouses.ScopeAsync(warehouseId, cancellationToken).ConfigureAwait(false);
         if (scope is null)
@@ -103,7 +130,8 @@ internal sealed partial class ReportService(
             await time.TodayAsync(cancellationToken).ConfigureAwait(false),
             scope,
             await permissions.HasAsync(PermissionCodes.ProductsCostView, cancellationToken).ConfigureAwait(false),
-            allRows);
+            allRows,
+            onlyUser);
         return definition.Code switch
         {
             ReportCodes.SalesDaily => await SalesByPeriodAsync(run, Period.Day, cancellationToken).ConfigureAwait(false),
@@ -127,6 +155,26 @@ internal sealed partial class ReportService(
     }
 
     // ---- Shared pieces ------------------------------------------------------------------------------------------------
+
+    /// <summary>Everybody's sales need reports.all_users, and sales.view to see other people's bills at all.</summary>
+    private static bool CanSeeEveryone(IReadOnlySet<string> granted) =>
+        granted.Contains(PermissionCodes.ReportsAllUsers) && granted.Contains(PermissionCodes.SalesView);
+
+    /// <summary>
+    /// Whose bills to count: null (everybody) when the user may see everyone and did not ask for their own, else the
+    /// user. Asking for everyone without the permission quietly gives the user's own, never an error or other people's.
+    /// </summary>
+    private async Task<Result<Guid?>> OnlyUserAsync(string? who, CancellationToken ct)
+    {
+        var asked = who?.Trim().ToLowerInvariant();
+        if (asked is not (null or "" or ReportWho.Mine or ReportWho.Everyone))
+        {
+            return FieldErrors.For("who", "Choose mine or all.");
+        }
+
+        var everyone = CanSeeEveryone(await permissions.GetEffectiveAsync(ct).ConfigureAwait(false));
+        return everyone && asked != ReportWho.Mine ? (Guid?)null : context.UserId ?? Guid.Empty;
+    }
 
     /// <summary>The report's dates: the filter's, else the default start and today.</summary>
     private static Result<(DateOnly From, DateOnly To)> Range(Run run, DateOnly defaultFrom)
@@ -165,9 +213,19 @@ internal sealed partial class ReportService(
             size = Math.Max(rows.Count, 1);
         }
 
+        string? who = null;
+        if (run.Definition.Filters.Contains(ReportFilters.Who))
+        {
+            who = run.OnlyUser is null ? ReportWho.Everyone : ReportWho.Mine;
+            if (run.OnlyUser is not null)
+            {
+                notes = [MineNote, .. notes ?? []];
+            }
+        }
+
         var pageRows = rows.Skip((int)Math.Min((long)(page - 1) * size, int.MaxValue)).Take(size).Cast<IReadOnlyDictionary<string, object?>>().ToList();
         return new ReportResult(
-            run.Definition.Code, run.Definition.Name, from, to, days, subject, columns, pageRows, totals, summary ?? [], notes ?? [], page, size, rows.Count, clock.UtcNow);
+            run.Definition.Code, run.Definition.Name, from, to, days, subject, columns, pageRows, totals, summary ?? [], notes ?? [], page, size, rows.Count, clock.UtcNow, who);
     }
 
     /// <summary>Products matching the category (with its sub-categories) and search filters.</summary>

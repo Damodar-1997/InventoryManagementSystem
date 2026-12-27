@@ -24,12 +24,13 @@ internal sealed partial class ReportService
 
     private async Task<Result<ReportResult>> SalesByPeriodAsync(Run run, Period period, CancellationToken ct)
     {
+        var only = run.OnlyUser;
         var defaultFrom = period switch
         {
             Period.Day => new DateOnly(run.Today.Year, run.Today.Month, 1),
             Period.Week => WeekStart(run.Today).AddDays(-7 * 11),
             Period.Month => FiscalStart(run.Today),
-            _ => FiscalStart(await db.SalesInvoices.AsNoTracking().Where(i => run.Scope.Contains(i.WarehouseId))
+            _ => FiscalStart(await db.SalesInvoices.AsNoTracking().Where(i => run.Scope.Contains(i.WarehouseId) && (only == null || i.CreatedBy == only))
                 .MinAsync(i => (DateOnly?)i.InvoiceDate, ct).ConfigureAwait(false) ?? run.Today),
         };
         var range = Range(run, defaultFrom);
@@ -40,7 +41,7 @@ internal sealed partial class ReportService
 
         var (from, to) = range.Value;
         var days = await db.SalesInvoices.AsNoTracking()
-            .Where(i => run.Scope.Contains(i.WarehouseId) && i.InvoiceDate >= from && i.InvoiceDate <= to)
+            .Where(i => run.Scope.Contains(i.WarehouseId) && (only == null || i.CreatedBy == only) && i.InvoiceDate >= from && i.InvoiceDate <= to)
             .GroupBy(i => new { i.InvoiceDate, i.Status })
             .Select(g => new
             {
@@ -144,11 +145,12 @@ internal sealed partial class ReportService
         _ => string.Create(CultureInfo.InvariantCulture, $"FY {start.Year}-{(start.Year + 1) % 100:D2}"),
     };
 
-    /// <summary>Lines of issued bills in the period and the warehouses in scope.</summary>
-    private IQueryable<SoldLine> SoldLines(IReadOnlyList<Guid> scope, DateOnly first, DateOnly last) =>
+    /// <summary>Lines of issued bills in the period and the warehouses in scope; only <paramref name="onlyUser"/>'s bills when given.</summary>
+    private IQueryable<SoldLine> SoldLines(IReadOnlyList<Guid> scope, DateOnly first, DateOnly last, Guid? onlyUser = null) =>
         from item in db.SalesInvoiceItems.AsNoTracking()
         join invoice in db.SalesInvoices.AsNoTracking() on item.InvoiceId equals invoice.Id
         where scope.Contains(invoice.WarehouseId) && invoice.Status == InvoiceStatus.Posted && invoice.InvoiceDate >= first && invoice.InvoiceDate <= last
+            && (onlyUser == null || invoice.CreatedBy == onlyUser)
         select new SoldLine
         {
             ProductId = item.ProductId,
@@ -182,7 +184,7 @@ internal sealed partial class ReportService
         }
 
         var (from, to) = range.Value;
-        var lines = SoldLines(run.Scope, from, to);
+        var lines = SoldLines(run.Scope, from, to, run.OnlyUser);
         if (HasProductFilter(run.Query))
         {
             var ids = (await FilteredProductsAsync(run.Query, ct).ConfigureAwait(false)).Select(p => p.Id);
@@ -271,8 +273,9 @@ internal sealed partial class ReportService
         var start = await time.StartOfDayAsync(from, ct).ConfigureAwait(false);
         var end = await time.StartOfDayAsync(to.AddDays(1), ct).ConfigureAwait(false);
         var branches = (await warehouses.ListAsync(ct).ConfigureAwait(false)).Select(w => w.BranchId).Distinct().ToList();
+        var only = run.OnlyUser;
         var payments = await db.SalesPayments.AsNoTracking()
-            .Where(p => branches.Contains(p.BranchId) && p.PaymentDate >= start && p.PaymentDate < end)
+            .Where(p => branches.Contains(p.BranchId) && (only == null || p.CreatedBy == only) && p.PaymentDate >= start && p.PaymentDate < end)
             .Join(db.PaymentMethods.AsNoTracking(), p => p.PaymentMethodId, m => m.Id, (p, m) => new { Payment = p, Method = m.Name })
             .OrderBy(x => x.Payment.PaymentDate).ThenBy(x => x.Payment.Id)
             .Select(x => new
@@ -334,10 +337,12 @@ internal sealed partial class ReportService
 
         var (from, to) = range.Value;
         var (first, last) = (from, to);
+        var only = run.OnlyUser;
         var groups = await (
                 from item in db.SalesInvoiceItems.AsNoTracking()
                 join invoice in db.SalesInvoices.AsNoTracking() on item.InvoiceId equals invoice.Id
                 where run.Scope.Contains(invoice.WarehouseId) && invoice.Status == InvoiceStatus.Posted && invoice.InvoiceDate >= first && invoice.InvoiceDate <= last
+                    && (only == null || invoice.CreatedBy == only)
                 group new { item, invoice } by new { invoice.InvoiceType, item.GstRate, B2B = invoice.CustomerGstin != null } into g
                 select new
                 {
@@ -392,8 +397,9 @@ internal sealed partial class ReportService
 
     private async Task<Result<ReportResult>> CustomerOutstandingAsync(Run run, CancellationToken ct)
     {
+        var only = run.OnlyUser;
         var due = await db.SalesInvoices.AsNoTracking()
-            .Where(i => run.Scope.Contains(i.WarehouseId) && i.Status == InvoiceStatus.Posted && i.AmountDue > 0 && i.CustomerId != null)
+            .Where(i => run.Scope.Contains(i.WarehouseId) && (only == null || i.CreatedBy == only) && i.Status == InvoiceStatus.Posted && i.AmountDue > 0 && i.CustomerId != null)
             .Select(i => new { CustomerId = i.CustomerId!.Value, i.InvoiceDate, i.AmountDue })
             .ToListAsync(ct).ConfigureAwait(false);
         var ids = due.Select(d => d.CustomerId).Distinct().ToList();

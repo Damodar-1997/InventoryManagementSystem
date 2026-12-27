@@ -356,8 +356,11 @@ To see everyone who owes money: **Reports → Customer outstanding**.
 2. Click a report, for example **Daily sales**.
 3. Choose the dates: **Today**, **This month**, **Last month**, **This financial year**, or your own **From** and **To**.
 4. Choose a **Warehouse** or **Category** if you want.
-5. Read the **Summary** at the top and the table below.
-6. Click **Print** to print it.
+5. **Everyone or Only mine** (sales reports): choose **Everyone** for the sales of all users, or **Only mine** for only the bills you made. Only the Owner, Manager and Accountant see this. Other people always see only their own sales.
+6. Read the **Summary** at the top and the table below.
+7. Click **Print** to print it.
+
+The **Dashboard** has the same **Everyone / Only mine** switch above the sales cards.
 
 **Which report should I use?**
 
@@ -402,7 +405,7 @@ Only the Owner can do this.
 2. Type **Full name**, **User name**, **Email** and **Mobile**.
 3. Type a **temporary password**.
 4. Choose the **Role** (for a cashier: **Billing Operator**).
-5. Tick the **Branches** they work in.
+5. Tick the **Branches** they work in. (Every user sees all the stock at the start, so this matters only if you keep a person to their own branch. See [step 25](#25-change-what-one-user-may-do).)
 6. Click **Add user**.
 7. Tell the person their user name and temporary password **in person or by phone**. They choose their own password at first sign-in.
 
@@ -429,6 +432,23 @@ They cannot sign in any more. Their old bills stay. Click **Activate** to allow 
 1. Menu **User Management** → open the user → **Roles & permissions**.
 2. To change the job type, tick another **Role** and save.
 3. For one special permission only, use **Permission exceptions**: choose **Allow** or **Deny** next to it, and save.
+
+**Keep one person to the stock of their own branch**
+
+At the start, all users share the same stock. To change this for one person:
+
+1. Open the user → **Roles & permissions**.
+2. Find **See and sell the stock of every branch** (inventory.all_branches) → choose **Deny** → save.
+3. Open the **Branches** tab → tick their branch → save.
+
+Now this person sees and sells only the stock of that branch. To share all stock again, choose **From roles** and save.
+
+**Let a person see the sales of all users**
+
+1. Open the user → **Roles & permissions**.
+2. Find **See the sales of all users** (reports.all_users) → choose **Allow** → save.
+
+Owner, Manager and Accountant have it at the start. Without it, a person sees only the bills they made.
 
 ## 26. Connect WhatsApp
 
@@ -686,7 +706,9 @@ When the internet comes back, the bill is sent **by itself**. You do not need to
 | The forgot-password code does not come. | Check the spam folder. The business needs a mailbox in **Business Settings → E-mail**, and the person needs an e-mail address in **User Management**. |
 | It says my account is locked. | Wait a little, or ask your Owner to **Unlock** it. |
 | I cannot see a menu. | Your role or your business plan does not include it. Ask your Owner. |
-| "You are not assigned to any branch." | Owner: **User Management** → the user → **Branches** → tick a branch. |
+| "You are not assigned to any branch." | Owner: **User Management** → the user → **Branches** → tick a branch. Or set **See and sell the stock of every branch** back to **From roles** ([step 25](#25-change-what-one-user-may-do)). |
+| A user sees no stock, but the Owner does. | That user has **See and sell the stock of every branch** set to **Deny** and no branch ticked. See [step 25](#25-change-what-one-user-may-do). |
+| I see only my own sales in reports. | This is normal for a Billing Operator or Staff. Ask your Owner to **Allow** **See the sales of all users** if you need everyone's sales. |
 | The barcode does not scan. | Check that the barcode is added to the product. Click in the search box and scan again. |
 | No UPI QR code on the bill. | Add your **UPI ID** in **Business Settings → Billing**. |
 | WhatsApp bill did not reach the customer. | Check the number. Check **Business Settings → WhatsApp** says **Connected**. Send a test. |

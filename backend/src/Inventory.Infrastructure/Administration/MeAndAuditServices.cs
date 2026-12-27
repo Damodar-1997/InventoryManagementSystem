@@ -20,7 +20,7 @@ internal sealed class MeService(
     IFeatureGate features,
     ITenantAccessCache tenantAccess) : IMeService
 {
-    /// <summary>Owners and managers work in every branch; everybody else only in their assigned ones.</summary>
+    /// <summary>Owners and managers work in every branch; everybody else too with inventory.all_branches, else only in their assigned ones.</summary>
     private static readonly string[] AllBranchRoles = Stock.BranchAccessRules.AllBranchRoles;
 
     public async Task<Result<MeContext>> GetContextAsync(CancellationToken cancellationToken)
@@ -49,7 +49,7 @@ internal sealed class MeService(
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
         var branches = db.BranchSet.AsNoTracking().Where(b => b.IsActive);
-        if (!roleCodes.Any(AllBranchRoles.Contains))
+        if (!roleCodes.Any(AllBranchRoles.Contains) && !effectivePermissions.Contains(PermissionCodes.InventoryAllBranches))
         {
             var assigned = db.UserBranches.Where(ub => ub.UserId == userId).Select(ub => ub.BranchId);
             branches = branches.Where(b => assigned.Contains(b.Id));

@@ -93,11 +93,12 @@ describe('exporting a report', () => {
     reports: [{ code: 'sales-daily', name: 'Daily sales', group: 'Sales', description: 'Bills for each day.', filters: ['dates', 'warehouse'], defaultDays: null }],
     warehouses: [{ id: 'w-1', name: 'Main' }],
     categories: [],
+    canSeeEveryone: false,
   }
   const daily: ReportResult = {
     code: 'sales-daily', name: 'Daily sales', from: '2026-12-01', to: '2026-12-26', days: null, subject: null,
     columns: [{ key: 'period', label: 'Date', type: 'date', link: null }],
-    rows: [{ period: '2026-12-26' }], totals: null, summary: [], notes: [], page: 1, pageSize: 100, totalCount: 1, generatedAt: '2026-12-26T10:00:00Z',
+    rows: [{ period: '2026-12-26' }], totals: null, summary: [], notes: [], page: 1, pageSize: 100, totalCount: 1, generatedAt: '2026-12-26T10:00:00Z', who: null,
   }
   const context = (features: string[], permissions: string[]) =>
     meContext({ enabledFeatures: ['SALES', ...features], permissions: ['reports.view', 'sales.view', ...permissions] })
@@ -147,6 +148,7 @@ describe('exporting the dashboard', () => {
     today: '2026-12-27', products: 3, categories: 1, availableStock: 10, stockValue: null, healthyStock: null, lowStock: null, outOfStock: null,
     stockAlerts: null, stockValueByCategory: null, todaySales: { amount: 413, bills: 2 }, weekSales: null, monthSales: null, yearSales: null,
     monthGrossProfit: null, monthMargin: null, customerDues: null, customersWithDues: null, salesTrends: null, topProducts: null,
+    who: 'all', canSeeEveryone: true,
   }
 
   it('downloads the dashboard as a PDF', async () => {

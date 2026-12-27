@@ -155,6 +155,27 @@ internal sealed partial class CatalogSynchronizer(InventoryDbContext db, IClock 
             }
         }
 
+        // Older permissions that became defaults of a role together with one of the new ones.
+        var later = SystemRoles.LaterDefaults.Where(d => newPermissions.Contains(d.WithPermission)).ToList();
+        if (later.Count > 0)
+        {
+            var codes = later.Select(d => d.Permission).Distinct().ToList();
+            var ids = await db.Permissions.Where(p => codes.Contains(p.Code)).ToDictionaryAsync(p => p.Code, p => p.Id, ct).ConfigureAwait(false);
+            var roleIds = tenantRoles.Select(r => r.Id).ToList();
+            var held = (await db.RolePermissions.Where(rp => roleIds.Contains(rp.RoleId)).Select(rp => new { rp.RoleId, rp.PermissionId })
+                .ToListAsync(ct).ConfigureAwait(false)).Select(x => (x.RoleId, x.PermissionId)).ToHashSet();
+            foreach (var role in tenantRoles)
+            {
+                foreach (var code in later.Where(d => d.Role == role.Code).Select(d => d.Permission).Distinct())
+                {
+                    if (ids.TryGetValue(code, out var permissionId) && held.Add((role.Id, permissionId)))
+                    {
+                        db.RolePermissions.Add(new RolePermission { RoleId = role.Id, PermissionId = permissionId });
+                    }
+                }
+            }
+        }
+
         LogPermissionsGranted(newPermissions.Count, tenantRoles.Count);
     }
 

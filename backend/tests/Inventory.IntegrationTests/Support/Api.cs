@@ -102,6 +102,14 @@ internal static class Api
         return (user.GetProperty("id").GetGuid(), await FirstSignInAsync(api, userName, TemporaryPassword));
     }
 
+    /// <summary>Takes permissions away from one user (user overrides), e.g. inventory.all_branches to keep them to their branches.</summary>
+    public static async Task DenyAsync(PostgresApi api, TestTenant tenant, Guid userId, params string[] permissions)
+    {
+        using var owner = api.ClientWith(tenant.AdminToken);
+        (await owner.PutAsJsonAsync(U($"/api/v1/users/{userId}/permissions"),
+            new { overrides = permissions.Select(code => new { code, isGranted = false }).ToArray() }, Ct)).EnsureSuccessStatusCode();
+    }
+
     public static async Task<JsonElement> SetFeatureAsync(PostgresApi api, Guid tenantId, string feature, bool enable, bool cascade = false) =>
         await ReadAsync(await api.ClientWith(api.SuperAdminToken).PutAsJsonAsync(U($"/api/v1/platform/tenants/{tenantId}/features/{feature}"),
             new { enable, autoEnableDependencies = cascade, cascadeDisable = cascade, remarks = "test" }, Ct));

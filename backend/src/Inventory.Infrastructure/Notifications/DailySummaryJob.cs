@@ -164,7 +164,7 @@ internal sealed partial class DailySummaryJob(
                     $"Today's summary · {today.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)}",
                     string.Join(" · ", parts) + ".",
                     null, null, null,
-                    [PermissionCodes.SalesView, PermissionCodes.ReportsView],
+                    [PermissionCodes.SalesView, PermissionCodes.ReportsAllUsers],
                     DedupeKey: key,
                     AllBranchesOnly: true), ct).ConfigureAwait(false);
                 await db.SaveChangesAsync(ct).ConfigureAwait(false);

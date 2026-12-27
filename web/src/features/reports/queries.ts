@@ -1,4 +1,4 @@
-import type { DashboardView, ReportCatalogView, ReportResult, ReportValue, ReportValueType } from '@ims/shared'
+import type { DashboardView, ReportCatalogView, ReportResult, ReportValue, ReportValueType, ReportWho } from '@ims/shared'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { formatMoney } from '../products/queries'
@@ -8,7 +8,7 @@ export const reportKeys = {
   all: ['reports'] as const,
   catalogue: () => ['reports', 'catalogue'] as const,
   run: (code: string, query: string) => ['reports', 'run', code, query] as const,
-  dashboard: () => ['reports', 'dashboard'] as const,
+  dashboard: (who?: ReportWho) => (who ? (['reports', 'dashboard', who] as const) : (['reports', 'dashboard'] as const)),
 }
 
 /** The reports this user may open, with the warehouses and categories to filter by. */
@@ -26,8 +26,14 @@ export function useReport(code: string, query: string, enabled: boolean) {
   })
 }
 
-export function useDashboard() {
-  return useQuery({ queryKey: reportKeys.dashboard(), queryFn: () => api.getJson<DashboardView>('/api/v1/dashboard'), staleTime: 30_000 })
+/** The dashboard; `who` picks everybody's sales or only the user's own (the server allows Everyone only with reports.all_users). */
+export function useDashboard(who: ReportWho = 'all') {
+  return useQuery({
+    queryKey: reportKeys.dashboard(who),
+    queryFn: () => api.getJson<DashboardView>(`/api/v1/dashboard?who=${who}`),
+    staleTime: 30_000,
+    placeholderData: keepPreviousData,
+  })
 }
 
 const count = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 })

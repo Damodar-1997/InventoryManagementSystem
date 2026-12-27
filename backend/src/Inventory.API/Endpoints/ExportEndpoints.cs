@@ -40,7 +40,7 @@ internal static class ExportEndpoints
             }
         }
 
-        api.MapGet("/dashboard/export", async (IExportService service, CancellationToken ct) => File(await service.DashboardAsync(ct)))
+        api.MapGet("/dashboard/export", async (string? who, IExportService service, CancellationToken ct) => File(await service.DashboardAsync(who, ct)))
             .WithTags("Reports")
             .AlwaysOn()
             .RequirePermission(PermissionCodes.DashboardView)

@@ -64,6 +64,7 @@ Field-level rules, enforced by the API:
 | Permission | Owner | Manager | Inventory Manager | Billing Operator | Accountant | Staff |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
 | `inventory.view` | ✓ | ✓ | ✓ | ✓ | | ✓ |
+| `inventory.all_branches` (stock of every branch, see Warehouses below) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `inventory.ledger.view` (ledger, stock card, reconciliation) | ✓ | ✓ | ✓ | | | |
 | `inventory.export` (stock list to Excel) | ✓ | ✓ | ✓ | | | |
 | `inventory.opening_stock` | ✓ | ✓ | ✓ | | | |
@@ -78,8 +79,11 @@ Field-level rules, enforced by the API:
 Rules enforced by the API:
 
 - Every inventory endpoint needs the INVENTORY feature. Switching it off hides the module; no stock data is deleted.
-- **Warehouses.** Owners and Managers see every branch. Everyone else sees only the warehouses of the branches they are
-  assigned to; a user with no branch sees no stock. Asking for another branch's warehouse answers `404`.
+- **Warehouses.** Owners and Managers see every branch. So does everyone who holds `inventory.all_branches`, which
+  every role has by default: all users share the same stock. With that permission set to Deny for a user (Permissions
+  tab), the user sees only the warehouses of the branches they are assigned to; a user with no branch then sees no
+  stock. Asking for a warehouse the user may not use answers `404`. The same rule decides which branches' stock alerts
+  reach the user. (ADR 0015)
 - **Adjustment type.** Creating or cancelling a document needs the permission of its type (table above), checked on the
   server for each request.
 - **Costs.** Average cost, unit cost and stock value are `null` without `products.cost.view`. A cost sent without it is
@@ -117,7 +121,8 @@ Rules enforced by the API:
 - **Credit.** A walk-in bill must be paid in full. A customer's bill may be left partly unpaid only if the customer
   has a credit limit and the new balance stays within it (`422 credit_not_allowed` / `credit_limit_exceeded`).
   Changing a credit limit needs `customers.credit_limit.manage`.
-- **Warehouses.** As for inventory: a user bills only from the warehouses of their assigned branches.
+- **Warehouses.** As for inventory: a user bills from every warehouse with `inventory.all_branches`, else only from
+  the warehouses of their assigned branches.
 - **Batches.** Without a chosen batch, a bill line takes stock from unexpired batches, earliest expiry first, across
   several batches if needed, then from stock held without a batch. Expired batches are never sold.
 - **Cancelling.** Only in the month of the invoice, and only before any return against it. The stock comes back at the
@@ -130,10 +135,17 @@ Rules enforced by the API:
 ## Reports and dashboard (Phase 7, part A)
 
 - **Dashboard.** Anyone with `dashboard.view` sees the dashboard, but each card needs its module: sales figures need
-  SALES and `sales.view`, stock figures INVENTORY and `inventory.view`, customer dues also CUSTOMERS and
-  `customers.view`; stock value and gross profit also need `products.cost.view`.
+  SALES and `sales.view` (or `sales.invoice.create`, for the user's own sales), stock figures INVENTORY and
+  `inventory.view`, customer dues also CUSTOMERS and `customers.view`; stock value and gross profit also need
+  `products.cost.view`.
+- **Mine or everyone (ADR 0015).** Sales figures on the dashboard and in the sales, payment, customer outstanding and GST
+  reports count everybody's bills only for users with `reports.all_users` and `sales.view` (Owner, Manager and
+  Accountant by default). They can switch to **Only mine** (`who=mine`). Everybody else always gets only the bills and
+  receipts they made themselves, whatever they ask for. Stock reports and the customer ledger are not per person.
+  Notifications about other people's bills and payments (new bill, cancelled bill, payment received, daily summary)
+  also need `reports.all_users`.
 - **Reports.** Every report needs `reports.view` plus its own features and permissions (ADR 0008): sales reports
-  `sales.view`; customer reports `customers.view`; stock reports `inventory.view` (stock movement also
+  `sales.view` or `sales.invoice.create` (own sales only); customer reports `customers.view`; stock reports `inventory.view` (stock movement also
   `inventory.ledger.view`, inventory valuation also `products.cost.view`); fast, slow and dead stock ADVANCED_REPORTS and
   `reports.advanced.view`; the GST summary GST and `reports.gst.view`. The server refuses a report the user may not
   open, whatever the screen shows.
@@ -154,6 +166,8 @@ Rules enforced by the API:
 | `org.view` | always on | See branches and warehouses. |
 | `org.manage` | always on | Create and change branches and warehouses. |
 | `reports.view` | always on | Open the basic reports allowed by enabled features. |
+| `reports.all_users` | always on | See the sales of all users in reports and on the dashboard. Without it, only the user's own sales. |
+| `inventory.all_branches` | always on | See and sell the stock of every branch and warehouse. Without it, only the branches given to the user. |
 | `products.view` | PRODUCTS | See products, categories and units. |
 | `products.manage` | PRODUCTS | Create, edit and archive products. |
 | `products.import` | PRODUCTS | Import products from CSV. |

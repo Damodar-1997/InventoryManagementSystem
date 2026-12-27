@@ -95,14 +95,18 @@ internal sealed class NotificationPublisher(
         var now = clock.UtcNow;
         foreach (var userId in users)
         {
-            var reaches = everyBranch.Contains(userId) || (!message.AllBranchesOnly && (message.BranchId is null || inBranch.Contains(userId)));
-            if (!reaches || alreadyTold.Contains(userId))
+            if (alreadyTold.Contains(userId))
             {
                 continue;
             }
 
+            // inventory.all_branches lets a user work in every branch, so branch news reaches them too; messages
+            // meant only for owners and managers (AllBranchesOnly) still go by role.
             var granted = await permissions.ForUserAsync(userId, tenantId, cancellationToken).ConfigureAwait(false);
-            if (!granted.Contains(PermissionCodes.NotificationsView) || !message.RequiredPermissions.All(granted.Contains))
+            var reaches = everyBranch.Contains(userId)
+                || (!message.AllBranchesOnly
+                    && (message.BranchId is null || inBranch.Contains(userId) || granted.Contains(PermissionCodes.InventoryAllBranches)));
+            if (!reaches || !granted.Contains(PermissionCodes.NotificationsView) || !message.RequiredPermissions.All(granted.Contains))
             {
                 continue;
             }

@@ -1134,8 +1134,14 @@ export interface PaymentCollected {
 
 // ---- Reports and dashboard (Phase 7) -----------------------------------------------------------------------------
 
-/** Filters a report accepts: dates (from/to), warehouse, category, customer, days, search. */
-export type ReportFilter = 'dates' | 'warehouse' | 'category' | 'customer' | 'days' | 'search'
+/** Filters a report accepts: dates (from/to), warehouse, category, customer, days, search, who (whose sales). */
+export type ReportFilter = 'dates' | 'warehouse' | 'category' | 'customer' | 'days' | 'search' | 'who'
+
+/**
+ * Whose sales a report or the dashboard counts: only the user's own bills, or everybody's. Everyone needs
+ * reports.all_users (and sales.view); the server gives anybody else their own sales whatever they ask for.
+ */
+export type ReportWho = 'mine' | 'all'
 
 export type ReportValueType = 'text' | 'date' | 'datetime' | 'number' | 'quantity' | 'money' | 'percent'
 
@@ -1157,6 +1163,8 @@ export interface ReportCatalogView {
   reports: ReportInfo[]
   warehouses: ReportOption[]
   categories: ReportOption[]
+  /** The user may pick Everyone on reports with the who filter. */
+  canSeeEveryone: boolean
 }
 
 /** A column; `link` (product, customer, invoice) uses the row's `{link}Id`. */
@@ -1191,6 +1199,8 @@ export interface ReportResult {
   pageSize: number
   totalCount: number
   generatedAt: string
+  /** Whose sales the report counted; null for reports that are not per person (stock, customer ledger). */
+  who: ReportWho | null
 }
 
 export interface SalesFigure {
@@ -1267,6 +1277,10 @@ export interface DashboardView {
   customersWithDues: number | null
   salesTrends: SalesTrends | null
   topProducts: TopProduct[] | null
+  /** Whose sales the sales cards count. */
+  who: ReportWho
+  /** The user may switch the sales cards to Everyone. */
+  canSeeEveryone: boolean
 }
 
 // ---- Notifications (Phase 7) ----

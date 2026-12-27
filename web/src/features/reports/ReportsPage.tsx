@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils'
 import { useDebounced, useFilters, useSearchBox } from '../inventory/hooks'
 import { formatDate, formatDateTime } from '../inventory/queries'
 import { datePresets, formatReportValue, isNumeric, linkFor, useReport, useReportCatalog } from './queries'
+import { OnlyMineNote, WhoToggle } from './WhoToggle'
 
 /** Reports grouped as the catalogue groups them: Sales, Customers, Stock, Product performance, Tax. */
 export function ReportsPage() {
@@ -120,6 +121,7 @@ function ReportView({ info, catalogue }: { info: ReportInfo; catalogue: ReportCa
   take('customerId', 'customer')
   take('days', 'days')
   take('q', 'search', q)
+  take('who', 'who', catalogue.canSeeEveryone ? value('who') : '')
   if (page > 1) query.set('page', String(page))
   query.set('pageSize', pageSize)
 
@@ -146,6 +148,12 @@ function ReportView({ info, catalogue }: { info: ReportInfo; catalogue: ReportCa
       />
 
       <div className="flex flex-wrap items-end gap-2 print:hidden" role="group" aria-label="Report filters">
+        {has('who') &&
+          (catalogue.canSeeEveryone ? (
+            <WhoToggle value={value('who') === 'mine' ? 'mine' : 'all'} onChange={(who) => update({ who: who === 'all' ? '' : who })} />
+          ) : (
+            <OnlyMineNote />
+          ))}
         {has('dates') && (
           <>
             <Input type="date" aria-label="From" value={value('from') || report.data?.from || ''} onChange={(e) => update({ from: e.target.value })} className="w-40" />

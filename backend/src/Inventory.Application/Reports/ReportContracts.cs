@@ -21,6 +21,19 @@ public static class ReportFilters
 
     /// <summary>Product name, SKU or barcode.</summary>
     public const string Search = "search";
+
+    /// <summary>Whose sales: <see cref="ReportWho.Mine"/> or <see cref="ReportWho.Everyone"/> (reports.all_users).</summary>
+    public const string Who = "who";
+}
+
+/// <summary>
+/// Whose sales a report or the dashboard counts. Everyone needs reports.all_users and sales.view; anybody else always
+/// gets only the bills and receipts they made themselves, whatever they ask for.
+/// </summary>
+public static class ReportWho
+{
+    public const string Mine = "mine";
+    public const string Everyone = "all";
 }
 
 /// <summary>Kinds of report value, so the screen and the print format them alike.</summary>
@@ -42,7 +55,8 @@ public static class ReportValueTypes
 
 /// <summary>
 /// A report and the access it needs (docs/design/07 §3.2): every listed feature must be on and the user must hold every
-/// listed permission. Declared once here; the endpoint gates and the report service both read it, and a test walks it.
+/// listed permission, and at least one of <see cref="AnyPermissions"/> when it lists any (the report service checks that
+/// one). Declared once here; the endpoint gates and the report service both read it, and a test walks it.
 /// </summary>
 public sealed record ReportDefinition(
     string Code,
@@ -52,7 +66,8 @@ public sealed record ReportDefinition(
     IReadOnlyList<string> Features,
     IReadOnlyList<string> Permissions,
     IReadOnlyList<string> Filters,
-    int? DefaultDays = null);
+    int? DefaultDays = null,
+    IReadOnlyList<string>? AnyPermissions = null);
 
 public static class ReportCodes
 {
@@ -86,26 +101,34 @@ public static class ReportCatalog
     private const string Performance = "Product performance";
     private const string Tax = "Tax";
 
-    private static readonly string[] SalesAccess = [PermissionCodes.ReportsView, PermissionCodes.SalesView];
+    private static readonly string[] SalesAccess = [PermissionCodes.ReportsView];
+
+    /// <summary>Whoever sees bills, or makes them (their own sales only).</summary>
+    private static readonly string[] SalesPeople = [PermissionCodes.SalesView, PermissionCodes.SalesInvoiceCreate];
     private static readonly string[] StockAccess = [PermissionCodes.ReportsView, PermissionCodes.InventoryView];
     private static readonly string[] PerformanceFeatures = [FeatureCodes.AdvancedReports, FeatureCodes.Sales, FeatureCodes.InventoryManagement];
     private static readonly string[] PerformanceAccess = [PermissionCodes.ReportsView, PermissionCodes.ReportsAdvancedView, PermissionCodes.InventoryView];
-    private static readonly string[] SalesFilters = [ReportFilters.Dates, ReportFilters.Warehouse];
+    private static readonly string[] SalesFilters = [ReportFilters.Dates, ReportFilters.Warehouse, ReportFilters.Who];
     private static readonly string[] ProductFilters = [ReportFilters.Warehouse, ReportFilters.Category, ReportFilters.Search];
     private static readonly string[] VelocityFilters = [ReportFilters.Days, ReportFilters.Warehouse, ReportFilters.Category, ReportFilters.Search];
 
     public static IReadOnlyList<ReportDefinition> All { get; } =
     [
-        new(ReportCodes.SalesDaily, "Daily sales", Sales, "Bills, tax and takings for each day.", [FeatureCodes.Sales], SalesAccess, SalesFilters),
-        new(ReportCodes.SalesWeekly, "Weekly sales", Sales, "Sales for each week, Monday to Sunday.", [FeatureCodes.Sales], SalesAccess, SalesFilters),
-        new(ReportCodes.SalesMonthly, "Monthly sales", Sales, "Sales for each month of the financial year.", [FeatureCodes.Sales], SalesAccess, SalesFilters),
-        new(ReportCodes.SalesYearly, "Yearly sales", Sales, "Sales for each financial year (April to March).", [FeatureCodes.Sales], SalesAccess, SalesFilters),
+        new(ReportCodes.SalesDaily, "Daily sales", Sales, "Bills, tax and takings for each day.", [FeatureCodes.Sales], SalesAccess, SalesFilters,
+            AnyPermissions: SalesPeople),
+        new(ReportCodes.SalesWeekly, "Weekly sales", Sales, "Sales for each week, Monday to Sunday.", [FeatureCodes.Sales], SalesAccess, SalesFilters,
+            AnyPermissions: SalesPeople),
+        new(ReportCodes.SalesMonthly, "Monthly sales", Sales, "Sales for each month of the financial year.", [FeatureCodes.Sales], SalesAccess, SalesFilters,
+            AnyPermissions: SalesPeople),
+        new(ReportCodes.SalesYearly, "Yearly sales", Sales, "Sales for each financial year (April to March).", [FeatureCodes.Sales], SalesAccess, SalesFilters,
+            AnyPermissions: SalesPeople),
         new(ReportCodes.SalesByProduct, "Product-wise sales", Sales, "Quantity, value and profit of each product sold.", [FeatureCodes.Sales], SalesAccess,
-            [ReportFilters.Dates, ReportFilters.Warehouse, ReportFilters.Category, ReportFilters.Search]),
+            [ReportFilters.Dates, ReportFilters.Warehouse, ReportFilters.Category, ReportFilters.Search, ReportFilters.Who], AnyPermissions: SalesPeople),
         new(ReportCodes.PaymentCollection, "Payment collection", Sales, "Money received and refunded, by payment method.", [FeatureCodes.Sales], SalesAccess,
-            [ReportFilters.Dates]),
+            [ReportFilters.Dates, ReportFilters.Who], AnyPermissions: [.. SalesPeople, PermissionCodes.SalesPaymentCollect]),
         new(ReportCodes.CustomerOutstanding, "Customer outstanding", Customers, "Unpaid bills of each customer, by age.",
-            [FeatureCodes.Customers, FeatureCodes.Sales], [PermissionCodes.ReportsView, PermissionCodes.CustomersView, PermissionCodes.SalesView], [ReportFilters.Warehouse]),
+            [FeatureCodes.Customers, FeatureCodes.Sales], [PermissionCodes.ReportsView, PermissionCodes.CustomersView, PermissionCodes.SalesView],
+            [ReportFilters.Warehouse, ReportFilters.Who]),
         new(ReportCodes.CustomerLedger, "Customer ledger", Customers, "A customer's account: bills, receipts and balance.",
             [FeatureCodes.Customers], [PermissionCodes.ReportsView, PermissionCodes.CustomersView], [ReportFilters.Customer, ReportFilters.Dates]),
         new(ReportCodes.StockAvailability, "Stock availability", Stock, "On hand, reserved and available stock of each product.",
@@ -140,7 +163,8 @@ public sealed record ReportQuery(
     int? Days,
     string? Q,
     int? Page,
-    int? PageSize);
+    int? PageSize,
+    string? Who);
 
 /// <summary>A column: <see cref="Type"/> is one of <see cref="ReportValueTypes"/>; <see cref="Link"/> (product, customer, invoice) uses the row's <c>{link}Id</c>.</summary>
 public sealed record ReportColumn(string Key, string Label, string Type, string? Link = null);
@@ -167,14 +191,16 @@ public sealed record ReportResult(
     int Page,
     int PageSize,
     long TotalCount,
-    DateTimeOffset GeneratedAt);
+    DateTimeOffset GeneratedAt,
+    string? Who);
 
 public sealed record ReportInfo(string Code, string Name, string Group, string Description, IReadOnlyList<string> Filters, int? DefaultDays);
 
 public sealed record ReportOption(Guid Id, string Name);
 
-/// <summary>The reports this user may open, with the choices their filters offer.</summary>
-public sealed record ReportCatalogView(IReadOnlyList<ReportInfo> Reports, IReadOnlyList<ReportOption> Warehouses, IReadOnlyList<ReportOption> Categories);
+/// <summary>The reports this user may open, with the choices their filters offer; <see cref="CanSeeEveryone"/> offers Everyone.</summary>
+public sealed record ReportCatalogView(
+    IReadOnlyList<ReportInfo> Reports, IReadOnlyList<ReportOption> Warehouses, IReadOnlyList<ReportOption> Categories, bool CanSeeEveryone);
 
 public sealed record SalesFigure(decimal Amount, int Bills);
 
@@ -218,7 +244,9 @@ public sealed record DashboardView(
     decimal? CustomerDues,
     int? CustomersWithDues,
     SalesTrends? SalesTrends,
-    IReadOnlyList<TopProduct>? TopProducts);
+    IReadOnlyList<TopProduct>? TopProducts,
+    string Who,
+    bool CanSeeEveryone);
 
 public interface IReportService
 {
@@ -229,5 +257,6 @@ public interface IReportService
     /// <summary>The whole report in one go (every row, the page and page size ignored), for exports.</summary>
     Task<Result<ReportResult>> RunAllAsync(string code, ReportQuery query, CancellationToken cancellationToken);
 
-    Task<DashboardView> DashboardAsync(CancellationToken cancellationToken);
+    /// <summary>The cards; sales figures count everybody's bills or only the user's own (<see cref="ReportWho"/>).</summary>
+    Task<DashboardView> DashboardAsync(string? who, CancellationToken cancellationToken);
 }

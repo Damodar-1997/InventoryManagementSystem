@@ -474,7 +474,7 @@ internal sealed class InvoiceService(
                 NotificationTypes.NewBill, NotificationSeverities.Info,
                 $"New bill {number}{(offline is null ? "" : " (offline)")} · {InvoiceEmailRenderer.Money(invoice.GrandTotal)}",
                 $"{who} · {invoice.Items.Count} {(invoice.Items.Count == 1 ? "item" : "items")} · {paidText} · {warehouse.BranchName}",
-                invoice.BranchId, BillingReferences.Invoice, invoice.Id, [PermissionCodes.SalesView, PermissionCodes.ReportsView], SkipActor: true), cancellationToken).ConfigureAwait(false);
+                invoice.BranchId, BillingReferences.Invoice, invoice.Id, [PermissionCodes.SalesView, PermissionCodes.ReportsAllUsers], SkipActor: true), cancellationToken).ConfigureAwait(false);
             await invoiceEmails.QueueAutomaticAsync(invoice.Id, customer?.Email ?? walkInEmail, invoice.CustomerName, cancellationToken).ConfigureAwait(false);
             await customerWhatsApp.QueueBillAutomaticAsync(
                 invoice.Id, number, invoice.CustomerName, invoice.CustomerPhone, invoice.GrandTotal, invoice.AmountDue, cancellationToken).ConfigureAwait(false);
@@ -715,7 +715,7 @@ internal sealed class InvoiceService(
                 NotificationTypes.BillCancelled, NotificationSeverities.Warning,
                 $"Bill {invoice.InvoiceNo} cancelled · {InvoiceEmailRenderer.Money(invoice.GrandTotal)}",
                 $"{invoice.CustomerName ?? "Walk-in customer"} · reason: {reason}{(refunded > 0 ? $" · refunded {InvoiceEmailRenderer.Money(refunded)}" : string.Empty)}",
-                invoice.BranchId, BillingReferences.Invoice, invoice.Id, [PermissionCodes.SalesView, PermissionCodes.ReportsView], SkipActor: true), cancellationToken).ConfigureAwait(false);
+                invoice.BranchId, BillingReferences.Invoice, invoice.Id, [PermissionCodes.SalesView, PermissionCodes.ReportsAllUsers], SkipActor: true), cancellationToken).ConfigureAwait(false);
             audit.Record(AuditActions.InvoiceCancelled, "sales_invoice", id, newValues: new { invoice.InvoiceNo, Reason = reason, invoice.GrandTotal, Refunded = refunded });
             if (refunded > 0)
             {

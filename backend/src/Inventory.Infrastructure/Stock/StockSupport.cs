@@ -1,5 +1,6 @@
 using System.Globalization;
 using Inventory.Application.Abstractions;
+using Inventory.Application.Authorization;
 using Inventory.Domain.Authorization;
 using Inventory.Domain.Documents;
 using Inventory.Domain.Tenancy;
@@ -12,7 +13,10 @@ namespace Inventory.Infrastructure.Stock;
 /// <summary>A warehouse the current user may work in.</summary>
 internal sealed record AccessibleWarehouse(Guid Id, string Code, string Name, Guid BranchId, string BranchName, bool IsDefault);
 
-/// <summary>Roles that work in every branch; other users only in the branches assigned to them (identity.user_branches).</summary>
+/// <summary>
+/// Roles that work in every branch. Other users work in every branch when they hold inventory.all_branches (every role
+/// has it by default), else only in the branches assigned to them (identity.user_branches).
+/// </summary>
 internal static class BranchAccessRules
 {
     public static readonly string[] AllBranchRoles = [SystemRoles.TenantAdmin, SystemRoles.Manager];
@@ -20,9 +24,9 @@ internal static class BranchAccessRules
 
 /// <summary>
 /// Which warehouses the current user may see and move stock in: active warehouses of active branches, limited to the
-/// user's assigned branches unless a role covers all branches. Checked on the server for every stock operation.
+/// user's assigned branches unless a role or inventory.all_branches covers all branches. Checked on the server for every stock operation.
 /// </summary>
-internal sealed class WarehouseAccess(InventoryDbContext db, ITenantContext context)
+internal sealed class WarehouseAccess(InventoryDbContext db, ITenantContext context, IPermissionService permissions)
 {
     private IReadOnlyList<AccessibleWarehouse>? _cache;
 
@@ -38,7 +42,8 @@ internal sealed class WarehouseAccess(InventoryDbContext db, ITenantContext cont
             .Join(db.Roles, ur => ur.RoleId, r => r.Id, (_, r) => r.Code)
             .ToListAsync(ct).ConfigureAwait(false);
         var branches = db.BranchSet.AsNoTracking().Where(b => b.IsActive);
-        if (!roleCodes.Any(BranchAccessRules.AllBranchRoles.Contains))
+        if (!roleCodes.Any(BranchAccessRules.AllBranchRoles.Contains)
+            && !await permissions.HasAsync(PermissionCodes.InventoryAllBranches, ct).ConfigureAwait(false))
         {
             var assigned = db.UserBranches.Where(ub => ub.UserId == userId).Select(ub => ub.BranchId);
             branches = branches.Where(b => assigned.Contains(b.Id));

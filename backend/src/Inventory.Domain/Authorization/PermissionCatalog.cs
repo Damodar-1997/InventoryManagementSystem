@@ -23,6 +23,8 @@ public static class PermissionCatalog
         new(OrgView, null, "See branches and warehouses."),
         new(OrgManage, null, "Create and change branches and warehouses."),
         new(ReportsView, null, "Open the basic reports allowed by enabled features."),
+        new(ReportsAllUsers, null, "See the sales of all users in reports and on the dashboard. Without it, only the user's own sales."),
+        new(InventoryAllBranches, null, "See and sell the stock of every branch and warehouse. Without it, only the branches given to the user."),
 
         new(ProductsView, F.Products, "See products, categories and units."),
         new(ProductsManage, F.Products, "Create, edit and archive products."),
