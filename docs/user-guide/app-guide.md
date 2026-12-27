@@ -659,6 +659,7 @@ Menu: **Business Settings**. Your business details and rules.
 | **Notifications** | Choose what the bell shows: new bill, bill cancelled, payment received, low stock, daily summary. Send every bill and receipt to the customer on WhatsApp. **Send the daily summary at** a time you choose. |
 | **E-mail** | The mailbox bills are sent from: SMTP server, port, security, user name, password, from e-mail, from name. **Send a test e-mail** to check it. For Gmail, use an "app password". |
 | **WhatsApp** | Connect your WhatsApp Business number (Meta): Phone number ID, permanent access token, message templates (bill, receipt, due reminder) and language. **Send a test message** to check it. |
+| **Offline billing on phones** | **Allow offline sales when the server has less stock**: on, the sale is saved and stock goes below zero (you are told); off, a manager must decide. **Phone PIN works for (hours)**: how long a phone can open with the PIN without internet (1 to 720, normally 72). |
 
 ---
 
@@ -731,7 +732,7 @@ Actions by Super Admins across all businesses.
 
 ## 19. The mobile app
 
-The app for Android phones. It uses the **same account and the same data** as the web app. It needs the **internet**.
+The app for Android phones. It uses the **same account and the same data** as the web app. It needs the **internet**, except for billing (see *Without internet* below).
 
 ### Who can use it
 
@@ -768,14 +769,18 @@ You see only the tabs your role allows.
 
 | Option | What it does |
 |---|---|
-| **Add product** | Type a name or SKU (2 letters or more) and tap the product. |
+| **Product pictures** | The same as the web counter: a picture of each product with its name, price and stock. Tap the picture or **+ Add** to put it on the bill. A product with no picture shows its first letters on a colour. |
+| **Categories** | The buttons above the pictures (**All**, then each category with how many products). Tap one to see only that category. |
+| **Search** | Type a name or SKU (2 letters or more). The pictures show what matches. **✕** clears it. |
 | **Scan** | Opens the camera. Point it at the barcode; the product is added by itself. |
-| **−** / **+** | One less / one more. At zero the item is removed. |
-| **Clear** | Removes everything from the bill. |
+| **−** / **+** | On the picture, after you add it: one less / one more. You can also type the quantity. At zero the item is removed. |
+| **View bill** | The blue bar at the bottom: how many items and the total. Tap it to see the bill, choose the customer, give a discount and take payment. |
+| **Clear** | On the bill: removes everything from the bill. |
 | **Customer** | Empty means a walk-in customer. Type a **Name** and **Mobile / WhatsApp** to send the bill. Or tap **Choose a saved customer**. |
 | **New customer** | In *Choose customer*: add a customer with name and mobile. |
 | **Overall discount (₹)** | Amount off the whole bill. |
-| **Take payment** | Opens the payment screen. |
+| **Take payment** | On the bill: opens the payment screen. |
+| **+ Add more products** | On the bill: goes back to the pictures. |
 
 If your business has more than one warehouse, choose it at the top.
 
@@ -819,13 +824,99 @@ The same rules as the web apply: a walk-in customer pays the full bill, and cred
 | **Send receipt on WhatsApp** | Sends the receipt after a payment. |
 | **Remind on WhatsApp** | A polite message about the money due. |
 
+### Without internet (offline billing)
+
+The phone can make bills when there is **no internet**. The bills are kept on the phone. They go to the server **by themselves** when the internet comes back.
+
+**Who can use it**
+
+- Your business needs the **Offline Billing** feature (the Super Admin switches it on).
+- Your role must allow *Bill offline on the mobile app*. **Owner, Manager** and **Billing Operator** have it.
+
+**Before the first time:** open the app once **with internet**. The app saves the products, prices, stock and customers on the phone. After that you can bill without internet.
+
+**What works without internet**
+
+| Works | Needs internet |
+|---|---|
+| Make a bill (cash, UPI, card, split, credit) | Cancel a bill |
+| Find products by name, SKU or barcode | Products with serial numbers |
+| Choose a saved customer | Reports and the dashboard |
+| Add a new customer (name and mobile) | Stock changes |
+| Receive money from a customer | Signing in with your password |
+
+**Bill numbers.** Each phone has its own bill numbers, like **M01/26-27/0042**. *M01* is the phone. *26-27* is the financial year. *0042* is the bill. Bills made on the web keep their own numbers.
+
+**The sign at the top**
+
+| Sign | What it means |
+|---|---|
+| *(nothing)* | Everything is sent. |
+| **Offline · 3** | No internet. 3 things wait on the phone. |
+| **3 to send** | Internet is back. 3 things are being sent. |
+| **2 to check** | A manager must look at 2 things, or 2 were not accepted. Tap the sign to see them. |
+
+**More → Sync and offline billing**
+
+| Option | What it does |
+|---|---|
+| **Internet** | Connected or not. |
+| **This phone's bill series** | The phone's code, like M01. |
+| **Products saved on the phone** | How many products the phone can bill without internet. |
+| **Last download** | When the phone last got the products and prices. |
+| **Waiting to send** | Bills, payments and customers not yet sent. |
+| **Sync now** | Sends and downloads now. It also happens by itself every 2 minutes. |
+| **Open the app without internet** | Set a **PIN** of 4 to 6 numbers. Turn on **fingerprint or face** if you want. |
+| **Made on this phone** | Every bill, payment and customer made without internet, and what happened to it. |
+
+**What happened to a bill**
+
+| Word | What it means |
+|---|---|
+| **Waiting to send** | Still on the phone. |
+| **Sent** | On the server. It is a normal bill now. |
+| **Manager to check** | The server needs a manager's decision. For example, the server had less stock, or the customer's credit limit is used up. |
+| **Accepted by manager** | A manager said yes. The bill is saved. |
+| **Refused by manager** | A manager said no. Nothing is saved. Read the manager's note. |
+| **Not accepted** | Something was wrong, for example a wrong date. Read the reason. |
+
+**Opening the app without internet.** If there is no internet when you open the app, type your **PIN** (or use your fingerprint). This works for **72 hours** after you last signed in with internet. The Owner can change the hours. After **5 wrong PINs** the app signs you out. Bills waiting on the phone are **never** lost.
+
+**Signing out.** Bills that are not sent stay on the phone. They are sent when **you** sign in again on this phone.
+
 ### More tab
 
 | Option | What it does |
 |---|---|
 | **Recent bills** | Find a bill, see it again, send it again. |
+| **Sync and offline billing** | Bills made without internet, and your PIN. See above. |
 | **Refresh my access** | Loads your role again after the Owner changed it. |
 | **Sign out** | Ends the session on this phone. |
+
+### On the web: Offline sync
+
+Menu: **Offline sync**. For the **Owner** and **Managers**, when the business has **Offline Billing**.
+
+**Sync problems tab.** Bills, payments and customers made without internet that the server could not save by itself.
+
+| Option | What it does |
+|---|---|
+| **Needs decision** / **Decided** / **Not valid** / **All** | Which ones to show. |
+| Tap the description | Opens it: what the phone sent, the problem, and the buttons. |
+| **Accept and post** | Saves it anyway. For example: stock goes below zero, the customer owes more than the credit limit, or the bill gets the next web bill number. |
+| **Refuse** | Saves nothing. The phone user sees your note. |
+| **Note for the phone user** | Why you decided. It is shown on the phone and kept in the audit log. |
+
+**Phones tab** (Owner only). Every phone that bills without internet.
+
+| Column or option | What it means |
+|---|---|
+| **Phone** | The phone's model and who added it. |
+| **Bill series** | The phone's code, like M01. |
+| **Last used by** / **Last sync** | The last person, and the last time it sent or downloaded. |
+| **Offline bills** | How many bills it made without internet. |
+| **Waiting** | How many need your decision. |
+| **Switch off** | For a lost or changed phone. It cannot bill without internet any more. Bills it made before still come to you. This cannot be undone. |
 
 ### Only on the web app
 
@@ -843,7 +934,6 @@ You may see these menus, but they are not built yet. Clicking them shows "not bu
 | **Suppliers** | Your suppliers and what you owe them. |
 | **Finance** | Cash and bank accounts, cash drawer, expenses, profit and loss. |
 | **Branches & Warehouses** | Add branches and warehouses, and move stock between them. |
-| **Mobile app without internet** | Make bills on the phone with no internet. They are saved when the internet comes back. |
 
 ---
 
@@ -860,3 +950,7 @@ You may see these menus, but they are not built yet. Clicking them shows "not bu
 | "Someone else changed this… Reload the page" | Two people changed the same record. | Reload the page and try again. |
 | "A walk-in sale must be paid in full" | A bill without a customer cannot be on credit. | Take full payment, or choose a customer. |
 | "You are not allowed to use the mobile app" | The mobile app is off for your business or for you. | Ask your Owner, or the Super Admin. |
+| "No internet: the bill is saved on this phone" | There is no internet. The bill is kept on the phone. | Nothing. It is sent by itself later. |
+| "No internet, and this phone is not set up for offline billing" | The phone has no saved products, or offline billing is off. | Connect to the internet once. Ask your Owner to switch on Offline Billing. |
+| "This phone was switched off for offline billing" | The Owner switched off this phone (for example, it was lost). | Use the internet, or ask your Owner. |
+| "Too many wrong PINs" | 5 wrong PINs. | Sign in with your password when you have internet. |

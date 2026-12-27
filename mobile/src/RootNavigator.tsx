@@ -6,7 +6,7 @@ import { Text } from 'react-native'
 import { useAuth } from './authContext'
 import { useBill } from './billContext'
 import type { RootStackParamList, TabParamList } from './navigation'
-import { BillScreen } from './screens/BillScreen'
+import { BillScreen, CartScreen } from './screens/BillScreen'
 import { CustomerScreen, CustomersScreen, PickCustomerScreen } from './screens/CustomersScreen'
 import { HomeScreen } from './screens/HomeScreen'
 import { InvoiceScreen, InvoicesScreen } from './screens/InvoiceScreen'
@@ -14,6 +14,8 @@ import { MoreScreen } from './screens/MoreScreen'
 import { PaymentScreen } from './screens/PaymentScreen'
 import { ProductScreen, ProductsScreen } from './screens/ProductsScreen'
 import { ScanScreen } from './screens/ScanScreen'
+import { OfflineBillScreen, SyncBadge, SyncScreen } from './screens/SyncScreen'
+import { UnlockScreen } from './screens/UnlockScreen'
 import { ChangePasswordScreen, SignInScreen } from './screens/SignInScreen'
 import { colors } from './theme'
 import { Loading } from './ui'
@@ -29,7 +31,9 @@ function TabIcon({ symbol, color }: { symbol: string; color: string }) {
 function Tabs() {
   const { can } = useAuth()
   return (
-    <Tab.Navigator screenOptions={{ tabBarActiveTintColor: colors.primary, tabBarInactiveTintColor: colors.muted, headerTitleStyle: { fontWeight: '700' } }}>
+    <Tab.Navigator
+      screenOptions={{ tabBarActiveTintColor: colors.primary, tabBarInactiveTintColor: colors.muted, headerTitleStyle: { fontWeight: '700' }, headerRight: () => <SyncBadge /> }}
+    >
       {can({ permission: 'dashboard.view' }) && (
         <Tab.Screen name="Home" component={HomeScreen} options={{ title: 'Dashboard', tabBarLabel: 'Home', tabBarIcon: ({ color }) => <TabIcon symbol="⌂" color={color} /> }} />
       )}
@@ -66,6 +70,8 @@ export function RootNavigator() {
     <Stack.Navigator screenOptions={{ headerTintColor: colors.primary, headerTitleStyle: { color: colors.text }, contentStyle: { backgroundColor: colors.background } }}>
       {state.status === 'signedOut' ? (
         <Stack.Screen name="Tabs" component={SignInScreen} options={{ headerShown: false }} />
+      ) : state.status === 'locked' ? (
+        <Stack.Screen name="Tabs" component={UnlockScreen} options={{ headerShown: false }} />
       ) : state.status === 'changePassword' ? (
         <Stack.Screen name="Tabs" component={ChangePasswordScreen} options={{ headerShown: false }} />
       ) : (
@@ -74,10 +80,13 @@ export function RootNavigator() {
           <Stack.Screen name="Product" component={ProductScreen} options={({ route }) => ({ title: route.params.name })} />
           <Stack.Screen name="Customer" component={CustomerScreen} options={({ route }) => ({ title: route.params.name })} />
           <Stack.Screen name="PickCustomer" component={PickCustomerScreen} options={{ title: 'Choose customer', presentation: 'modal' }} />
+          <Stack.Screen name="Cart" component={CartScreen} options={{ title: 'Bill' }} />
           <Stack.Screen name="Payment" component={PaymentScreen} options={{ title: 'Payment' }} />
           <Stack.Screen name="Invoice" component={InvoiceScreen} options={{ title: 'Bill' }} />
           <Stack.Screen name="Invoices" component={InvoicesScreen} options={{ title: 'Recent bills' }} />
           <Stack.Screen name="Scan" component={ScanScreen} options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+          <Stack.Screen name="OfflineBill" component={OfflineBillScreen} options={{ title: 'Bill saved', headerBackVisible: false }} />
+          <Stack.Screen name="Sync" component={SyncScreen} options={{ title: 'Sync' }} />
         </>
       )}
     </Stack.Navigator>

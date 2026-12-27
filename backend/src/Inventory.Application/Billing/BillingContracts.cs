@@ -272,7 +272,8 @@ public sealed record InvoiceView(
     string? CancelReason,
     bool CanCancel);
 
-public sealed record InvoiceCreated(InvoiceView Invoice, bool Created);
+/// <summary>Warnings: what an offline bill was posted despite (price changed since the phone synced, stock below zero …).</summary>
+public sealed record InvoiceCreated(InvoiceView Invoice, bool Created, IReadOnlyList<string>? Warnings = null);
 
 /// <summary>Cancel an invoice. Refund: pay the received money back now (always for a walk-in) instead of keeping it as customer credit.</summary>
 public sealed record CancelInvoiceRequest(string? Reason, bool? Refund, Guid? RefundMethodId);
@@ -284,6 +285,9 @@ public interface IInvoiceService
     Task<Result<IReadOnlyList<SaleProduct>>> FindProductsAsync(SaleProductQuery query, CancellationToken cancellationToken);
 
     Task<Result<InvoiceCreated>> CreateAsync(CreateInvoiceRequest request, CancellationToken cancellationToken);
+
+    /// <summary>An offline bill pushed by a phone (docs/design/05 §5): same checks, with the phone's number, date and prices.</summary>
+    Task<Result<InvoiceCreated>> CreateOfflineAsync(CreateInvoiceRequest request, Sync.OfflineSale offline, CancellationToken cancellationToken);
 
     Task<Result<PagedResult<InvoiceListItem>>> ListAsync(InvoiceListQuery query, CancellationToken cancellationToken);
 

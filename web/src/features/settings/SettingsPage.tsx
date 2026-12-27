@@ -14,6 +14,7 @@ import { SalesSettingsCard } from '@/features/sales/SalesSettingsCard'
 import { EmailSettingsCard } from '@/features/notifications/EmailSettingsCard'
 import { NotificationSettingsCard } from '@/features/notifications/NotificationSettingsCard'
 import { WhatsAppSettingsCard } from '@/features/notifications/WhatsAppSettingsCard'
+import { OfflineSettingsCard } from '@/features/sync/OfflineSettingsCard'
 import { useCan } from '@/lib/access'
 import { api, errorMessage } from '@/lib/api'
 import { gstinPattern, gstStates } from '@/lib/india'
@@ -72,6 +73,7 @@ export function SettingsPage() {
             {can({ feature: 'NOTIFICATIONS', permission: 'notifications.view' }) && <NotificationSettingsCard />}
             {can({ feature: 'SALES', permission: 'sales.view' }) && <EmailSettingsCard />}
             {can({ feature: 'SALES', permission: 'sales.view' }) && <WhatsAppSettingsCard />}
+            {can({ feature: 'OFFLINE_BILLING', permission: 'settings.manage' }) && <OfflineSettingsCard />}
           </>
         )}
       </QueryState>

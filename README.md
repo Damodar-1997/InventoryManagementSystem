@@ -2,7 +2,7 @@
 
 A multi-tenant inventory, billing and accounting platform for small businesses (retail shops, wholesalers, distributors), with a web app and an offline-capable Android/iOS app. It uses free and open-source software only.
 
-**Status:** Phases 0–3 built (tooling, foundation, products, inventory), Phase 5 part A (customers, billing, invoices, payments), Phase 7 (reports, dashboard, notifications, exports) and Phase 9 part A (the mobile app, online). Next: Phase 9 part B (offline billing), Phase 4 (purchases) or Phase 5 part B (quotations, sales orders, returns). See the [roadmap](docs/design/07-roadmap.md).
+**Status:** Phases 0–3 built (tooling, foundation, products, inventory), Phase 5 part A (customers, billing, invoices, payments), Phase 7 (reports, dashboard, notifications, exports) and Phase 9 (the mobile app, with offline billing and sync). Next: Phase 4 (purchases), Phase 5 part B (quotations, sales orders, returns) or Phase 6 (finance). See the [roadmap](docs/design/07-roadmap.md).
 
 ## Repository layout
 
@@ -67,6 +67,8 @@ npm run mobile:start
 ```
 
 > **Mobile sign-in** needs the business's **Mobile Application** feature (on in the Standard and Complete plans) and the **mobile.use** permission (Owner, Manager, Inventory Manager, Billing Operator and Staff have it; Accountant does not). Super Admins use the web app only. See [ADR 0012](docs/adr/0012-mobile-app-part-a.md).
+>
+> **Offline billing** needs the **Offline Billing** feature and the **sales.offline.create** permission (Owner, Manager, Billing Operator). Open the app once with internet so it saves the products; after that bills, payments and new customers are kept on the phone and sent by themselves. Problems a manager must decide are on the web under **Offline sync**. See [ADR 0013](docs/adr/0013-mobile-app-part-b-offline.md).
 
 Health: `GET /health/live` (process up) and `GET /health/ready` (database reachable; 503 otherwise). API info: `GET /api/v1/system/info`.
 

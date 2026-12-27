@@ -90,6 +90,7 @@ try
     api.MapReportEndpoints();
     api.MapNotificationEndpoints();
     api.MapPictureEndpoints();
+    api.MapSyncEndpoints();
     api.MapExportEndpoints();
     api.MapPlatformEndpoints();
 

@@ -59,6 +59,8 @@ export function notificationLink(n: Pick<NotificationItem, 'entityType' | 'entit
       return '/sales/payments'
     case 'product':
       return `/inventory/products/${n.entityId}`
+    case 'sync_transaction':
+      return '/sync'
     default:
       return null
   }
@@ -74,6 +76,7 @@ export const notificationTypeLabels: Record<NotificationType, string> = {
   stock_mismatch: 'Stock check',
   email_failed: 'E-mail not sent',
   whatsapp_failed: 'WhatsApp not sent',
+  sync_conflict: 'Offline sync',
 }
 
 export const severityVariant: Record<NotificationSeverity, 'neutral' | 'warning' | 'danger'> = { info: 'neutral', warning: 'warning', critical: 'danger' }

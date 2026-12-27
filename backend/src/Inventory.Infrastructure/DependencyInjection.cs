@@ -9,6 +9,7 @@ using Inventory.Application.Identity;
 using Inventory.Application.Notifications;
 using Inventory.Application.Reports;
 using Inventory.Application.Stock;
+using Inventory.Application.Sync;
 using Inventory.Application.Tenancy;
 using Inventory.Infrastructure.Administration;
 using Inventory.Infrastructure.Authorization;
@@ -22,6 +23,7 @@ using Inventory.Infrastructure.Persistence;
 using Inventory.Infrastructure.Platform;
 using Inventory.Infrastructure.Reports;
 using Inventory.Infrastructure.Stock;
+using Inventory.Infrastructure.Sync;
 using Inventory.Infrastructure.WhatsApp;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
@@ -132,6 +134,14 @@ public static class DependencyInjection
         services.AddScoped<ICustomerService>(sp => sp.GetRequiredService<CustomerService>());
         services.AddScoped<IInvoiceService, InvoiceService>();
         services.AddScoped<IPaymentService, PaymentService>();
+
+        // Offline billing and sync (Phase 9 part B)
+        services.AddScoped<OfflineSettingsStore>();
+        services.AddScoped<IDeviceService, DeviceService>();
+        services.AddScoped<ISyncPullService, SyncPullService>();
+        services.AddScoped<SyncOperationRunner>();
+        services.AddScoped<ISyncPushService, SyncPushService>();
+        services.AddScoped<ISyncConflictService, SyncConflictService>();
 
         // Reports and dashboard (Phase 7)
         services.AddScoped<IReportService, ReportService>();

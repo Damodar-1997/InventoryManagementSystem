@@ -4,6 +4,7 @@ using Inventory.Application.Billing;
 using Inventory.Application.Features;
 using Inventory.Application.Notifications;
 using Inventory.Application.Stock;
+using Inventory.Application.Sync;
 using Inventory.Domain.Authorization;
 using Inventory.Domain.Billing;
 using Inventory.Domain.Catalog;
@@ -166,10 +167,27 @@ internal sealed class InvoiceService(
         return result;
     }
 
-    public async Task<Result<InvoiceCreated>> CreateAsync(CreateInvoiceRequest request, CancellationToken cancellationToken)
+    public Task<Result<InvoiceCreated>> CreateAsync(CreateInvoiceRequest request, CancellationToken cancellationToken) =>
+        CreateCoreAsync(request, null, cancellationToken);
+
+    public Task<Result<InvoiceCreated>> CreateOfflineAsync(CreateInvoiceRequest request, OfflineSale offline, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(offline);
+        return CreateCoreAsync(request, offline, cancellationToken);
+    }
+
+    /// <summary>
+    /// A sale. Offline (<paramref name="offline"/> set, docs/design/05 §5): the sale already happened, so the phone's
+    /// number, date and seen prices are kept, a product or customer made inactive since the phone synced is still
+    /// sold to, and stock may go below zero when the business allows it for offline sales; what was overlooked is
+    /// returned as warnings. A manager's acceptance also skips the credit, price and discount limits.
+    /// </summary>
+    private async Task<Result<InvoiceCreated>> CreateCoreAsync(CreateInvoiceRequest request, OfflineSale? offline, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         var errors = new FieldErrors();
+        var warnings = new List<string>();
+        var accepted = offline?.ManagerAccepted == true;
         if (request.ClientTransactionId is not { } clientTxnId || clientTxnId == Guid.Empty)
         {
             return FieldErrors.For("clientTransactionId", "The billing screen must send a transaction id.");
@@ -192,8 +210,12 @@ internal sealed class InvoiceService(
                 return on.Error!;
             }
 
-            customer = await db.Customers.AsNoTracking().FirstOrDefaultAsync(c => c.Id == customerId && c.IsActive, cancellationToken).ConfigureAwait(false);
+            customer = await db.Customers.AsNoTracking().FirstOrDefaultAsync(c => c.Id == customerId && (c.IsActive || offline != null), cancellationToken).ConfigureAwait(false);
             errors.AddIf(customer is null, "customerId", "This customer was not found or is inactive.");
+            if (customer is { IsActive: false })
+            {
+                warnings.Add($"{customer.Name} was made inactive after the phone last synced.");
+            }
         }
 
         var walkInName = Clean(request.CustomerName);
@@ -219,7 +241,7 @@ internal sealed class InvoiceService(
         var settings = await settingsStore.GetAsync(cancellationToken).ConfigureAwait(false);
         var effective = await permissions.GetEffectiveAsync(cancellationToken).ConfigureAwait(false);
         var products = await StockLines.LoadProductsAsync(db, lines.Select(l => l.ProductId), cancellationToken).ConfigureAwait(false);
-        var planned = await PlanLinesAsync(lines, products, warehouse!, settings, effective, errors, cancellationToken).ConfigureAwait(false);
+        var planned = await PlanLinesAsync(lines, products, warehouse!, settings, effective, errors, offline, warnings, cancellationToken).ConfigureAwait(false);
         if (planned.IsFailure)
         {
             return planned.Error!;
@@ -249,7 +271,7 @@ internal sealed class InvoiceService(
 
         var netBeforeBillDiscount = totals.Subtotal - totals.ItemDiscountTotal;
         if (invoiceDiscount > 0 && netBeforeBillDiscount > 0 && invoiceDiscount * 100 / netBeforeBillDiscount > settings.DiscountLimitPercent
-            && !effective.Contains(PermissionCodes.SalesDiscountAboveLimit))
+            && !effective.Contains(PermissionCodes.SalesDiscountAboveLimit) && !accepted)
         {
             return DiscountDenied(settings);
         }
@@ -299,7 +321,11 @@ internal sealed class InvoiceService(
 
                 var creditUsed = Math.Min(credits.Sum(c => c.UnallocatedAmount), totals.GrandTotal);
                 var due = totals.GrandTotal - creditUsed - paid;
-                if (due > 0)
+                if (due > 0 && accepted)
+                {
+                    warnings.Add($"Accepted on credit: {customer!.Name} owes {InvoiceViews.Money(customer.CurrentBalance + totals.GrandTotal - paid)} after this bill.");
+                }
+                else if (due > 0)
                 {
                     // The balance already counts unused advances, so it is the balance after this sale that must fit the limit.
                     var after = customer!.CurrentBalance + totals.GrandTotal - paid;
@@ -317,11 +343,35 @@ internal sealed class InvoiceService(
                 }
             }
 
-            var number = await numbers.NextAsync(DocumentTypes.SalesInvoice, BillingReferences.InvoiceNumberCode, today, cancellationToken).ConfigureAwait(false);
+            // An offline bill keeps the number and date printed on the phone; the phone's series remembers the number.
+            var invoiceDate = offline?.InvoiceDate ?? today;
+            var fiscalYear = FiscalYears.Of(invoiceDate);
+            if (offline is not null)
+            {
+                foreach (var used in new[] { offline.InvoiceNo, offline.OriginalNo }.OfType<string>().Distinct())
+                {
+                    if (DocumentNumbers.DeviceNumberOf(used, offline.SeriesCode, fiscalYear) is { } n)
+                    {
+                        await numbers.RecordDeviceNumberAsync(offline.DeviceId, offline.SeriesCode, fiscalYear, n, cancellationToken).ConfigureAwait(false);
+                    }
+                }
+
+                if (offline.OriginalNo is { } original && offline.InvoiceNo is null)
+                {
+                    notes = Truncate($"Offline bill no. {original}" + (notes is null ? "" : " · " + notes), SalesInvoice.NotesMaxLength);
+                }
+            }
+
+            var number = offline?.InvoiceNo
+                ?? await numbers.NextAsync(DocumentTypes.SalesInvoice, BillingReferences.InvoiceNumberCode, invoiceDate, cancellationToken).ConfigureAwait(false);
             var party = new InvoiceParty(
                 customer?.Id, customer?.Name ?? walkInName, customer?.Phone ?? walkInPhone, customer?.Gstin, customer?.AddressText, placeOfSupply, interstate);
-            var invoice = SalesInvoice.Create(number, tax.InvoiceType, FiscalYears.Of(today), warehouse.BranchId, warehouse.Id, party, today, totals,
+            var invoice = SalesInvoice.Create(number, tax.InvoiceType, fiscalYear, warehouse.BranchId, warehouse.Id, party, invoiceDate, totals,
                 clientTxnId, notes, context.UserId, now);
+            if (offline is not null)
+            {
+                invoice.MadeOffline(offline.DeviceId, offline.DeviceCreatedAt);
+            }
             var movements = new List<StockMovementRequest>();
             foreach (var (line, result) in planned.Value!.Zip(totals.Lines))
             {
@@ -340,11 +390,23 @@ internal sealed class InvoiceService(
                 }
             }
 
+            // Offline: the goods left when the phone says (never later than now); stock may go below zero when allowed.
+            var occurredAt = offline is null ? now : offline.DeviceCreatedAt < now ? offline.DeviceCreatedAt : now;
             var postedStock = await posting.PostAsync(
-                new StockPostingRequest(BillingReferences.Invoice, invoice.Id, number, null, now, movements), cancellationToken).ConfigureAwait(false);
+                new StockPostingRequest(BillingReferences.Invoice, invoice.Id, number, offline is null ? null : "Offline bill", occurredAt, movements,
+                    AllowNegative: offline is not null && (offline.AllowNegativeStock || accepted)), cancellationToken).ConfigureAwait(false);
             if (postedStock.IsFailure)
             {
                 return Rollback(postedStock.Error!);
+            }
+
+            if (offline is not null)
+            {
+                var shortByItem = postedStock.Value!.Where(m => m.BalanceAfter < 0).Select(m => m.ReferenceLineId).ToHashSet();
+                foreach (var item in invoice.Items.Where(i => shortByItem.Contains(i.Id)).DistinctBy(i => i.ProductId))
+                {
+                    warnings.Add($"{item.ProductName}: sold more than the stock in {warehouse.Name}; the stock is now below zero. Count it and correct the stock.");
+                }
             }
 
             // A line's cost is the weighted cost of the stock rows it drew on.
@@ -410,7 +472,7 @@ internal sealed class InvoiceService(
                 : "paid in full";
             await publisher.PublishAsync(new NotificationMessage(
                 NotificationTypes.NewBill, NotificationSeverities.Info,
-                $"New bill {number} · {InvoiceEmailRenderer.Money(invoice.GrandTotal)}",
+                $"New bill {number}{(offline is null ? "" : " (offline)")} · {InvoiceEmailRenderer.Money(invoice.GrandTotal)}",
                 $"{who} · {invoice.Items.Count} {(invoice.Items.Count == 1 ? "item" : "items")} · {paidText} · {warehouse.BranchName}",
                 invoice.BranchId, BillingReferences.Invoice, invoice.Id, [PermissionCodes.SalesView, PermissionCodes.ReportsView], SkipActor: true), cancellationToken).ConfigureAwait(false);
             await invoiceEmails.QueueAutomaticAsync(invoice.Id, customer?.Email ?? walkInEmail, invoice.CustomerName, cancellationToken).ConfigureAwait(false);
@@ -425,6 +487,7 @@ internal sealed class InvoiceService(
                 invoice.CustomerId,
                 Lines = invoice.Items.Count,
                 PriceChanged = planned.Value.Count(l => l.PriceChanged),
+                Offline = offline is null ? null : new { offline.DeviceId, offline.DeviceCreatedAt, offline.OriginalNo, offline.ManagerAccepted, Warnings = warnings },
             });
 
             try
@@ -440,10 +503,17 @@ internal sealed class InvoiceService(
                 var other = await FindByClientTxnAsync(clientTxnId, cancellationToken).ConfigureAwait(false);
                 return other is null ? throw new InvalidOperationException("Duplicate bill without an invoice.", ex) : new InvoiceCreated(other, Created: false);
             }
+            catch (DbUpdateException ex) when (offline is not null && ex.IsUniqueViolation("ux_sales_invoices_no"))
+            {
+                // Another bill already has this number (the phone was restored from a backup, say): a manager renumbers it.
+                db.ChangeTracker.Clear();
+                await transaction.RollbackAsync(cancellationToken).ConfigureAwait(false);
+                return Error.Conflict(ErrorCodes.InvoiceNumberTaken, $"Another bill already has the number {number}.");
+            }
 
             db.ChangeTracker.Clear();
             var view = await views.BuildAsync(invoice.Id, await CanCancelAsync(cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
-            return new InvoiceCreated(view!, Created: true);
+            return new InvoiceCreated(view!, Created: true, warnings);
         }
     }
 
@@ -710,8 +780,9 @@ internal sealed class InvoiceService(
 
     private async Task<Result<List<PlannedLine>>> PlanLinesAsync(
         IReadOnlyList<InvoiceLineRequest> lines, Dictionary<Guid, StockProduct> products, AccessibleWarehouse warehouse, SalesSettings settings,
-        IReadOnlySet<string> effective, FieldErrors errors, CancellationToken ct)
+        IReadOnlySet<string> effective, FieldErrors errors, OfflineSale? offline, List<string> warnings, CancellationToken ct)
     {
+        var accepted = offline?.ManagerAccepted == true;
         var batchOn = await features.IsEnabledAsync(FeatureCodes.BatchTracking, ct).ConfigureAwait(false);
         var today = await time.TodayAsync(ct).ConfigureAwait(false);
         var batchProducts = products.Values.Where(p => batchOn && p.IsBatchTracked).Select(p => p.Product.Id).ToList();
@@ -730,10 +801,16 @@ internal sealed class InvoiceService(
         {
             var line = lines[i];
             var field = $"lines[{i}]";
-            if (!products.TryGetValue(line.ProductId, out var product) || product.Product.Status != ProductStatus.Active)
+            // Offline, the sale already happened: a product archived since the phone synced is still sold, with a warning.
+            if (!products.TryGetValue(line.ProductId, out var product) || (product.Product.Status != ProductStatus.Active && offline is null))
             {
                 errors.Add($"{field}.productId", "This product was not found or is not active.");
                 continue;
+            }
+
+            if (product.Product.Status != ProductStatus.Active)
+            {
+                warnings.Add($"{product.Product.Name} was archived after the phone last synced.");
             }
 
             var unit = product.UnitFor(line.UnitId);
@@ -758,9 +835,17 @@ internal sealed class InvoiceService(
                 continue;
             }
 
-            var changed = price != saleUnit.Price;
+            // Offline: the price the phone showed is the list price (it is what the customer paid), even if it changed since.
+            var listPrice = saleUnit.Price;
+            if (offline is not null && i < offline.SeenPrices.Count && offline.SeenPrices[i] is { } seen && seen != listPrice)
+            {
+                warnings.Add($"{product.Product.Name}: the price was {InvoiceViews.Money(seen)} on the phone and is {InvoiceViews.Money(listPrice)} now. The phone's price is kept.");
+                listPrice = seen;
+            }
+
+            var changed = price != listPrice;
             var belowMin = saleUnit.MinPrice is { } min && price < min;
-            if ((belowMin || (changed && !settings.AllowPriceEdit)) && !canOverride)
+            if ((belowMin || (changed && !settings.AllowPriceEdit)) && !canOverride && !accepted)
             {
                 return Error.Forbidden(ErrorCodes.PermissionDenied,
                     belowMin ? $"{product.Product.Name}: the price is below the minimum selling price." : $"{product.Product.Name}: you may not change the selling price.",
@@ -783,7 +868,7 @@ internal sealed class InvoiceService(
 
             var gross = decimal.Round(line.Quantity * price, 2, MidpointRounding.AwayFromZero);
             var effectivePercent = amount is { } off ? (gross == 0 ? 0 : off * 100 / gross) : percent;
-            if (effectivePercent > settings.DiscountLimitPercent && !canDiscount)
+            if (effectivePercent > settings.DiscountLimitPercent && !canDiscount && !accepted)
             {
                 return DiscountDenied(settings, i);
             }
@@ -819,7 +904,7 @@ internal sealed class InvoiceService(
             }
 
             var mrpOfBatch = batchId is { } b2 && batches[b2].Mrp is { } bm ? decimal.Round(bm * unit.Factor, 2, MidpointRounding.AwayFromZero) : saleUnit.Mrp;
-            planned.Add(new PlannedLine(product, unit, batchId, portions, line.Quantity, baseQuantity, saleUnit.Price, price, changed, mrpOfBatch,
+            planned.Add(new PlannedLine(product, unit, batchId, portions, line.Quantity, baseQuantity, listPrice, price, changed, mrpOfBatch,
                 amount is null ? percent : 0, amount));
         }
 
@@ -885,7 +970,8 @@ internal sealed class InvoiceService(
         return new SaleUnit(unit.UnitId, unit.Code, unit.DecimalPlaces, factor, price, min, mrp, own?.IsDefaultSale ?? false);
     }
 
-    private static List<SaleUnit> SaleUnits(StockProduct product)
+    /// <summary>The units a product is sold in, with prices (also sent to phones by the offline download).</summary>
+    internal static List<SaleUnit> SaleUnits(StockProduct product)
     {
         var units = new List<SaleUnit> { SaleUnitOf(product, product.BaseUnit) };
         units.AddRange(product.Units.Values.Where(u => u.UnitId != product.BaseUnit.UnitId).OrderBy(u => u.Factor).Select(u => SaleUnitOf(product, u)));
@@ -924,4 +1010,6 @@ internal sealed class InvoiceService(
     }
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static string Truncate(string value, int max) => value.Length <= max ? value : value[..max];
 }

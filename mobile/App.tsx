@@ -26,8 +26,8 @@ const queryClient = new QueryClient({
 })
 
 /**
- * The mobile app, Phase 9 part A: works online against the same /api/v1 as the web app. Offline billing and sync are
- * part B (docs/design/05-offline-sync.md).
+ * The mobile app (Phase 9): works online against the same /api/v1 as the web app, and bills without internet from a
+ * copy saved on the phone, sending the work when the internet is back (docs/design/05-offline-sync.md).
  */
 export default function App() {
   return (

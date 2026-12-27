@@ -1,5 +1,6 @@
 import type { MeContext } from '@ims/shared'
 import { createContext, useContext } from 'react'
+import type { PinCheck } from './offline/lock'
 import type { SessionEndReason } from './session'
 
 /**
@@ -7,13 +8,16 @@ import type { SessionEndReason } from './session'
  * - starting: reading the saved session
  * - signedOut: show the sign-in screen (with the reason, e.g. the mobile app was switched off)
  * - changePassword: signed in with a temporary password; only a new password can be set
- * - signedIn: the user's business, features and permissions are known
+ * - locked: no internet at start; the PIN (or fingerprint) opens the app with the access saved at the last online
+ *   sign-in, until the business's grace period runs out
+ * - signedIn: the user's business, features and permissions are known (offline: from the saved access)
  */
 export type AuthState =
   | { status: 'starting' }
   | { status: 'signedOut'; reason: SessionEndReason }
   | { status: 'changePassword' }
-  | { status: 'signedIn'; context: MeContext }
+  | { status: 'locked'; context: MeContext; until: Date }
+  | { status: 'signedIn'; context: MeContext; offline: boolean }
 
 /** What the screens can check, like the web app's useCan: a feature of the business and a permission of the user. */
 export interface Access {
@@ -27,6 +31,9 @@ export interface AuthValue {
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>
   signOut: () => Promise<void>
   reloadContext: () => Promise<void>
+  /** Opens a locked app with the PIN. */
+  unlock: (pin: string) => Promise<PinCheck>
+  unlockWithFingerprint: () => Promise<boolean>
   can: (access: Access) => boolean
 }
 
@@ -43,6 +50,12 @@ export function useMe(): MeContext {
   const { state } = useAuth()
   if (state.status !== 'signedIn') throw new Error('Not signed in')
   return state.context
+}
+
+/** Signed in from the saved access, without the server: online-only screens say so. */
+export function useOfflineSession(): boolean {
+  const { state } = useAuth()
+  return state.status === 'signedIn' && state.offline
 }
 
 /** Codes after which the app must go back to the sign-in screen, with the server's message. */

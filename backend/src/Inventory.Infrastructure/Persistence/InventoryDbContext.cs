@@ -8,6 +8,7 @@ using Inventory.Domain.Files;
 using Inventory.Domain.Features;
 using Inventory.Domain.Messaging;
 using Inventory.Domain.Stock;
+using Inventory.Domain.Sync;
 using Inventory.Domain.Tenancy;
 using Inventory.Infrastructure.Identity;
 using Inventory.Infrastructure.Persistence.Configurations;
@@ -113,6 +114,10 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
     public DbSet<OutboundEmail> OutboundEmails => Set<OutboundEmail>();
 
     public DbSet<OutboundWhatsApp> OutboundWhatsApp => Set<OutboundWhatsApp>();
+
+    public DbSet<Device> Devices => Set<Device>();
+
+    public DbSet<SyncOperation> SyncOperations => Set<SyncOperation>();
 
     IQueryable<Tenant> IAppDbContext.Tenants => TenantSet;
 

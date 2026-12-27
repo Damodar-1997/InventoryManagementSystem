@@ -37,7 +37,7 @@ With it, a shop can:
 
 **Many businesses use the same app**, but each business sees **only its own data**. This kind of app is called **SaaS** (Software as a Service): businesses use it over the internet instead of installing it.
 
-It works in a web browser, and in a **mobile app** for Android phones (with the internet). Billing on the phone without internet is coming next.
+It works in a web browser, and in a **mobile app** for Android phones. The phone can make bills even without internet.
 
 ---
 
@@ -70,7 +70,7 @@ Small shops in India face the same problems every day:
 7. **Never lose history.** Bills and stock records are never deleted or changed silently. Mistakes are fixed with a cancellation that stays on record.
 8. **Safe sign-in and clear permissions.** Each person sees only what their job needs.
 9. **Free software only.** The app is built only with free, open-source tools that allow business use, so there are no licence fees.
-10. **Works on the phone, even without internet.** The phone app is ready (it needs the internet). Billing without internet, saved later, is coming next.
+10. **Works on the phone, even without internet.** The phone makes bills without internet and sends them to the server by itself when the internet is back.
 
 ---
 
@@ -99,7 +99,7 @@ Before writing any code, we wrote a full **plan** (design documents). It covered
 - how businesses are kept separate;
 - sign-in and permissions;
 - how stock, billing and GST must work;
-- how the phone app will work offline;
+- how the phone app works offline;
 - the screens;
 - the order of the work (the roadmap);
 - which free libraries are allowed.
@@ -153,13 +153,13 @@ New team members can read these notes and understand the reasons.
 - Dashboard, 16 reports, exports to Excel, Word and PDF
 - Notifications, WhatsApp and e-mail bills, reminders
 - Business logo, profile pictures, colour themes
-- The mobile app (online): dashboard, stock, billing with scan and UPI QR, customers and payments
+- The mobile app: dashboard, stock, billing with scan and UPI QR, customers and payments
+- Billing on the phone without internet: bills, payments and new customers are kept on the phone and sent by themselves when the internet is back; a manager decides any problem on the web
 
 **Coming next**
 
 | Part | What it will add |
 |---|---|
-| **Mobile app part B (Phase 9)** | Billing on the phone without internet; the bills are saved on the server when the internet comes back. |
 | **Purchases and suppliers (Phase 4)** | Buying from suppliers, goods received, purchase bills, supplier payments. |
 | **More sales documents (Phase 5 part B)** | Quotations, sales orders, sales returns, credit notes. |
 | **Finance (Phase 6)** | Cash and bank accounts, cash drawer, expenses, profit and loss. |

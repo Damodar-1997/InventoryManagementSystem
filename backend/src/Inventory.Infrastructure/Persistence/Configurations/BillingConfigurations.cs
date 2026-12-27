@@ -203,6 +203,7 @@ internal sealed class SalesInvoiceConfiguration : IEntityTypeConfiguration<Sales
         b.HasIndex(x => new { x.TenantId, x.InvoiceDate }).HasDatabaseName("ix_sales_invoices_date");
         b.HasIndex(x => new { x.TenantId, x.CustomerId, x.InvoiceDate }).HasFilter("customer_id IS NOT NULL").HasDatabaseName("ix_sales_invoices_customer");
         b.HasIndex(x => new { x.TenantId, x.CustomerId }).HasFilter("amount_due > 0 AND status = 'posted'").HasDatabaseName("ix_sales_invoices_due");
+        b.HasOne<Inventory.Domain.Sync.Device>().WithMany().HasForeignKey(x => x.DeviceId).OnDelete(DeleteBehavior.Restrict);
         b.Property(x => x.InvoiceNo).HasMaxLength(16);
         b.Property(x => x.InvoiceType).HasSnakeCase();
         b.Property(x => x.Status).HasSnakeCase();

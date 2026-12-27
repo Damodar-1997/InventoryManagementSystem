@@ -1,6 +1,7 @@
 import { ApiError, createApiClient, type TokenResponse } from '@ims/shared'
 import * as SecureStore from 'expo-secure-store'
 import { apiBaseUrl } from './config'
+import { fetchWithTimeout, isNetworkError } from './offline/network'
 
 /**
  * The signed-in session of the mobile app.
@@ -13,7 +14,7 @@ import { apiBaseUrl } from './config'
 const REFRESH_KEY = 'ims.refreshToken'
 
 let accessToken: string | null = null
-let refreshing: Promise<boolean> | null = null
+let refreshing: Promise<RefreshResult> | null = null
 const endListeners = new Set<(reason: SessionEndReason) => void>()
 
 /** Why the app went back to the sign-in screen. */
@@ -21,12 +22,14 @@ export type SessionEndReason = { code: string; message: string } | null
 
 export const api = createApiClient({
   baseUrl: apiBaseUrl,
+  // A weak signal must not hang the app: after 30 seconds a request counts as offline.
+  fetch: fetchWithTimeout(30_000),
   getAccessToken: () => accessToken,
   onUnauthorized: () => refreshSession(),
 })
 
 /** Sign-in and refresh calls: no token and no retry, so a refresh can never wait on itself. */
-export const authApi = createApiClient({ baseUrl: apiBaseUrl })
+export const authApi = createApiClient({ baseUrl: apiBaseUrl, fetch: fetchWithTimeout(20_000) })
 
 /** Saves the tokens of a sign-in, password change or refresh. A limited token has no refresh token. */
 export async function storeTokens(tokens: TokenResponse): Promise<void> {
@@ -40,23 +43,36 @@ export function hasAccessToken(): boolean {
   return accessToken !== null
 }
 
+/** The access token, for the few requests the API client does not make (product pictures); null when signed out. */
+export function currentAccessToken(): string | null {
+  return accessToken
+}
+
 /**
  * Gets a new access token with the saved refresh token. Several requests failing at once share one refresh, because a
  * refresh token can be used only once. Returns false (and ends the session) when the server says no.
  */
 export function refreshSession(): Promise<boolean> {
-  refreshing ??= (async () => {
+  return refreshSessionResult().then((result) => result === 'ok')
+}
+
+/** ok: new tokens; none: no saved session or the server ended it; offline: the server could not be reached. */
+export type RefreshResult = 'ok' | 'none' | 'offline'
+
+export function refreshSessionResult(): Promise<RefreshResult> {
+  refreshing ??= (async (): Promise<RefreshResult> => {
     try {
       const refreshToken = await SecureStore.getItemAsync(REFRESH_KEY)
-      if (!refreshToken) return false
+      if (!refreshToken) return 'none'
       const tokens = await authApi.send<TokenResponse>('POST', '/api/v1/auth/refresh', { refreshToken, clientType: 'mobile' })
       await storeTokens(tokens)
-      return true
+      return 'ok'
     } catch (error) {
       if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
         await endSession(error.code ? { code: error.code, message: error.message } : null)
+        return 'none'
       }
-      return false
+      return isNetworkError(error) ? 'offline' : 'none'
     } finally {
       refreshing = null
     }

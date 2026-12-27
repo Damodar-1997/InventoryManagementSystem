@@ -2,10 +2,13 @@ import { formatMoney, upiLink, type CreateInvoiceRequest, type InvoiceView, type
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
-import { useMe } from '../authContext'
+import { useMe, useOfflineSession } from '../authContext'
 import { round2, useBill, useBillTotals } from '../billContext'
 import { useBillingSetup } from '../billing'
 import { messageOf } from '../errors'
+import { OfflineNotReady, saveOfflineBill, type OfflineBill } from '../offline/actions'
+import { isNetworkError, isOnline, useOnline } from '../offline/network'
+import { getSyncState, useSyncState } from '../offline/sync'
 import type { RootScreenProps } from '../navigation'
 import { QrCode } from '../QrCode'
 import { api } from '../session'
@@ -48,9 +51,47 @@ export function PaymentScreen({ navigation }: RootScreenProps<'Payment'>) {
   const [split, setSplit] = useState<Record<string, string>>({})
   const [paidNowText, setPaidNowText] = useState('')
 
+  const offlineSession = useOfflineSession()
+  const sync = useSyncState()
+  const online = useOnline()
+
+  // Online first; when the server cannot be reached, the bill is saved on the phone with the phone's own number
+  // (the same transaction id, so a bill that did reach the server is not made twice).
   const save = useMutation({
-    mutationFn: (request: CreateInvoiceRequest) => api.send<InvoiceView>('POST', '/api/v1/sales/invoices', request),
-    onSuccess: (invoice) => {
+    mutationFn: async (request: CreateInvoiceRequest): Promise<{ invoice: InvoiceView } | { offline: OfflineBill }> => {
+      if (isOnline() && !offlineSession) {
+        const controller = new AbortController()
+        const timer = setTimeout(() => controller.abort(), 12_000)
+        try {
+          return { invoice: await api.send<InvoiceView>('POST', '/api/v1/sales/invoices', request, { signal: controller.signal }) }
+        } catch (error) {
+          if (!isNetworkError(error) || !getSyncState().offlineReady) throw error
+        } finally {
+          clearTimeout(timer)
+        }
+      }
+      const tenantId = me.tenant?.id
+      if (!tenantId) throw new OfflineNotReady()
+      return {
+        offline: await saveOfflineBill({
+          tenantId,
+          userId: me.user.id,
+          request,
+          products: bill.lines.map((l) => l.product),
+          total,
+          customer,
+          onCredit: round2(total - paid),
+        }),
+      }
+    },
+    onSuccess: (saved) => {
+      const change = mode === 'cash' ? Math.max(0, round2(amount(cashGivenText) - toPay)) : splitChange
+      bill.clear()
+      if ('offline' in saved) {
+        navigation.replace('OfflineBill', { ...saved.offline, change: change > 0 ? change : undefined })
+        return
+      }
+      const invoice = saved.invoice
       // The answer is the saved bill: the next screen shows it without asking again (Staff may not read bills).
       queryClient.setQueryData(['sales', 'invoice', invoice.id], invoice)
       void queryClient.invalidateQueries({ queryKey: ['sales'] })
@@ -58,8 +99,6 @@ export function PaymentScreen({ navigation }: RootScreenProps<'Payment'>) {
       void queryClient.invalidateQueries({ queryKey: ['mobile-products'] })
       void queryClient.invalidateQueries({ queryKey: ['mobile-product-stock'] })
       if (bill.customer) void queryClient.invalidateQueries({ queryKey: ['customers'] })
-      const change = mode === 'cash' ? Math.max(0, round2(amount(cashGivenText) - toPay)) : splitChange
-      bill.clear()
       navigation.replace('Invoice', { invoiceId: invoice.id, change: change > 0 ? change : undefined })
     },
   })
@@ -195,6 +234,16 @@ export function PaymentScreen({ navigation }: RootScreenProps<'Payment'>) {
         </Card>
       )}
 
+      {(!online || offlineSession) && (
+        <Notice
+          tone="warning"
+          message={
+            sync.offlineReady
+              ? `No internet: the bill is saved on this phone (series ${sync.device?.seriesCode ?? ''}) and sent when the internet is back.`
+              : 'No internet, and this phone is not set up for offline billing.'
+          }
+        />
+      )}
       <ErrorBox message={problem ?? (save.error ? messageOf(save.error) : null)} />
       <View style={styles.actions}>
         <Button label={`Save bill · ${formatMoney(total)}`} onPress={submit} disabled={!!problem} busy={save.isPending} />

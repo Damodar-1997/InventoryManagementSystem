@@ -1281,6 +1281,7 @@ export type NotificationType =
   | 'stock_mismatch'
   | 'email_failed'
   | 'whatsapp_failed'
+  | 'sync_conflict'
 
 export type NotificationSeverity = 'info' | 'warning' | 'critical'
 
@@ -1406,4 +1407,162 @@ export interface MessagingStatus {
 /** A picture's file id after it was changed; null when it was removed. */
 export interface PictureView {
   pictureId: string | null
+}
+
+// ---- Offline billing and sync (Phase 9 part B, docs/design/05) ----
+
+/** Business settings for offline billing on phones. */
+export interface OfflineSettings {
+  /** Offline sales may take stock below zero (they are flagged); when off such a sale waits for a manager. */
+  allowNegativeStock: boolean
+  /** How long a phone may be unlocked with its PIN without signing in online (1 to 720 hours). */
+  graceHours: number
+}
+
+export interface RegisterDeviceRequest {
+  deviceUid: string
+  name: string
+  platform: 'android' | 'ios'
+  appVersion: string | null
+}
+
+/** The phone's own bill series: numbers are prefix + 4 digits, from nextNumber. */
+export interface DeviceRegistration {
+  deviceId: string
+  seriesCode: string
+  fiscalYear: number
+  prefix: string
+  nextNumber: number
+  settings: OfflineSettings
+}
+
+export interface DeviceListItem {
+  id: string
+  name: string
+  platform: string
+  appVersion: string | null
+  seriesCode: string
+  registeredBy: string
+  lastUser: string | null
+  lastSyncAt: string | null
+  createdAt: string
+  revokedAt: string | null
+  openConflicts: number
+  offlineBills: number
+}
+
+export interface SyncBarcode {
+  code: string
+  unitId: string | null
+}
+
+export interface SyncProduct {
+  id: string
+  sku: string
+  name: string
+  hsnCode: string | null
+  gstRate: number
+  priceIncludesTax: boolean
+  trackingMode: string
+  isActive: boolean
+  categoryId: string | null
+  imageId: string | null
+  units: SaleUnit[]
+  barcodes: SyncBarcode[]
+}
+
+/** Available stock (all batches) of a product in a warehouse, in the base unit. */
+export interface SyncStock {
+  warehouseId: string
+  productId: string
+  available: number
+}
+
+export interface SyncCustomer {
+  id: string
+  name: string
+  phone: string | null
+  email: string | null
+  gstin: string | null
+  stateCode: string | null
+  currentBalance: number
+  creditLimit: number | null
+  creditAvailable: number | null
+  unusedCredit: number
+  isActive: boolean
+}
+
+export interface SyncPull {
+  changes: { products: SyncProduct[]; stock: SyncStock[]; customers: SyncCustomer[] }
+  cursor: string
+  hasMore: boolean
+  /** The phone must forget its copy and keep what this download sends (first download, or the user's warehouses changed). */
+  reset: boolean
+  setup: BillingSetup
+  settings: OfflineSettings
+  serverTime: string
+}
+
+export type SyncOperationType = 'customer.create' | 'sales_invoice.create' | 'sales_payment.create'
+export type SyncStatus = 'received' | 'applied' | 'duplicate' | 'conflict' | 'rejected' | 'resolved'
+export type SyncConflictType =
+  | 'insufficient_stock'
+  | 'credit_limit'
+  | 'price_or_discount'
+  | 'number_taken'
+  | 'feature_off'
+  | 'no_permission'
+  | 'device_revoked'
+  | 'blocked'
+  | 'invalid'
+  | 'reused_id'
+
+export interface SyncOperationRequest {
+  clientTransactionId: string
+  deviceSequence: number
+  operation: SyncOperationType
+  deviceCreatedAt: string
+  payload: Record<string, unknown>
+}
+
+export interface SyncOperationResult {
+  clientTransactionId: string
+  status: SyncStatus
+  outcome: { serverId: string | null; number: string | null; warnings: string[] } | null
+  problem: { type: SyncConflictType; message: string; blockedBy: string | null; resolution: 'accepted' | 'rejected' | null; resolutionNotes: string | null } | null
+}
+
+export interface SyncPushResult {
+  results: SyncOperationResult[]
+  serverTime: string
+}
+
+export interface SyncConflictListItem {
+  id: string
+  clientTransactionId: string
+  operation: SyncOperationType
+  status: SyncStatus
+  type: SyncConflictType | null
+  message: string
+  summary: string
+  amount: number | null
+  deviceId: string
+  deviceName: string
+  seriesCode: string
+  userName: string
+  deviceCreatedAt: string
+  receivedAt: string
+  blockedBy: string | null
+  resolution: 'accepted' | 'rejected' | null
+  resolutionNotes: string | null
+  resolvedBy: string | null
+  resolvedAt: string | null
+  resultNumber: string | null
+}
+
+export interface SyncConflictView {
+  item: SyncConflictListItem
+  payload: Record<string, unknown>
+  details: Record<string, unknown> | null
+  warnings: string[]
 }

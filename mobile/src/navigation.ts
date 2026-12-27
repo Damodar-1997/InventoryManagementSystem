@@ -16,10 +16,16 @@ export type RootStackParamList = {
   Product: { productId: string; name: string }
   Customer: { customerId: string; name: string }
   PickCustomer: undefined
+  /** The bill being made: items, customer, discount, then payment. */
+  Cart: undefined
   Payment: undefined
   Invoice: { invoiceId: string; change?: number }
   Invoices: undefined
   Scan: undefined
+  /** A bill saved on the phone without internet. */
+  OfflineBill: { number: string; total: number; change?: number; customerName: string | null; customerPhone: string | null }
+  /** Offline billing: what waits to be sent, and the PIN. */
+  Sync: undefined
 }
 
 export type RootScreenProps<T extends keyof RootStackParamList> = NativeStackScreenProps<RootStackParamList, T>

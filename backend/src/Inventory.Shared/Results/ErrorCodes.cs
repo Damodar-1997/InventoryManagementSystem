@@ -68,4 +68,8 @@ public static class ErrorCodes
     public const string Overpayment = "overpayment";
     public const string CancelPeriodClosed = "cancel_period_closed";
     public const string DuplicateCustomer = "duplicate_customer";
+
+    // Offline sync (Phase 9)
+    public const string InvoiceNumberTaken = "invoice_number_taken";
+    public const string DeviceRevoked = "device_revoked";
 }

@@ -49,7 +49,7 @@ internal sealed class StockPostingService(
         var now = clock.UtcNow;
         var balances = await LockBalancesAsync(tenantId, request.Movements, now, cancellationToken).ConfigureAwait(false);
 
-        var shortages = await FindShortagesAsync(request.Movements, balances, cancellationToken).ConfigureAwait(false);
+        var shortages = await FindShortagesAsync(request.Movements, balances, request.AllowNegative, cancellationToken).ConfigureAwait(false);
         if (shortages.Count > 0)
         {
             return InsufficientStock(shortages);
@@ -182,7 +182,7 @@ internal sealed class StockPostingService(
     }
 
     private async Task<List<Dictionary<string, object?>>> FindShortagesAsync(
-        IReadOnlyList<StockMovementRequest> movements, Dictionary<Key, StockBalance> balances, CancellationToken ct)
+        IReadOnlyList<StockMovementRequest> movements, Dictionary<Key, StockBalance> balances, bool allowAnyway, CancellationToken ct)
     {
         var shortages = new List<Dictionary<string, object?>>();
         var allowNegative = (bool?)null;
@@ -195,7 +195,7 @@ internal sealed class StockPostingService(
                 continue;
             }
 
-            allowNegative ??= await settings.AllowNegativeStockAsync(ct).ConfigureAwait(false);
+            allowNegative ??= allowAnyway || await settings.AllowNegativeStockAsync(ct).ConfigureAwait(false);
             if (allowNegative.Value)
             {
                 return [];

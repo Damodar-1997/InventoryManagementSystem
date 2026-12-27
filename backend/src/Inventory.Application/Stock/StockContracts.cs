@@ -26,7 +26,8 @@ public sealed record StockPostingRequest(
     string? ReferenceNo,
     string? Reason,
     DateTimeOffset OccurredAt,
-    IReadOnlyList<StockMovementRequest> Movements);
+    IReadOnlyList<StockMovementRequest> Movements,
+    bool AllowNegative = false);
 
 /// <summary>What a movement was posted at, in request order.</summary>
 public sealed record PostedMovement(Guid TransactionId, Guid? ReferenceLineId, decimal Quantity, decimal UnitCost, decimal BalanceAfter);

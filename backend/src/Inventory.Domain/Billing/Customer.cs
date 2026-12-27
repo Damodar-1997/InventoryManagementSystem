@@ -77,11 +77,14 @@ public sealed class Customer : ITenantOwned, IAuditable
     public string? AddressText =>
         string.Join(", ", new[] { AddressLine1, AddressLine2, City, PostalCode }.Where(p => !string.IsNullOrWhiteSpace(p))) is { Length: > 0 } text ? text : null;
 
-    /// <summary>Creates a customer with a zero balance; an opening balance is posted as the first ledger entry.</summary>
-    public static Customer Create(CustomerDetails details, decimal? creditLimit, DateTimeOffset now)
+    /// <summary>
+    /// Creates a customer with a zero balance; an opening balance is posted as the first ledger entry. A customer added
+    /// offline keeps the id the phone gave it (<paramref name="id"/>), so the phone's offline bills can name it.
+    /// </summary>
+    public static Customer Create(CustomerDetails details, decimal? creditLimit, DateTimeOffset now, Guid? id = null)
     {
         ArgumentNullException.ThrowIfNull(details);
-        var customer = new Customer { Id = Ids.New(now), CreatedAt = now, CreditLimit = creditLimit };
+        var customer = new Customer { Id = id ?? Ids.New(now), CreatedAt = now, CreditLimit = creditLimit };
         customer.Apply(details);
         return customer;
     }

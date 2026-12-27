@@ -71,7 +71,27 @@ internal sealed class CustomerService(
         return customer is null ? Error.NotFound("The customer") : await ViewAsync(customer, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<Result<CustomerView>> CreateAsync(CustomerRequest request, CancellationToken cancellationToken)
+    public Task<Result<CustomerView>> CreateAsync(CustomerRequest request, CancellationToken cancellationToken) =>
+        CreateCoreAsync(request, null, cancellationToken);
+
+    /// <summary>
+    /// A customer added on a phone offline (docs/design/05 §2): it keeps the id the phone gave it, so the phone's
+    /// offline bills can name it. Sent again, the customer already saved is returned. No opening balance offline.
+    /// </summary>
+    public async Task<Result<(CustomerView Customer, bool Created)>> CreateOfflineAsync(CustomerRequest request, Guid id, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (await db.Customers.AsNoTracking().AnyAsync(c => c.Id == id, cancellationToken).ConfigureAwait(false))
+        {
+            var existing = await GetAsync(id, cancellationToken).ConfigureAwait(false);
+            return existing.IsFailure ? existing.Error! : (existing.Value!, false);
+        }
+
+        var created = await CreateCoreAsync(request with { OpeningBalance = null }, id, cancellationToken).ConfigureAwait(false);
+        return created.IsFailure ? created.Error! : (created.Value!, true);
+    }
+
+    private async Task<Result<CustomerView>> CreateCoreAsync(CustomerRequest request, Guid? id, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         var errors = new FieldErrors();
@@ -90,7 +110,7 @@ internal sealed class CustomerService(
         }
 
         var now = clock.UtcNow;
-        var customer = Customer.Create(details!, limit.Value, now);
+        var customer = Customer.Create(details!, limit.Value, now, id);
         db.Customers.Add(customer);
         if (opening != 0)
         {
@@ -268,6 +288,11 @@ internal sealed class CustomerService(
         catch (DbUpdateException ex) when (ex.IsUniqueViolation("ux_customers_code"))
         {
             return FieldErrors.For("code", "Another customer already has this code.");
+        }
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation("customers_pkey") || ex.IsUniqueViolation("pk_customers"))
+        {
+            db.ChangeTracker.Clear();
+            return FieldErrors.For("id", "This customer id is already used.");
         }
 
         db.ChangeTracker.Clear();

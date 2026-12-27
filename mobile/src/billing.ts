@@ -1,14 +1,30 @@
 import type { BillingSetup, MessagingStatus, SaleProduct } from '@ims/shared'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from './authContext'
+import { isNetworkError, isOnline } from './offline/network'
+import { browseLocalProducts, cachedSetup, saveSetup, searchLocalProducts } from './offline/store'
+import { getSyncState } from './offline/sync'
 import { api } from './session'
 
-/** Warehouses, payment methods, GST and UPI settings of the billing screen (the same call as the web). */
+/**
+ * Warehouses, payment methods, GST and UPI settings of the billing screen (the same call as the web). Without
+ * internet, the copy saved at the last download, so bills can still be made.
+ */
 export function useBillingSetup() {
   const { can } = useAuth()
   return useQuery({
     queryKey: ['sales', 'setup'],
-    queryFn: () => api.getJson<BillingSetup>('/api/v1/sales/billing/setup'),
+    queryFn: async () => {
+      try {
+        const setup = await api.getJson<BillingSetup>('/api/v1/sales/billing/setup')
+        await saveSetup(setup)
+        return setup
+      } catch (error) {
+        const saved = isNetworkError(error) ? await cachedSetup() : null
+        if (saved) return saved
+        throw error
+      }
+    },
     staleTime: 5 * 60_000,
     enabled: can({ feature: 'SALES', permission: 'sales.invoice.create' }),
   })
@@ -27,7 +43,31 @@ export function useMessaging(): MessagingStatus | null {
   return setup.data?.messaging ?? fetched.data ?? null
 }
 
-/** Products to sell from a warehouse: a search, or a scanned barcode (then matchedBarcode/matchedUnitId are set). */
-export function searchSaleProducts(warehouseId: string, q: string): Promise<SaleProduct[]> {
-  return api.getJson<SaleProduct[]>(`/api/v1/sales/billing/products?${new URLSearchParams({ q, warehouseId })}`)
+/**
+ * Products to sell from a warehouse: a search, or a scanned barcode (then matchedBarcode/matchedUnitId are set).
+ * Offline (or when the server does not answer), from the phone's saved copy.
+ */
+export async function searchSaleProducts(warehouseId: string, q: string): Promise<SaleProduct[]> {
+  const local = getSyncState().products > 0
+  if (!isOnline() && local) return searchLocalProducts(warehouseId, q)
+  try {
+    return await api.getJson<SaleProduct[]>(`/api/v1/sales/billing/products?${new URLSearchParams({ q, warehouseId })}`)
+  } catch (error) {
+    if (local && isNetworkError(error)) return searchLocalProducts(warehouseId, q)
+    throw error
+  }
+}
+
+/** The tiles of the billing screen: all active products, or one category (the same call as the web counter). */
+export async function browseSaleProducts(warehouseId: string, categoryId: string | null): Promise<SaleProduct[]> {
+  const local = getSyncState().products > 0
+  if (!isOnline() && local) return browseLocalProducts(warehouseId, categoryId)
+  const params = new URLSearchParams({ browse: 'true', warehouseId })
+  if (categoryId) params.set('categoryId', categoryId)
+  try {
+    return await api.getJson<SaleProduct[]>(`/api/v1/sales/billing/products?${params}`)
+  } catch (error) {
+    if (local && isNetworkError(error)) return browseLocalProducts(warehouseId, categoryId)
+    throw error
+  }
 }

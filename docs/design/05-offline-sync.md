@@ -1,6 +1,6 @@
 # 05 · Mobile Offline Synchronization Architecture
 
-Status: **Draft for review** · Covers item 11 of the First Task.
+Status: **Built in Phase 9 part B** · Covers item 11 of the First Task. ADR 0013 lists where the build differs from this design.
 
 ## 1. Principles
 

@@ -640,6 +640,14 @@ namespace Inventory.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("customer_phone");
 
+                    b.Property<DateTimeOffset?>("DeviceCreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("device_created_at");
+
+                    b.Property<Guid?>("DeviceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("device_id");
+
                     b.Property<short>("FiscalYear")
                         .HasColumnType("smallint")
                         .HasColumnName("fiscal_year");
@@ -746,6 +754,9 @@ namespace Inventory.Infrastructure.Persistence.Migrations
 
                     b.HasAlternateKey("TenantId", "Id")
                         .HasName("ak_sales_invoices_tenant_id_id");
+
+                    b.HasIndex("DeviceId")
+                        .HasDatabaseName("ix_sales_invoices_device_id");
 
                     b.HasIndex("TenantId", "BranchId")
                         .HasDatabaseName("ix_sales_invoices_tenant_id_branch_id");
@@ -2010,7 +2021,7 @@ namespace Inventory.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_notifications_severity", "severity IN ('info', 'warning', 'critical')");
 
-                            t.HasCheckConstraint("ck_notifications_type", "type IN ('new_bill', 'bill_cancelled', 'payment_received', 'low_stock', 'out_of_stock', 'daily_summary', 'stock_mismatch', 'email_failed', 'whatsapp_failed')");
+                            t.HasCheckConstraint("ck_notifications_type", "type IN ('new_bill', 'bill_cancelled', 'payment_received', 'low_stock', 'out_of_stock', 'daily_summary', 'stock_mismatch', 'email_failed', 'whatsapp_failed', 'sync_conflict')");
                         });
                 });
 
@@ -2716,6 +2727,224 @@ namespace Inventory.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_stock_transactions_quantity", "quantity <> 0");
 
                             t.HasCheckConstraint("ck_stock_transactions_type", "txn_type IN ('opening','stock_in','stock_out','purchase_receipt','purchase_receipt_cancel','purchase_return','sale','sale_cancel','sales_return','damage','expiry_writeoff','correction','physical_count','transfer_out','transfer_in','transfer_cancel')");
+                        });
+                });
+
+            modelBuilder.Entity("Inventory.Domain.Sync.Device", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AppVersion")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("app_version");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("DeviceUid")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("device_uid");
+
+                    b.Property<DateTimeOffset?>("LastSyncAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_sync_at");
+
+                    b.Property<Guid?>("LastUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("last_user_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Platform")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("platform");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at");
+
+                    b.Property<Guid?>("RevokedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("revoked_by");
+
+                    b.Property<string>("SeriesCode")
+                        .IsRequired()
+                        .HasMaxLength(6)
+                        .HasColumnType("character varying(6)")
+                        .HasColumnName("series_code");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_devices");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_devices_user_id");
+
+                    b.HasIndex("TenantId", "DeviceUid")
+                        .IsUnique()
+                        .HasDatabaseName("ux_devices_uid");
+
+                    b.HasIndex("TenantId", "SeriesCode")
+                        .IsUnique()
+                        .HasDatabaseName("ux_devices_series");
+
+                    b.ToTable("devices", "org", t =>
+                        {
+                            t.HasCheckConstraint("ck_devices_platform", "platform IN ('android', 'ios')");
+                        });
+                });
+
+            modelBuilder.Entity("Inventory.Domain.Sync.SyncOperation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Attempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("attempts");
+
+                    b.Property<Guid>("ClientTransactionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_transaction_id");
+
+                    b.Property<string>("Conflict")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("conflict");
+
+                    b.Property<string>("ConflictType")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("conflict_type");
+
+                    b.Property<DateTimeOffset>("DeviceCreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("device_created_at");
+
+                    b.Property<Guid>("DeviceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("device_id");
+
+                    b.Property<long>("DeviceSequence")
+                        .HasColumnType("bigint")
+                        .HasColumnName("device_sequence");
+
+                    b.Property<string>("Operation")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("operation");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("payload");
+
+                    b.Property<byte[]>("PayloadHash")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("payload_hash");
+
+                    b.Property<DateTimeOffset?>("ProcessedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("processed_at");
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at");
+
+                    b.Property<string>("Resolution")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("resolution");
+
+                    b.Property<string>("ResolutionNotes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("resolution_notes");
+
+                    b.Property<DateTimeOffset?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("resolved_at");
+
+                    b.Property<Guid?>("ResolvedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("resolved_by");
+
+                    b.Property<string>("Result")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("result");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid?>("SubjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subject_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_sync_transactions");
+
+                    b.HasIndex("DeviceId")
+                        .HasDatabaseName("ix_sync_transactions_device_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_sync_transactions_user_id");
+
+                    b.HasIndex("TenantId", "ClientTransactionId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_sync_transactions_client_txn");
+
+                    b.HasIndex("TenantId", "Status")
+                        .HasDatabaseName("ix_sync_transactions_open_conflicts")
+                        .HasFilter("status = 'conflict'");
+
+                    b.HasIndex("TenantId", "SubjectId")
+                        .HasDatabaseName("ix_sync_transactions_subject")
+                        .HasFilter("subject_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "DeviceId", "DeviceSequence")
+                        .HasDatabaseName("ix_sync_transactions_device");
+
+                    b.ToTable("sync_transactions", "sys", t =>
+                        {
+                            t.HasCheckConstraint("ck_sync_transactions_operation", "operation IN ('customer.create', 'sales_invoice.create', 'sales_payment.create')");
+
+                            t.HasCheckConstraint("ck_sync_transactions_resolution", "resolution IS NULL OR resolution IN ('accepted', 'rejected')");
+
+                            t.HasCheckConstraint("ck_sync_transactions_status", "status IN ('received', 'applied', 'duplicate', 'conflict', 'rejected', 'resolved')");
                         });
                 });
 
@@ -3728,6 +3957,12 @@ namespace Inventory.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Inventory.Domain.Billing.SalesInvoice", b =>
                 {
+                    b.HasOne("Inventory.Domain.Sync.Device", null)
+                        .WithMany()
+                        .HasForeignKey("DeviceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_sales_invoices_devices_device_id");
+
                     b.HasOne("Inventory.Domain.Tenancy.Branch", null)
                         .WithMany()
                         .HasForeignKey("TenantId", "BranchId")
@@ -4200,6 +4435,47 @@ namespace Inventory.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_stock_transactions_warehouse_set_tenant_id_warehouse_id");
+                });
+
+            modelBuilder.Entity("Inventory.Domain.Sync.Device", b =>
+                {
+                    b.HasOne("Inventory.Domain.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_devices_tenant_set_tenant_id");
+
+                    b.HasOne("Inventory.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_devices_asp_net_users_user_id");
+                });
+
+            modelBuilder.Entity("Inventory.Domain.Sync.SyncOperation", b =>
+                {
+                    b.HasOne("Inventory.Domain.Sync.Device", null)
+                        .WithMany()
+                        .HasForeignKey("DeviceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sync_transactions_devices_device_id");
+
+                    b.HasOne("Inventory.Domain.Tenancy.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sync_transactions_tenant_set_tenant_id");
+
+                    b.HasOne("Inventory.Infrastructure.Identity.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_sync_transactions_asp_net_users_user_id");
                 });
 
             modelBuilder.Entity("Inventory.Domain.Tenancy.Branch", b =>

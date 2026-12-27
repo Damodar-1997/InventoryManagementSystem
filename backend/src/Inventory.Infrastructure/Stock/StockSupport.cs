@@ -144,6 +144,60 @@ internal sealed class DocumentNumbers(InventoryDbContext db, ITenantContext cont
 
         return prefix + taken[0].ToString(new string('0', padding), CultureInfo.InvariantCulture);
     }
+
+    /// <summary>"M01/26-27/" for a phone's invoice series in a fiscal year.</summary>
+    public static string DevicePrefix(string seriesCode, short fiscalYear) => $"{seriesCode}/{FiscalYears.Label(fiscalYear)}/";
+
+    /// <summary>
+    /// The number in an offline invoice number of a phone's series ("M01/26-27/0042" → 42), or null when the number is
+    /// not of that series and fiscal year.
+    /// </summary>
+    public static long? DeviceNumberOf(string invoiceNo, string seriesCode, short fiscalYear)
+    {
+        var prefix = DevicePrefix(seriesCode, fiscalYear);
+        if (!invoiceNo.StartsWith(prefix, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var digits = invoiceNo[prefix.Length..];
+        return digits.Length is >= 1 and <= 6 && digits.All(char.IsAsciiDigit) && long.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n > 0
+            ? n
+            : null;
+    }
+
+    /// <summary>The next number the server knows for a phone's series (1 when the phone has made no offline bill this year).</summary>
+    public async Task<long> DeviceNextAsync(Guid deviceId, short fiscalYear, CancellationToken ct)
+    {
+        var tenantId = context.TenantId ?? throw new InvalidOperationException("Document numbers need a tenant context.");
+        var next = await db.DocumentSequences.AsNoTracking()
+            .Where(s => s.TenantId == tenantId && s.BranchId == null && s.DeviceId == deviceId && s.DocumentType == DocumentTypes.SalesInvoice && s.FiscalYear == fiscalYear)
+            .Select(s => (long?)s.NextNumber).FirstOrDefaultAsync(ct).ConfigureAwait(false);
+        return next ?? 1;
+    }
+
+    /// <summary>
+    /// Records that a phone used <paramref name="number"/> of its series (inside the bill's transaction): the series'
+    /// next number becomes at least number + 1, so a re-registered phone continues after it.
+    /// </summary>
+    public async Task RecordDeviceNumberAsync(Guid deviceId, string seriesCode, short fiscalYear, long number, CancellationToken ct)
+    {
+        var tenantId = context.TenantId ?? throw new InvalidOperationException("Document numbers need a tenant context.");
+        var prefix = DevicePrefix(seriesCode, fiscalYear);
+        var next = number + 1;
+        var id = Ids.New(clock.UtcNow);
+        const short padding = 4;
+        await db.Database.ExecuteSqlAsync($"""
+            INSERT INTO sys.document_sequences (id, tenant_id, device_id, document_type, fiscal_year, prefix, next_number, padding)
+            VALUES ({id}, {tenantId}, {deviceId}, {DocumentTypes.SalesInvoice}, {fiscalYear}, {prefix}, {next}, {padding})
+            ON CONFLICT DO NOTHING
+            """, ct).ConfigureAwait(false);
+        await db.Database.ExecuteSqlAsync($"""
+            UPDATE sys.document_sequences SET next_number = GREATEST(next_number, {next})
+            WHERE tenant_id = {tenantId} AND branch_id IS NULL AND device_id = {deviceId}
+              AND document_type = {DocumentTypes.SalesInvoice} AND fiscal_year = {fiscalYear}
+            """, ct).ConfigureAwait(false);
+    }
 }
 
 /// <summary>Inventory settings in platform.tenant_settings (JSON values).</summary>

@@ -29,7 +29,16 @@
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
-      ]
+      ],
+      "expo-sqlite",
+      "expo-background-task",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "The app uses Face ID only to open without internet, when you turn it on."
+        }
+      ],
+      "expo-image"
     ]
   }
 }

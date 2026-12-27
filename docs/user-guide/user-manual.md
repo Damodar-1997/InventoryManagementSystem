@@ -67,10 +67,14 @@
 38. [Make a bill on the phone](#38-make-a-bill-on-the-phone)
 39. [Check stock on the phone](#39-check-stock-on-the-phone)
 40. [Take a payment on the phone](#40-take-a-payment-on-the-phone)
+41. [Switch on billing without internet](#41-switch-on-billing-without-internet)
+42. [Make a bill without internet](#42-make-a-bill-without-internet)
+43. [Open the app without internet](#43-open-the-app-without-internet)
+44. [Check bills made without internet](#44-check-bills-made-without-internet)
 
 **Part J: Help**
-41. [Problems and solutions](#41-problems-and-solutions)
-42. [Good habits](#42-good-habits)
+45. [Problems and solutions](#45-problems-and-solutions)
+46. [Good habits](#46-good-habits)
 
 ---
 
@@ -519,7 +523,7 @@ Switching off never deletes data. It comes back when you switch on again.
 
 # Part I: Mobile app
 
-The mobile app works on Android phones with the internet. It uses the same account and data as the web app. See the [Application Guide](app-guide.md), section 19, for every option.
+The mobile app works on Android phones. It can also make bills without internet (tasks 41 to 44). It uses the same account and data as the web app. See the [Application Guide](app-guide.md), section 19, for every option.
 
 ## 36. Let a person use the mobile app
 
@@ -544,22 +548,28 @@ The mobile app works on Android phones with the internet. It uses the same accou
 ## 38. Make a bill on the phone
 
 1. Tap the **Bill** tab.
-2. Tap **Scan** and point the camera at the barcode. Or type the name in **Add product** and tap the product.
-3. Use **+** and **−** to change the quantity.
-4. **Customer:**
+2. Tap the **picture** of each product (or **+ Add** under it). To find a product:
+   - tap a **category** at the top, or
+   - type the name in **Search**, or
+   - tap **Scan** and point the camera at the barcode.
+3. Use **+** and **−** under the picture to change the quantity.
+4. Tap the blue bar **View bill** at the bottom.
+5. **Customer:**
    - For a walk-in customer, type the **Mobile / WhatsApp** number if you want to send the bill.
    - For a saved customer, tap **Choose a saved customer**.
-5. Type an **Overall discount** if needed.
-6. Tap **Take payment**.
-7. Choose how the customer pays:
+6. Type an **Overall discount** if needed.
+7. Tap **Take payment**.
+8. Choose how the customer pays:
    - **UPI:** turn the phone to the customer. They scan the QR code. **Wait until the money arrives.**
    - **Cash:** type the cash given. The app shows **Give back** (the change).
    - **Card/Bank:** type the reference number.
    - **Split:** type the amount for each way.
    - **Credit:** only for a saved customer with a credit limit.
-8. Tap **Save bill**.
-9. On the next screen, tap **Send on WhatsApp** (or **Open WhatsApp**) to send the bill.
-10. Tap **New bill** for the next customer.
+9. Tap **Save bill**.
+10. On the next screen, tap **Send on WhatsApp** (or **Open WhatsApp**) to send the bill.
+11. Tap **New bill** for the next customer.
+
+> Product pictures come from the web (**Products** → the product → picture). A picture seen once on the phone also shows without internet.
 
 ## 39. Check stock on the phone
 
@@ -579,11 +589,80 @@ The mobile app works on Android phones with the internet. It uses the same accou
 
 To remind a customer, tap **Remind on WhatsApp** on their screen.
 
+## 41. Switch on billing without internet
+
+**Super Admin:**
+1. Menu **Businesses** → open the business → **Features**.
+2. Switch on **Offline Billing**. (It needs **Mobile Application** and **Sales**.)
+
+**Owner:**
+1. Give the person the **Billing Operator** or **Manager** role. (The Owner can always bill offline.)
+2. Menu **Business Settings** → **Offline billing on phones**.
+3. Choose **Allow offline sales when the server has less stock**:
+   - **On** (normal): the bill is saved and the stock goes below zero. You get a notification.
+   - **Off**: such a bill waits for a manager.
+4. In **Phone PIN works for (hours)**, keep **72** or type another number.
+
+**Each phone, once:**
+1. Open the app **with internet** and sign in.
+2. Wait a minute. The app saves the products, prices, stock and customers on the phone.
+3. Tap **More** → **Sync and offline billing**. Check **Products saved on the phone** is more than 0.
+4. In **Open the app without internet**, type a **PIN** (4 to 6 numbers) two times. Tap **Save PIN**.
+5. If you want, turn on **Open with fingerprint or face**.
+
+## 42. Make a bill without internet
+
+1. Make the bill as usual ([step 38](#38-make-a-bill-on-the-phone)).
+2. At the top you see: *"No internet: prices and stock are from the copy saved on this phone."*
+3. Tap **View bill**, then **Take payment**, then **Save bill**.
+4. The screen says **Saved on this phone** and shows the bill number, like **M01/26-27/0042**.
+5. Tap **Send on WhatsApp** to send the bill to the customer.
+6. Tap **New bill**.
+
+When the internet comes back, the bill is sent **by itself**. You do not need to do anything.
+
+> You can also **receive money** (Customers tab → the customer → **Receive payment**) and **add a new customer** (in *Choose customer* → **New customer**) without internet.
+>
+> Products with **serial numbers** need the internet.
+
+## 43. Open the app without internet
+
+1. Open the app. If there is no internet, it asks for your **PIN**.
+2. Type your **PIN** and tap **Open**. Or tap **Use fingerprint**.
+3. Bill as usual.
+
+> This works for **72 hours** (or what your Owner chose) after you last signed in with internet. After that, connect to the internet and sign in with your password.
+>
+> **5 wrong PINs** sign you out. Your bills on the phone are **not** lost.
+
+## 44. Check bills made without internet
+
+**On the phone:**
+1. Look at the sign at the top of the screen. **Offline · 3** means 3 things wait on the phone.
+2. Tap the sign, or tap **More** → **Sync and offline billing**.
+3. In **Made on this phone**, see each bill:
+   - **Sent**: it is saved on the server.
+   - **Manager to check**: a manager must decide.
+   - **Refused by manager** or **Not accepted**: read the reason under it.
+4. Tap **Sync now** to send at once (needs internet).
+
+**On the web (Owner or Manager):**
+1. You get a notification **Offline sync** when a bill needs your decision.
+2. Menu **Offline sync** → **Sync problems**.
+3. Click the bill. Read the problem.
+4. Type a **Note for the phone user** if you want.
+5. Click **Accept and post** to save it, or **Refuse** to save nothing.
+
+**A phone is lost (Owner):**
+1. Menu **Offline sync** → **Phones**.
+2. Click **Switch off** next to the phone, then **Switch off** again.
+3. Change the user's password too ([step 23](#23-reset-a-users-password)).
+
 ---
 
 # Part J: Help
 
-## 41. Problems and solutions
+## 45. Problems and solutions
 
 | Problem | Solution |
 |---|---|
@@ -604,10 +683,14 @@ To remind a customer, tap **Remind on WhatsApp** on their screen.
 | "Someone else changed this." | Reload the page and do it again. |
 | The phone app says "You are not allowed to use the mobile app". | The Mobile Application feature is off, or your role does not allow it. Ask your Owner ([step 36](#36-let-a-person-use-the-mobile-app)). |
 | The phone app cannot reach the server. | Check the phone has internet. Pull down on the screen to try again. |
+| The phone says "not set up for offline billing". | Connect to the internet once and wait a minute ([step 41](#41-switch-on-billing-without-internet)). Ask your Owner to switch on **Offline Billing**. |
+| A bill made without internet says **Manager to check**. | A manager decides on the web: **Offline sync** ([step 44](#44-check-bills-made-without-internet)). |
+| I forgot my phone PIN. | Connect to the internet, sign in with your password, then set a new PIN in **More → Sync and offline billing**. |
 
-## 42. Good habits
+## 46. Good habits
 
 - **Check UPI money arrived** before you save a UPI bill.
+- **Open the phone app with internet every day**, so prices and stock on the phone are fresh and offline bills are sent.
 - **Never share your password.** Each person uses their own account.
 - **Sign out** when you leave a shared computer.
 - **Count your stock** regularly.

@@ -24,6 +24,8 @@ import { messageOf } from '../errors'
 import { useDebounced } from '../hooks'
 import type { RootScreenProps } from '../navigation'
 import { api, newTransactionId } from '../session'
+import { useOfflineMode } from '../offline/mode'
+import { OfflineCustomer, OfflineCustomersList, OfflinePickCustomer } from './OfflineCustomers'
 import { space } from '../theme'
 import { Badge, Button, Card, Empty, ErrorBox, Field, ListItem, Loading, Muted, Notice, Row, Screen, Segmented, Title, ListScreen } from '../ui'
 
@@ -37,6 +39,10 @@ function balanceText(balance: number): string {
 const ledgerLabels = { opening: 'Opening balance', invoice: 'Bill', invoice_cancel: 'Bill cancelled', receipt: 'Payment received', refund: 'Refund paid' } as const
 
 export function CustomersScreen() {
+  return useOfflineMode() ? <OfflineCustomersList /> : <OnlineCustomers />
+}
+
+function OnlineCustomers() {
   const navigation = useNavigation()
   const [text, setText] = useState('')
   const [owing, setOwing] = useState<'all' | 'due'>('all')
@@ -92,7 +98,10 @@ export function CustomersScreen() {
 
 /** One customer: balance, receive a payment, remind on WhatsApp, and the latest entries of their account. */
 export function CustomerScreen({ route }: RootScreenProps<'Customer'>) {
-  const { customerId } = route.params
+  return useOfflineMode() ? <OfflineCustomer customerId={route.params.customerId} /> : <OnlineCustomer customerId={route.params.customerId} />
+}
+
+function OnlineCustomer({ customerId }: { customerId: string }) {
   const { can } = useAuth()
   const ledger = useQuery({
     queryKey: ['customers', 'ledger', customerId, 'mobile'],
@@ -239,6 +248,10 @@ function Remind({ customer }: { customer: CustomerView }) {
 
 /** Chooses the customer of the bill in progress, or adds a new one (name and phone) when the user may. */
 export function PickCustomerScreen({ navigation }: RootScreenProps<'PickCustomer'>) {
+  return useOfflineMode() ? <OfflinePickCustomer onPicked={() => navigation.goBack()} /> : <OnlinePickCustomer navigation={navigation} />
+}
+
+function OnlinePickCustomer({ navigation }: { navigation: RootScreenProps<'PickCustomer'>['navigation'] }) {
   const bill = useBill()
   const setup = useBillingSetup()
   const queryClient = useQueryClient()

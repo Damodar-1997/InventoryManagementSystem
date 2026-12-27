@@ -72,13 +72,15 @@ Status: **Draft for review** · Covers item 14 of the First Task.
 |---|---|---|
 | React Native, Expo SDK, Expo Router | App framework | MIT |
 | expo-sqlite | Offline database | MIT |
-| Drizzle ORM | Typed SQLite access + migrations | Apache-2.0 |
 | expo-secure-store | Tokens / PIN hash | MIT |
 | expo-local-authentication | Biometric unlock | MIT |
 | expo-camera | Barcode scanning | MIT |
-| expo-background-task | Background sync | MIT |
+| expo-background-task, expo-task-manager | Background sync | MIT |
+| expo-crypto | PIN hash, ids | MIT |
+| expo-image | Product pictures on the billing tiles, kept on the phone | MIT |
+| expo-device | Phone model name (Phones list) | MIT |
 | expo-print, expo-sharing | Print / share PDF | MIT |
-| @react-native-community/netinfo | Connectivity events | MIT |
+| expo-network | Connectivity events | MIT |
 | TanStack Query, Zod, decimal.js, packages/shared | Shared with web | MIT |
 | Bluetooth ESC/POS printer library | Thermal printing | **TBD in Phase 9 spike: many candidates have unclear licences** |
 

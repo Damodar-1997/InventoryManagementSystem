@@ -89,4 +89,10 @@ public static class AuditActions
     public const string EmailQueued = "email.queued";
     public const string WhatsAppSettingsUpdated = "whatsapp.settings_updated";
     public const string WhatsAppQueued = "whatsapp.queued";
+
+    public const string DeviceRegistered = "device.registered";
+    public const string DeviceRevoked = "device.revoked";
+    public const string SyncConflictAccepted = "sync.conflict_accepted";
+    public const string SyncConflictRejected = "sync.conflict_rejected";
+    public const string OfflineSettingsUpdated = "sync.settings_updated";
 }

@@ -1,6 +1,11 @@
 import { registerRootComponent } from 'expo';
 
+// The background sync task must be defined when the app starts: the phone may start the app only to run it.
+import './src/offline/background';
+import { watchNetwork } from './src/offline/network';
 import App from './App';
+
+watchNetwork();
 
 // registerRootComponent calls AppRegistry.registerComponent('main', () => App);
 // It also ensures that whether you load the app in Expo Go or in a native build,

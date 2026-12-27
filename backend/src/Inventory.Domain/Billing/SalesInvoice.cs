@@ -122,6 +122,12 @@ public sealed class SalesInvoice : ITenantOwned
 
     public string? CancelReason { get; private set; }
 
+    /// <summary>The phone that made the bill offline (org.devices); null for a bill made online.</summary>
+    public Guid? DeviceId { get; private set; }
+
+    /// <summary>When the phone made the bill (its own clock); null for a bill made online.</summary>
+    public DateTimeOffset? DeviceCreatedAt { get; private set; }
+
     public DateTimeOffset CreatedAt { get; private set; }
 
     public Guid? CreatedBy { get; private set; }
@@ -129,6 +135,13 @@ public sealed class SalesInvoice : ITenantOwned
     public uint Version { get; private set; }
 
     public IReadOnlyList<SalesInvoiceItem> Items => _items;
+
+    /// <summary>Marks a bill pushed by a phone that made it offline (before it is saved).</summary>
+    public void MadeOffline(Guid deviceId, DateTimeOffset deviceCreatedAt)
+    {
+        DeviceId = deviceId;
+        DeviceCreatedAt = deviceCreatedAt;
+    }
 
     public static SalesInvoice Create(
         string invoiceNo, InvoiceType type, short fiscalYear, Guid branchId, Guid warehouseId, InvoiceParty party, DateOnly date,
