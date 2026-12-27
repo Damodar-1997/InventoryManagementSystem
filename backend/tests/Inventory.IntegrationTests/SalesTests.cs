@@ -233,6 +233,42 @@ public class SalesTests(PostgresApi api)
     }
 
     [Fact]
+    public async Task Product_pictures_come_in_priority_order_with_no_number_first()
+    {
+        api.RequireDatabase();
+        using var shop = await ShopAsync();
+        async Task<Guid> Add(string name, int? priority) =>
+            (await ReadAsync(await shop.Owner.PostAsJsonAsync(U("/api/v1/products"), CatalogTests.NewProduct(shop.Units["PCS"], name, priorityOrder: priority), Ct), HttpStatusCode.Created)).GetProperty("id").GetGuid();
+        await Add("Cherry", null);
+        await Add("Apple", 5);
+        var zebra = await Add("Zebra pen", 1);
+        await Add("Banana", null);
+
+        (await ReadAsync(await shop.Owner.GetAsync(U($"/api/v1/products/{zebra}"), Ct))).GetProperty("priorityOrder").GetInt32().ShouldBe(1);
+        // No number counts as 0, so those come first (by name), then 1, then 5.
+        string?[] expected = ["Banana", "Cherry", "Zebra pen", "Apple"];
+
+        // Billing tiles (web and phone), the Record stock pictures and the product list all use the same order.
+        var tiles = await ReadAsync(await shop.Owner.GetAsync(U($"/api/v1/sales/billing/products?browse=true&warehouseId={shop.WarehouseId}"), Ct));
+        tiles.EnumerateArray().Select(p => p.GetProperty("name").GetString()).ShouldBe(expected);
+        var stock = await ReadAsync(await shop.Owner.GetAsync(U($"/api/v1/inventory/stock?sort=priority&warehouseId={shop.WarehouseId}"), Ct));
+        stock.GetProperty("items").EnumerateArray().Select(p => p.GetProperty("name").GetString()).ShouldBe(expected);
+        var list = await ReadAsync(await shop.Owner.GetAsync(U("/api/v1/products?sort=priority"), Ct));
+        list.GetProperty("items").EnumerateArray().Select(p => p.GetProperty("name").GetString()).ShouldBe(expected);
+
+        // Record stock pictures ask for active products only: an inactive one stays in the stock list but not there.
+        var dates = await Add("Dates", null);
+        await ReadAsync(await shop.Owner.PostAsJsonAsync(U($"/api/v1/products/{dates}/status"), new { status = "inactive" }, Ct));
+        var active = await ReadAsync(await shop.Owner.GetAsync(U($"/api/v1/inventory/stock?sort=priority&activeOnly=true&warehouseId={shop.WarehouseId}"), Ct));
+        active.GetProperty("items").EnumerateArray().Select(p => p.GetProperty("name").GetString()).ShouldBe(expected);
+        var everything = await ReadAsync(await shop.Owner.GetAsync(U($"/api/v1/inventory/stock?sort=priority&warehouseId={shop.WarehouseId}"), Ct));
+        everything.GetProperty("items").EnumerateArray().Select(p => p.GetProperty("name").GetString()).ShouldContain("Dates");
+
+        var bad = await ReadAsync(await shop.Owner.PostAsJsonAsync(U("/api/v1/products"), CatalogTests.NewProduct(shop.Units["PCS"], "Bad", priorityOrder: -1), Ct), HttpStatusCode.BadRequest);
+        bad.GetProperty("fields").TryGetProperty("priorityOrder", out _).ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task The_business_upi_id_reaches_the_billing_screen_for_the_upi_qr_code()
     {
         using var shop = await ShopAsync();

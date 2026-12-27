@@ -79,7 +79,8 @@ public sealed record SyncProduct(
     Guid? CategoryId,
     Guid? ImageId,
     IReadOnlyList<SaleUnit> Units,
-    IReadOnlyList<SyncBarcode> Barcodes);
+    IReadOnlyList<SyncBarcode> Barcodes,
+    int? PriorityOrder = null);
 
 /// <summary>Available stock of a product in a warehouse (all batches), in the base unit.</summary>
 public sealed record SyncStock(Guid WarehouseId, Guid ProductId, decimal Available);

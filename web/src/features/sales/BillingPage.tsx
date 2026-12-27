@@ -41,6 +41,7 @@ import {
   savedPrintFormat,
   savePrintFormat,
   useBillingSetup,
+  useInView,
   useProductThumbnail,
 } from './queries'
 
@@ -896,19 +897,6 @@ function ProductTile({ product, line, onAdd, onStep, onQuantity, onSettle }: {
   )
 }
 
-/** True once the element has come near the screen, so pictures load only for tiles that are seen. */
-function useInView(ref: RefObject<Element | null>) {
-  const [seen, setSeen] = useState(() => typeof IntersectionObserver === 'undefined')
-  useEffect(() => {
-    const node = ref.current
-    if (seen || !node) return
-    const observer = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && setSeen(true), { rootMargin: '200px' })
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [seen, ref])
-  return seen
-}
-
 function OrderLines({ lines, bill, selected, priceEditable, errors, onSelect, onUpdate, onRemove }: {
   lines: CartLine[]
   bill: BillResult | null
@@ -951,11 +939,11 @@ function OrderLines({ lines, bill, selected, priceEditable, errors, onSelect, on
               </Button>
             </div>
             {open && (
-              <div className="mt-2 grid grid-cols-2 gap-2 border-t pt-2 text-xs">
+              <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2.5 border-t pt-2 text-xs">
                 {line.product.units.length > 1 && (
-                  <label className="space-y-1">
+                  <label className="col-span-2 flex flex-col gap-1">
                     <span className="text-muted-foreground">Unit</span>
-                    <Select aria-label={`Unit of ${line.product.name}`} className="h-8" value={line.unitId} onChange={(e) => onUpdate(line.key, { unitId: e.target.value, price: null })}>
+                    <Select aria-label={`Unit of ${line.product.name}`} className="h-9 py-0 text-sm" value={line.unitId} onChange={(e) => onUpdate(line.key, { unitId: e.target.value, price: null })}>
                       {line.product.units.map((u) => (
                         <option key={u.unitId} value={u.unitId}>
                           {u.code} · {formatMoney(u.price)}
@@ -964,20 +952,22 @@ function OrderLines({ lines, bill, selected, priceEditable, errors, onSelect, on
                     </Select>
                   </label>
                 )}
-                <label className="space-y-1">
+                <label className="flex flex-col gap-1">
                   <span className="text-muted-foreground">Discount %</span>
-                  <Input aria-label={`Discount % of ${line.product.name}`} inputMode="decimal" className="h-8 text-right" value={line.discount} placeholder="0" onChange={(e) => onUpdate(line.key, { discount: e.target.value })} />
+                  <Input aria-label={`Discount % of ${line.product.name}`} inputMode="decimal" className="h-9 py-0 text-right text-sm" value={line.discount} placeholder="0" onChange={(e) => onUpdate(line.key, { discount: e.target.value })} />
                 </label>
                 {priceEditable && (
-                  <label className="space-y-1">
-                    <span className="text-muted-foreground">Price, ₹{unit.mrp !== null && ` (MRP ${formatMoney(unit.mrp)})`}</span>
-                    <Input aria-label={`Price of ${line.product.name}`} inputMode="decimal" className="h-8 text-right" value={line.price ?? String(unit.price)} onChange={(e) => onUpdate(line.key, { price: e.target.value })} />
+                  <label className="flex flex-col gap-1">
+                    <span className="text-muted-foreground">
+                      Price, ₹{unit.mrp !== null && <span className="whitespace-nowrap"> (MRP {formatMoney(unit.mrp)})</span>}
+                    </span>
+                    <Input aria-label={`Price of ${line.product.name}`} inputMode="decimal" className="mt-auto h-9 py-0 text-right text-sm" value={line.price ?? String(unit.price)} onChange={(e) => onUpdate(line.key, { price: e.target.value })} />
                   </label>
                 )}
                 {line.product.batches.length > 0 && (
-                  <label className="col-span-2 space-y-1">
+                  <label className="col-span-2 flex flex-col gap-1">
                     <span className="text-muted-foreground">Batch</span>
-                    <Select aria-label={`Batch of ${line.product.name}`} className="h-8" value={line.batchId} onChange={(e) => onUpdate(line.key, { batchId: e.target.value })}>
+                    <Select aria-label={`Batch of ${line.product.name}`} className="h-9 py-0 text-sm" value={line.batchId} onChange={(e) => onUpdate(line.key, { batchId: e.target.value })}>
                       <option value="">Automatic: earliest expiry first, across batches</option>
                       {line.product.batches.map((b) => (
                         <option key={b.id} value={b.id}>

@@ -1,6 +1,6 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { applyStoredTheme, setTheme } from '@/lib/theme'
 import { json, meContext, mockApi, platformContext, renderApp, signIn } from '@/test/renderApp'
 
@@ -67,6 +67,80 @@ describe('My account: profile picture', () => {
     renderApp('/account')
     await screen.findByRole('heading', { name: 'My account' })
     expect(screen.queryByText('Profile picture')).not.toBeInTheDocument()
+  })
+})
+
+describe('My account: taking a photo with the camera', () => {
+  const stop = vi.fn()
+  const camera = (getUserMedia: () => Promise<unknown>) => {
+    Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: vi.fn(getUserMedia) } })
+    return navigator.mediaDevices.getUserMedia as unknown as ReturnType<typeof vi.fn>
+  }
+  const handlers = (onPut: () => void) => ({
+    'GET /api/v1/me/context': () => json(meContext()),
+    'GET /api/v1/auth/sessions': () => json([]),
+    'PUT /api/v1/me/photo': () => {
+      onPut()
+      return json({ pictureId: 'f-2' })
+    },
+  })
+
+  beforeEach(() => {
+    signIn()
+    stop.mockReset()
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    vi.spyOn(HTMLVideoElement.prototype, 'videoWidth', 'get').mockReturnValue(640)
+    vi.spyOn(HTMLVideoElement.prototype, 'videoHeight', 'get').mockReturnValue(480)
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ translate: vi.fn(), scale: vi.fn(), drawImage: vi.fn() } as unknown as CanvasRenderingContext2D)
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done) => done(new Blob(['jpeg'], { type: 'image/jpeg' })))
+    URL.createObjectURL = vi.fn(() => 'blob:photo')
+    URL.revokeObjectURL = vi.fn()
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+    Reflect.deleteProperty(navigator, 'mediaDevices')
+  })
+
+  it('takes a photo with the front camera, shows it, and uploads it like a chosen file', async () => {
+    const getUserMedia = camera(async () => ({ getTracks: () => [{ stop }] }))
+    const fetch = mockApi(handlers(() => undefined))
+    renderApp('/account')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Take photo' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Take your photo' })
+    expect(getUserMedia).toHaveBeenCalledWith(expect.objectContaining({ video: expect.objectContaining({ facingMode: 'user' }), audio: false }))
+    fireEvent.loadedMetadata(within(dialog).getByLabelText('Camera preview'))
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Take photo' }))
+    expect(await within(dialog).findByRole('img', { name: 'The photo you took' })).toBeInTheDocument()
+    // The camera is switched off once the photo is taken.
+    expect(stop).toHaveBeenCalled()
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Use photo' }))
+    await waitFor(() => expect(fetch.mock.calls.some(([url, init]) => String(url).endsWith('/api/v1/me/photo') && init?.method === 'PUT')).toBe(true))
+    const put = fetch.mock.calls.find(([url, init]) => String(url).endsWith('/api/v1/me/photo') && init?.method === 'PUT')!
+    const photo = (put[1]!.body as FormData).get('file') as File
+    expect(photo.type).toBe('image/jpeg')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('explains a blocked camera and switches nothing on', async () => {
+    camera(async () => {
+      throw new DOMException('denied', 'NotAllowedError')
+    })
+    mockApi(handlers(() => undefined))
+    renderApp('/account')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Take photo' }))
+    expect(await screen.findByText(/The camera is blocked/)).toBeInTheDocument()
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Take photo' })).toBeDisabled()
+  })
+
+  it('has no camera button where the browser offers no camera', async () => {
+    mockApi(handlers(() => undefined))
+    renderApp('/account')
+    await screen.findByRole('button', { name: 'Upload' })
+    expect(screen.queryByRole('button', { name: 'Take photo' })).not.toBeInTheDocument()
   })
 })
 

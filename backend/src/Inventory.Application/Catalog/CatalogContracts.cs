@@ -108,6 +108,7 @@ public sealed record ProductDetail(
     string Status,
     bool HasImage,
     Guid? ImageId,
+    int? PriorityOrder,
     IReadOnlyList<ProductUnitView> Units,
     IReadOnlyList<ProductBarcodeView> Barcodes,
     uint Version,
@@ -142,7 +143,8 @@ public sealed record SaveProductRequest(
     bool? TrackExpiry,
     IReadOnlyList<ProductUnitRequest>? Units,
     IReadOnlyList<ProductBarcodeRequest>? Barcodes,
-    uint? Version);
+    uint? Version,
+    int? PriorityOrder = null);
 
 public sealed record SetProductStatusRequest(string? Status);
 

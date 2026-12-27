@@ -222,7 +222,7 @@ Menu: **Products**. Everything you buy and sell, with prices, GST, units and bar
 | **Search** | Find by name or SKU, or scan a barcode. |
 | **Category** | Show one category only. |
 | **Status** | Active and inactive (normal), Active, Inactive, Archived, or All with archived. |
-| **Sort by** | Name A–Z, Name Z–A, Price low to high, Price high to low, Recently changed. |
+| **Sort by** | Name A–Z, Name Z–A, Price low to high, Price high to low, Recently changed, Priority order. |
 | **Export** | Downloads the products you see on this page as an Excel file. |
 | **Full export** | Downloads **all** products, including archived ones, as an Excel file. |
 | **Print labels** | Opens the label printing screen. |
@@ -238,8 +238,9 @@ Menu: **Products**. Everything you buy and sell, with prices, GST, units and bar
 | **Name** | Product name, as it should show on the bill. |
 | **SKU / product code** | Leave empty and the app numbers it (P00001, P00002…). |
 | **Category** | The group it belongs to. |
+| **Priority order** | A whole number (optional). Smaller numbers come first in the product pictures: billing, Record stock and the phone. Products with no number come first (by name), then 1, 2, 3… To move a product further down, give it a bigger number. |
 | **Description** | Extra details (optional). |
-| **Picture** | A photo of the product (optional). |
+| **Picture** | A photo of the product (optional). Choose a file, or click **Take photo** to use the camera. |
 
 **Price and GST**
 
@@ -312,7 +313,7 @@ Packs like "box of 12" are set on each product, not here.
 
 Tick **Update products that already exist** to change products with the same SKU.
 
-**Columns in the file:** sku, name, description, category, subcategory, unit, purchase_price, selling_price, min_selling_price, mrp, price_includes_tax (yes/no), gst_rate, hsn_code, min_stock_level, max_stock_level, barcode.
+**Columns in the file:** sku, name, description, category, subcategory, unit, purchase_price, selling_price, min_selling_price, mrp, price_includes_tax (yes/no), gst_rate, hsn_code, min_stock_level, max_stock_level, priority_order (whole number), barcode.
 
 ### Print labels
 
@@ -379,7 +380,7 @@ All stock details of one product.
 | **Expired stock** | Expired stock removed from the shelf. |
 | **Correction** | Fix a mistake. A plus number adds stock; a minus number (like -5) removes it. |
 
-**Boxes:** Type, Warehouse, Date, Reason (or Note), then products with Quantity, Unit, Cost per unit, and Batch and Expiry if used. When you search for a product, each one shows its **picture** (or its first letters if it has none), and so does each product line.
+**Boxes:** Type, Warehouse, Date, Reason (or Note), then products with Quantity, Unit, Cost per unit, and Batch and Expiry if used. Products show as **pictures**, like the billing counter: category buttons on top, then the **first six** products (in **priority order**) as tiles with their stock in the chosen warehouse. Type in the search box (name, SKU or barcode) and the tiles change to the **matching products**; clear the search to see the first six again. Click **+ Add** on a tile to put it on the list (clicking the picture does nothing); the tile then says **On the list**. A barcode scanner adds the product at once. A product with no picture shows its first letters.
 
 - Saving a document changes stock at once.
 - To undo it, open it and click **Cancel document**. The stock goes back, and both stay on record.
@@ -692,7 +693,7 @@ Menu: **Business Settings**. Your business details and rules.
 
 | Section | What you can set |
 |---|---|
-| **Business logo** | A picture shown in the menu for everyone. JPEG, PNG or WebP, up to 2 MB. Square looks best. |
+| **Business logo** | A picture shown in the menu for everyone. JPEG, PNG or WebP, up to 2 MB. Square looks best. You can also click **Take photo**. |
 | **Business details** | Business name, legal name, address, city, PIN code, phone, email, the month your financial year starts (April for most), currency and time zone. |
 | **GST registration** | GST scheme (Not registered, Regular, Composition), GSTIN, State, PAN. A registered business gives tax invoices; others give bills of supply. |
 | **Inventory** | **Allow stock below zero**: when off, a sale larger than the stock is refused. |
@@ -710,7 +711,7 @@ Click your name at the bottom left.
 
 | Section | What it does |
 |---|---|
-| **Profile picture** | Add or change your photo. |
+| **Profile picture** | Add or change your photo: **Upload / Change** picks a file, **Take photo** uses the camera. |
 | **Password** | Change your password. You are signed out on your other devices. |
 | **Two-factor sign-in** | Add a code from an authenticator app on your phone, asked at every sign-in. Only if your business has this feature. |
 | **Theme** | The colours of the app: Classic Blue, Emerald, Midnight (dark). **More options:** Saffron, Royal Purple, Graphite (dark). It is saved on this computer. |

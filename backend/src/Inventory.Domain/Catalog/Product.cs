@@ -36,7 +36,8 @@ public sealed record ProductDetails(
     decimal? MinStockLevel,
     decimal? MaxStockLevel,
     TrackingMode TrackingMode,
-    bool TrackExpiry);
+    bool TrackExpiry,
+    int? PriorityOrder = null);
 
 /// <summary>An alternate unit for a product, e.g. 1 BOX = 12 PCS (factor 12, in the product's base unit).</summary>
 public sealed record ProductUnitInput(Guid UnitId, decimal ConversionFactor, decimal? SellingPrice, bool IsDefaultSale, bool IsDefaultPurchase);
@@ -54,6 +55,9 @@ public static class ProductRules
     public const decimal MaxAmount = 99_999_999_999_999.9999m;
 
     public const decimal MaxConversionFactor = 1_000_000m;
+
+    /// <summary>Priority order is a whole number from 0 to this; empty counts as 0, so products without one come first.</summary>
+    public const int MaxPriorityOrder = 99_999;
 
     public static void Validate(ProductDetails details, FieldErrors errors)
     {
@@ -78,6 +82,8 @@ public static class ProductRules
         Quantity(errors, "maxStockLevel", details.MaxStockLevel);
         errors.AddIf(details.MinStockLevel is { } min && details.MaxStockLevel is { } max && max < min,
             "maxStockLevel", "The maximum stock level cannot be below the minimum.");
+
+        errors.AddIf(details.PriorityOrder is < 0 or > MaxPriorityOrder, "priorityOrder", $"Enter a whole number from 0 to {MaxPriorityOrder}.");
 
         errors.AddIf(details.TrackingMode == TrackingMode.Serial, "trackingMode", "Serial number tracking is not available yet.");
         errors.AddIf(details.TrackExpiry && details.TrackingMode != TrackingMode.Batch, "trackExpiry", "Expiry tracking needs batch tracking.");
@@ -160,6 +166,9 @@ public sealed class Product : ITenantOwned, IAuditable
 
     public bool TrackExpiry { get; private set; }
 
+    /// <summary>Where the product comes in picture lists (billing, Record stock, the phone): smaller first, no number counts as 0 (so comes first); then by name.</summary>
+    public int? PriorityOrder { get; private set; }
+
     public ProductStatus Status { get; private set; }
 
     public Guid? ImageFileId { get; private set; }
@@ -208,6 +217,7 @@ public sealed class Product : ITenantOwned, IAuditable
         MaxStockLevel = details.MaxStockLevel;
         TrackingMode = details.TrackingMode;
         TrackExpiry = details.TrackExpiry;
+        PriorityOrder = details.PriorityOrder;
     }
 
     public void SetStatus(ProductStatus status) => Status = status;

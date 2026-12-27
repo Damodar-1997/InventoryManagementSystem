@@ -52,7 +52,8 @@ public static class StockReferenceTypes
 // ---- Stock levels -------------------------------------------------------------------------------------------------
 
 /// <summary>Stock list filters. Level: all (default), low, out, ok, or attention (low and out).</summary>
-public sealed record StockListQuery(string? Q, Guid? WarehouseId, Guid? CategoryId, string? Level, string? Sort, int? Page, int? PageSize);
+/// <summary>ActiveOnly leaves out inactive products (the Record stock pictures show only products that can be picked).</summary>
+public sealed record StockListQuery(string? Q, Guid? WarehouseId, Guid? CategoryId, string? Level, string? Sort, int? Page, int? PageSize, bool? ActiveOnly = null);
 
 /// <summary>One product's stock across the warehouses asked for. Cost fields are null without products.cost.view.</summary>
 public sealed record StockRow(
@@ -70,7 +71,9 @@ public sealed record StockRow(
     decimal? MinStockLevel,
     string Level,
     decimal? AverageCost,
-    decimal? StockValue);
+    decimal? StockValue,
+    Guid? ImageId = null,
+    Guid? CategoryId = null);
 
 public sealed record StockSummary(int ProductCount, int LowCount, int OutCount, decimal? StockValue);
 

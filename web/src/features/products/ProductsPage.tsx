@@ -151,6 +151,7 @@ export function ProductsPage() {
           <option value="price">Price, low to high</option>
           <option value="-price">Price, high to low</option>
           <option value="-updated">Recently changed</option>
+          <option value="priority">Priority order</option>
         </Select>
       </div>
       <QueryState query={products}>

@@ -76,6 +76,7 @@ internal sealed class ProductService(
         {
             "SKU" => descending ? products.OrderByDescending(p => p.Sku) : products.OrderBy(p => p.Sku),
             "PRICE" => descending ? products.OrderByDescending(p => p.SellingPrice).ThenBy(p => p.Name) : products.OrderBy(p => p.SellingPrice).ThenBy(p => p.Name),
+            "PRIORITY" => products.OrderBy(p => p.PriorityOrder ?? 0).ThenBy(p => p.Name).ThenBy(p => p.Id),
             "UPDATED" => descending ? products.OrderByDescending(p => p.UpdatedAt ?? p.CreatedAt) : products.OrderBy(p => p.UpdatedAt ?? p.CreatedAt),
             _ => descending ? products.OrderByDescending(p => p.Name).ThenBy(p => p.Id) : products.OrderBy(p => p.Name).ThenBy(p => p.Id),
         };
@@ -425,7 +426,8 @@ internal sealed class ProductService(
             MinStockLevel: r.MinStockLevel,
             MaxStockLevel: r.MaxStockLevel,
             TrackingMode: tracking.Value,
-            TrackExpiry: r.TrackExpiry ?? false);
+            TrackExpiry: r.TrackExpiry ?? false,
+            PriorityOrder: r.PriorityOrder);
         ProductRules.Validate(details, errors);
 
         if (details.CategoryId is { } categoryId)
@@ -575,7 +577,7 @@ internal sealed class ProductService(
         return new ProductDetail(
             p.Id, p.Sku, p.Name, p.Description, p.CategoryId, p.BaseUnitId, codes.GetValueOrDefault(p.BaseUnitId, "?"),
             seesCost ? p.PurchasePrice : null, p.SellingPrice, p.MinSellingPrice, p.Mrp, p.PriceIncludesTax, p.GstRate, p.HsnCode,
-            p.MinStockLevel, p.MaxStockLevel, CatalogNames.Of(p.TrackingMode), p.TrackExpiry, CatalogNames.Of(p.Status), p.ImageFileId is not null, p.ImageFileId,
+            p.MinStockLevel, p.MaxStockLevel, CatalogNames.Of(p.TrackingMode), p.TrackExpiry, CatalogNames.Of(p.Status), p.ImageFileId is not null, p.ImageFileId, p.PriorityOrder,
             p.Units.OrderBy(u => u.ConversionFactor)
                 .Select(u => new ProductUnitView(u.UnitId, codes.GetValueOrDefault(u.UnitId, "?"), u.ConversionFactor, u.SellingPrice, u.IsDefaultSale, u.IsDefaultPurchase))
                 .ToList(),

@@ -116,7 +116,7 @@ export async function searchLocalProducts(warehouseId: string, q: string, limit 
   const rows = await db.getAllAsync<Row>(
     `SELECT p.data, s.available, NULL AS code, NULL AS unit_id FROM products p
      LEFT JOIN stock s ON s.product_id = p.id AND s.warehouse_id = ?
-     WHERE p.active = 1 AND ${words.map(() => 'p.search LIKE ?').join(' AND ')} ORDER BY p.name LIMIT ?`,
+     WHERE p.active = 1 AND ${words.map(() => 'p.search LIKE ?').join(' AND ')} ORDER BY coalesce(json_extract(p.data, '$.priorityOrder'), 0), p.name LIMIT ?`,
     warehouseId,
     ...words.map((w) => `%${w}%`),
     limit,
@@ -124,14 +124,14 @@ export async function searchLocalProducts(warehouseId: string, q: string, limit 
   return rows.map((r) => toSaleProduct(JSON.parse(r.data) as SyncProduct, r.available ?? 0))
 }
 
-/** Products to show as tiles from the saved copy: all, or one category, by name (the same 120 as the server). */
+/** Products to show as tiles from the saved copy: all, or one category, in priority order then by name (the same 120 as the server). */
 export async function browseLocalProducts(warehouseId: string, categoryId: string | null, limit = 120): Promise<SaleProduct[]> {
   const db = await database()
   type Row = { data: string; available: number | null }
   const rows = await db.getAllAsync<Row>(
     `SELECT p.data, s.available FROM products p
      LEFT JOIN stock s ON s.product_id = p.id AND s.warehouse_id = ?
-     WHERE p.active = 1 ${categoryId ? "AND json_extract(p.data, '$.categoryId') = ?" : ''} ORDER BY p.name LIMIT ?`,
+     WHERE p.active = 1 ${categoryId ? "AND json_extract(p.data, '$.categoryId') = ?" : ''} ORDER BY coalesce(json_extract(p.data, '$.priorityOrder'), 0), p.name LIMIT ?`,
     warehouseId,
     ...(categoryId ? [categoryId] : []),
     limit,

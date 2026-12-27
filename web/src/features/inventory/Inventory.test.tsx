@@ -25,6 +25,8 @@ const row = (overrides: Partial<StockRow>): StockRow => ({
   level: 'ok',
   averageCost: null,
   stockValue: null,
+  imageId: null,
+  categoryId: null,
   ...overrides,
 })
 
@@ -50,6 +52,7 @@ const soap: ProductDetail = {
   status: 'active',
   hasImage: false,
   imageId: null,
+  priorityOrder: null,
   units: [{ unitId: 'unit-box', unitCode: 'BOX', conversionFactor: 12, sellingPrice: null, isDefaultSale: false, isDefaultPurchase: false }],
   barcodes: [],
   version: 1,
@@ -112,6 +115,8 @@ describe('recording stock', () => {
     'GET /api/v1/products/lookup': () =>
       json([{ id: 'p-1', sku: 'SOAP-1', name: 'Bath Soap', baseUnitCode: 'PCS', sellingPrice: 30, mrp: 35, gstRate: 18, primaryBarcode: null, matchedBarcode: null, matchedUnitId: null, imageId: null }]),
     'GET /api/v1/products/p-1': () => json(soap),
+    'GET /api/v1/categories': () => json([]),
+    'GET /api/v1/inventory/stock': () => json(page([row({})])),
     'POST /api/v1/inventory/adjustments': ({ body }: { body: unknown }) => post(body),
   })
 
@@ -128,7 +133,7 @@ describe('recording stock', () => {
     const type = await screen.findByLabelText('Type')
     expect([...(type as HTMLSelectElement).options].map((o) => o.value)).toEqual(['opening', 'stock_out'])
     await userEvent.type(screen.getByLabelText('Add a product'), 'soap')
-    await userEvent.click(await screen.findByRole('button', { name: /bath soap/i }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Add Bath Soap to the list' }))
     await userEvent.type(await screen.findByLabelText('Quantity of Bath Soap'), '2')
     await userEvent.selectOptions(screen.getByLabelText('Unit of Bath Soap'), 'unit-box')
     expect(screen.getByText('= 24 PCS')).toBeInTheDocument()
@@ -146,6 +151,26 @@ describe('recording stock', () => {
     expect(bodies[1]!.requestId).toBe(bodies[0]!.requestId)
   })
 
+  it('shows products as pictures and adds one with + Add, not by tapping the picture', async () => {
+    mockApi({
+      ...handlers(() => json({})),
+      'GET /api/v1/categories': () => json([]),
+      'GET /api/v1/inventory/stock': () => json(page([row({ onHand: 40 }), row({ productId: 'p-2', sku: 'TEA-1', name: 'Green Tea', unitCode: 'PKT', onHand: 0 })])),
+    })
+    renderApp('/inventory/adjustments/new')
+
+    const grid = await screen.findByRole('region', { name: 'Products by picture' })
+    const soapTile = await within(grid).findByRole('group', { name: 'Bath Soap, 40 PCS in stock' })
+    expect(within(grid).getByRole('group', { name: 'Green Tea, 0 PKT in stock' })).toHaveTextContent('GT')
+    expect(screen.queryByLabelText('Quantity of Bath Soap')).not.toBeInTheDocument()
+
+    await userEvent.click(within(soapTile).getByRole('button', { name: 'Add Bath Soap to the list' }))
+    expect(await screen.findByLabelText('Quantity of Bath Soap')).toBeInTheDocument()
+    // Added once: the tile now says so instead of offering a second line.
+    expect(within(soapTile).getByText('On the list')).toBeInTheDocument()
+    expect(within(soapTile).queryByRole('button', { name: /add/i })).not.toBeInTheDocument()
+  })
+
   it('starts with Stock in when the user may record it', async () => {
     mockApi({
       ...handlers(() => json({})),
@@ -156,33 +181,47 @@ describe('recording stock', () => {
     expect(screen.getByRole('button', { name: 'Post stock in' })).toBeInTheDocument()
   })
 
-  it('shows product pictures in the search list and on the lines', async () => {
+  it('shows the first six pictures, and the matching pictures while searching', async () => {
     const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0))
+    const asked: URLSearchParams[] = []
+    const products = Array.from({ length: 6 }, (_, i) => row({ productId: `p-${i + 1}`, sku: `SKU-${i + 1}`, name: i === 0 ? 'Bath Soap' : `Product ${i + 1}`, imageId: i === 0 ? 'img-1' : null }))
     mockApi({
       ...handlers(() => json({})),
-      'GET /api/v1/products/lookup': () =>
-        json([
-          { id: 'p-1', sku: 'SOAP-1', name: 'Bath Soap', baseUnitCode: 'PCS', sellingPrice: 30, mrp: 35, gstRate: 18, primaryBarcode: null, matchedBarcode: null, matchedUnitId: null, imageId: 'img-1' },
-          { id: 'p-2', sku: 'TEA-1', name: 'Green Tea', baseUnitCode: 'PKT', sellingPrice: 50, mrp: 60, gstRate: 5, primaryBarcode: null, matchedBarcode: null, matchedUnitId: null, imageId: null },
-        ]),
+      'GET /api/v1/products/lookup': () => json([]),
+      'GET /api/v1/inventory/stock': ({ url }) => {
+        asked.push(url.searchParams)
+        const q = url.searchParams.get('q')
+        return json(q ? { ...page([row({ productId: 'p-9', sku: 'TEA-1', name: 'Green Tea', unitCode: 'PKT', imageId: null })]), totalCount: 1 } : page(products))
+      },
       'GET /api/v1/products/p-1': () => json({ ...soap, hasImage: true, imageId: 'img-1' }),
       'GET /api/v1/products/p-1/image': () => new Response(png, { headers: { 'content-type': 'image/png' } }),
     })
     renderApp('/inventory/adjustments/new')
 
-    await userEvent.type(await screen.findByLabelText('Add a product'), 'a')
-    const list = await screen.findByRole('listbox', { name: 'Matching products' })
-    const soapOption = within(list).getByRole('button', { name: /bath soap/i })
-    await waitFor(() => expect(soapOption.querySelector('img')).not.toBeNull())
+    const grid = await screen.findByRole('region', { name: 'Products by picture' })
+    const soapTile = await within(grid).findByRole('group', { name: /^Bath Soap,/ })
+    expect(within(grid).getAllByRole('group', { name: /in stock$/ })).toHaveLength(6)
+    // Only six are asked for, in priority order, active products only; and there is no "show more".
+    expect(asked[0]!.get('pageSize')).toBe('6')
+    expect(asked[0]!.get('sort')).toBe('priority')
+    expect(asked[0]!.get('activeOnly')).toBe('true')
+    expect(within(grid).queryByRole('button', { name: /show more/i })).not.toBeInTheDocument()
+    await waitFor(() => expect(soapTile.querySelector('img')).not.toBeNull())
+
+    // Typing a search changes the pictures to the matches (no list drops down).
+    await userEvent.type(screen.getByLabelText('Add a product'), 'tea')
+    const tea = await within(grid).findByRole('group', { name: /^Green Tea,/ })
+    expect(asked.at(-1)!.get('q')).toBe('tea')
+    expect(within(grid).queryByRole('group', { name: /^Bath Soap,/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
     // Without a picture, the product's initials show instead.
-    const tea = within(list).getByRole('button', { name: /green tea/i })
-    expect(tea.querySelector('img')).toBeNull()
     expect(tea).toHaveTextContent('GT')
 
-    await userEvent.click(soapOption)
+    // Clearing the search brings the first six back; adding one puts its picture on the line.
+    await userEvent.clear(screen.getByLabelText('Add a product'))
+    await userEvent.click(await within(grid).findByRole('button', { name: 'Add Bath Soap to the list' }))
     const quantity = await screen.findByLabelText('Quantity of Bath Soap')
-    const row = quantity.closest('tr')!
-    await waitFor(() => expect(row.querySelector('img')).not.toBeNull())
+    await waitFor(() => expect(quantity.closest('tr')!.querySelector('img')).not.toBeNull())
   })
 
   it('explains a shortage with the product and the stock available', async () => {

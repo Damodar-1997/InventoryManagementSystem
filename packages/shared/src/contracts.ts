@@ -444,6 +444,7 @@ export interface ProductDetail {
   hasImage: boolean
   /** The picture's id (changes when the picture changes); null when there is none. */
   imageId: string | null
+  priorityOrder: number | null
   units: ProductUnitView[]
   barcodes: ProductBarcodeView[]
   /** Send back on update; a 409 concurrent_edit means someone else saved in between. */
@@ -488,6 +489,8 @@ export interface SaveProductRequest {
   maxStockLevel?: number | null
   trackingMode?: TrackingMode
   trackExpiry?: boolean
+  /** Whole number 0–99999; smaller first in product pictures. Null counts as 0 (first), then by name. */
+  priorityOrder?: number | null
   units?: ProductUnitRequest[]
   barcodes?: ProductBarcodeRequest[]
   version?: number
@@ -547,6 +550,9 @@ export interface StockRow {
   /** Null without products.cost.view. */
   averageCost: number | null
   stockValue: number | null
+  /** The product's picture (changes when the picture changes); null when there is none. */
+  imageId: string | null
+  categoryId: string | null
 }
 
 export interface StockSummary {
@@ -1488,6 +1494,8 @@ export interface SyncProduct {
   imageId: string | null
   units: SaleUnit[]
   barcodes: SyncBarcode[]
+  /** Smaller first in the picture tiles; null counts as 0 (first). */
+  priorityOrder?: number | null
 }
 
 /** Available stock (all batches) of a product in a warehouse, in the base unit. */

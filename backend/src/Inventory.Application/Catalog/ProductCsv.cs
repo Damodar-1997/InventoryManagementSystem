@@ -113,7 +113,7 @@ public static class ProductCsv
     [
         "sku", "name", "description", "category", "subcategory", "unit", "purchase_price", "selling_price",
         "min_selling_price", "mrp", "price_includes_tax", "gst_rate", "hsn_code", "min_stock_level", "max_stock_level",
-        "barcode", "status",
+        "priority_order", "barcode", "status",
     ];
 
     /// <summary>Columns a new product must have a value in (the template marks them); updates may leave them out.</summary>

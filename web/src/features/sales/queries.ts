@@ -1,5 +1,6 @@
 import type { BillingSetup, CustomerType, InvoiceStatus, LedgerEntryView, MessagingStatus, PaymentKind, PaymentStatus, SalesSettings } from '@ims/shared'
 import { useQuery } from '@tanstack/react-query'
+import { type RefObject, useEffect, useState } from 'react'
 import { useCan } from '@/lib/access'
 import { api } from '@/lib/api'
 import type { MessageOptions } from './share'
@@ -100,6 +101,19 @@ export function savePrintFormat(format: PrintFormat) {
  * served only with the user's token, so they are fetched as blobs. The key holds the picture id, so a new picture is
  * fetched and an unchanged one is reused; it sits outside ['sales'] so saving a bill does not fetch them again.
  */
+/** True once the element has come near the screen, so pictures load only for tiles that are seen. */
+export function useInView(ref: RefObject<Element | null>) {
+  const [seen, setSeen] = useState(() => typeof IntersectionObserver === 'undefined')
+  useEffect(() => {
+    const node = ref.current
+    if (seen || !node) return
+    const observer = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && setSeen(true), { rootMargin: '200px' })
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [seen, ref])
+  return seen
+}
+
 export function useProductThumbnail(productId: string, imageId: string | null, enabled: boolean) {
   const image = useQuery({
     queryKey: ['product-thumbnail', productId, imageId] as const,

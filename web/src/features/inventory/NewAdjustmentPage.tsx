@@ -16,6 +16,7 @@ import { ProductThumb } from '../products/ProductThumb'
 import { fieldErrors, parseAmount } from '../products/queries'
 import { adjustmentPermission, adjustmentTypeHints, adjustmentTypeLabels, formatQty, inventoryKeys, shortages, today, useWarehouses, warehouseLabel } from './queries'
 import { useDebounced } from './hooks'
+import { ProductGrid } from './ProductGrid'
 import { InventoryNav } from './StockPage'
 
 type PostableType = Exclude<AdjustmentType, 'physical_count'>
@@ -77,6 +78,9 @@ export function NewAdjustmentPage() {
   const short = shortages(post.error)
 
   const addProduct = (product: ProductDetail) => setLines((current) => [...current, newLine(product)])
+  const picked = useMemo(() => new Set(lines.map((line) => line.product.id)), [lines])
+  // The search box text: the pictures show the products that match it.
+  const [search, setSearch] = useState('')
   const change = (key: string, changes: Partial<LineDraft>) => setLines((current) => current.map((line) => (line.key === key ? { ...line, ...changes } : line)))
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -149,7 +153,8 @@ export function NewAdjustmentPage() {
             <CardTitle>Products</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <ProductPicker onPick={addProduct} />
+            <ProductPicker onPick={addProduct} showList={false} onSearch={setSearch} />
+            <ProductGrid warehouseId={warehouseId} search={search} picked={picked} onPick={addProduct} />
             {errors.lines && <Alert variant="error">{errors.lines}</Alert>}
             {lines.length > 0 && (
               <Table>
@@ -363,8 +368,21 @@ function LineRow({
 }
 
 /** Search-as-you-type (or scan a barcode); choosing a product adds a line. */
-export function ProductPicker({ onPick, label = 'Add a product' }: { onPick: (product: ProductDetail) => void; label?: string }) {
+/**
+ * Search by name, SKU or barcode; Enter takes an exact barcode match (a scanner). With showList false the matches are
+ * not listed here: onSearch passes the text on, so the product pictures below show them instead.
+ */
+export function ProductPicker({ onPick, label = 'Add a product', showList = true, onSearch }: {
+  onPick: (product: ProductDetail) => void
+  label?: string
+  showList?: boolean
+  onSearch?: (text: string) => void
+}) {
   const [search, setSearch] = useState('')
+  const changeSearch = (text: string) => {
+    setSearch(text)
+    onSearch?.(text)
+  }
   const q = useDebounced(search.trim())
   const results = useQuery({
     queryKey: ['products', 'lookup', q],
@@ -376,7 +394,7 @@ export function ProductPicker({ onPick, label = 'Add a product' }: { onPick: (pr
     setPicking(true)
     try {
       onPick(await api.getJson<ProductDetail>(`/api/v1/products/${item.id}`))
-      setSearch('')
+      changeSearch('')
     } finally {
       setPicking(false)
     }
@@ -390,7 +408,7 @@ export function ProductPicker({ onPick, label = 'Add a product' }: { onPick: (pr
         placeholder="Search by name or SKU, or scan a barcode"
         value={search}
         disabled={picking}
-        onChange={(event) => setSearch(event.target.value)}
+        onChange={(event) => changeSearch(event.target.value)}
         onKeyDown={(event) => {
           // A scanner types the code and presses Enter: take the exact barcode match at once.
           if (event.key === 'Enter') {
@@ -400,7 +418,7 @@ export function ProductPicker({ onPick, label = 'Add a product' }: { onPick: (pr
           }
         }}
       />
-      {items.length > 0 && (
+      {showList && items.length > 0 && (
         <ul role="listbox" aria-label="Matching products" className="absolute z-10 mt-1 max-h-72 w-full overflow-auto rounded-md border bg-card shadow-lg">
           {items.map((item) => (
             <li key={item.id} role="option" aria-selected={false}>
@@ -417,7 +435,7 @@ export function ProductPicker({ onPick, label = 'Add a product' }: { onPick: (pr
           ))}
         </ul>
       )}
-      {q && results.isSuccess && items.length === 0 && <p className="mt-1 text-sm text-muted-foreground">No active product matches.</p>}
+      {showList && q && results.isSuccess && items.length === 0 && <p className="mt-1 text-sm text-muted-foreground">No active product matches.</p>}
     </div>
   )
 }

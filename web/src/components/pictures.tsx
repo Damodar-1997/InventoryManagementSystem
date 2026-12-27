@@ -2,6 +2,7 @@ import type { PictureView } from '@ims/shared'
 import { useMutation } from '@tanstack/react-query'
 import { ImageUp, Trash2, UserRound } from 'lucide-react'
 import { type ReactNode, useRef, useState } from 'react'
+import { TakePhotoButton } from '@/components/camera'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { api, errorMessage } from '@/lib/api'
@@ -48,6 +49,11 @@ export function PictureField({ label, hint, path, pictureId, uploadPath, canEdit
   })
   const remove = useMutation({ mutationFn: () => api.send<PictureView>('DELETE', uploadPath), onSuccess: () => onChanged(null) })
   const busy = upload.isPending || remove.isPending
+  const send = (file: File) => {
+    const reason = pictureProblem(file)
+    setProblem(reason)
+    if (!reason) upload.mutate(file)
+  }
   const error = problem ?? (upload.error ? errorMessage(upload.error) : remove.error ? errorMessage(remove.error) : null)
 
   return (
@@ -71,15 +77,13 @@ export function PictureField({ label, hint, path, pictureId, uploadPath, canEdit
               onChange={(event) => {
                 const file = event.target.files?.[0]
                 event.target.value = ''
-                if (!file) return
-                const reason = pictureProblem(file)
-                setProblem(reason)
-                if (!reason) upload.mutate(file)
+                if (file) send(file)
               }}
             />
             <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => input.current?.click()}>
               <ImageUp aria-hidden /> {upload.isPending ? 'Uploading…' : pictureId ? 'Change' : 'Upload'}
             </Button>
+            <TakePhotoButton disabled={busy} facing={round ? 'user' : 'environment'} title={round ? 'Take your photo' : `Take a photo for the ${label.toLowerCase()}`} onPhoto={send} />
             {pictureId && (
               <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => remove.mutate()}>
                 <Trash2 aria-hidden /> Remove

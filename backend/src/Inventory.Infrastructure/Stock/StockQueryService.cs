@@ -54,7 +54,7 @@ internal sealed class StockQueryService(
         }
 
         var page = new PageRequest(query.Page, query.PageSize);
-        var products = db.Products.AsNoTracking().Where(p => p.Status != ProductStatus.Archived);
+        var products = db.Products.AsNoTracking().Where(p => query.ActiveOnly == true ? p.Status == ProductStatus.Active : p.Status != ProductStatus.Archived);
         if (query.CategoryId is { } categoryId)
         {
             var ids = await db.Categories.Where(c => c.Id == categoryId || c.ParentId == categoryId).Select(c => c.Id)
@@ -85,6 +85,7 @@ internal sealed class StockQueryService(
         stock = (query.Sort?.TrimStart('-').ToUpperInvariant()) switch
         {
             "SKU" => descending ? stock.OrderByDescending(s => s.Product.Sku) : stock.OrderBy(s => s.Product.Sku),
+            "PRIORITY" => stock.OrderBy(s => s.Product.PriorityOrder ?? 0).ThenBy(s => s.Product.Name).ThenBy(s => s.Product.Id),
             "STOCK" => descending ? stock.OrderByDescending(s => s.OnHand).ThenBy(s => s.Product.Name) : stock.OrderBy(s => s.OnHand).ThenBy(s => s.Product.Name),
             "VALUE" => descending ? stock.OrderByDescending(s => s.Value).ThenBy(s => s.Product.Name) : stock.OrderBy(s => s.Value).ThenBy(s => s.Product.Name),
             _ => descending ? stock.OrderByDescending(s => s.Product.Name).ThenBy(s => s.Product.Id) : stock.OrderBy(s => s.Product.Name).ThenBy(s => s.Product.Id),
@@ -104,6 +105,8 @@ internal sealed class StockQueryService(
                 s.OnHand,
                 s.Reserved,
                 s.Value,
+                s.Product.ImageFileId,
+                s.Product.CategoryId,
             })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         var cost = await views.CanSeeCostAsync(cancellationToken).ConfigureAwait(false);
@@ -111,7 +114,9 @@ internal sealed class StockQueryService(
             r.Id, r.Sku, r.Name, r.Category, r.Unit.Code, r.Unit.DecimalPlaces, CatalogNames.Of(r.Status), CatalogNames.Of(r.TrackingMode),
             r.OnHand, r.Reserved, r.OnHand - r.Reserved, r.MinStockLevel, StockNames.Of(StockLevels.Of(r.OnHand - r.Reserved, r.MinStockLevel)),
             cost && r.OnHand > 0 ? decimal.Round(r.Value / r.OnHand, StockMath.CostDecimals) : null,
-            cost ? decimal.Round(r.Value, 2) : null)).ToList();
+            cost ? decimal.Round(r.Value, 2) : null,
+            r.ImageFileId,
+            r.CategoryId)).ToList();
         return new PagedResult<StockRow>(items, page.Page, page.PageSize, total);
     }
 

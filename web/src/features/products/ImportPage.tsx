@@ -28,6 +28,7 @@ const columns: [string, string][] = [
   ['hsn_code', '4, 6 or 8 digits.'],
   ['min_stock_level', ''],
   ['max_stock_level', ''],
+  ['priority_order', 'Whole number. Smaller first in the product pictures; empty counts as 0.'],
   ['barcode', 'Adds a barcode (needs the barcode feature).'],
   ['status', 'active, inactive or archived.'],
 ]

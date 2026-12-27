@@ -4,6 +4,7 @@ import { Archive, ArchiveRestore, ImagePlus, Plus, Power, RefreshCw, Trash2, Wan
 import { type FormEvent, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { PageHeader, Spinner } from '@/components/common'
+import { TakePhotoButton } from '@/components/camera'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -124,6 +125,15 @@ function ProductEditor({ product, units }: { product: ProductDetail | undefined;
       if (Number.isNaN(value)) problems[name] = `${label} must be a number.`
       return Number.isNaN(value) ? null : value
     }
+    const wholeNumber = () => {
+      const raw = String(form.get('priorityOrder') ?? '').trim()
+      if (!raw) return null
+      if (!/^\d{1,5}$/.test(raw)) {
+        problems.priorityOrder = 'Priority order must be a whole number from 0 to 99999.'
+        return null
+      }
+      return Number(raw)
+    }
     const body: SaveProductRequest = {
       sku: text(form, 'sku'),
       name: text(form, 'name') ?? '',
@@ -140,6 +150,7 @@ function ProductEditor({ product, units }: { product: ProductDetail | undefined;
       maxStockLevel: amount('maxStockLevel', 'Maximum stock'),
       trackingMode: tracking,
       trackExpiry: form.get('trackExpiry') === 'on',
+      priorityOrder: wholeNumber(),
       units: unitRows.map((row) => {
         const factor = parseAmount(row.conversionFactor)
         const price = parseAmount(row.sellingPrice)
@@ -204,6 +215,9 @@ function ProductEditor({ product, units }: { product: ProductDetail | undefined;
                     ))}
                 </Select>
               )}
+            </Field>
+            <Field label="Priority order" error={errors.priorityOrder} hint="Smaller numbers come first in the product pictures. Products with no number come first, then 1, 2, 3… Use a bigger number to move a product further down.">
+              {(props) => <Input {...props} name="priorityOrder" inputMode="numeric" defaultValue={product?.priorityOrder ?? ''} autoComplete="off" />}
             </Field>
             <Field label="Description" error={errors.description} className="sm:col-span-2">
               {(props) => <Textarea {...props} name="description" defaultValue={product?.description ?? ''} maxLength={2000} />}
@@ -544,7 +558,7 @@ function ProductImage({ product, canEdit, onSaved }: { product: ProductDetail; c
         <p className="text-muted-foreground">{product.hasImage ? 'Product picture.' : 'No picture yet.'} JPEG, PNG or WebP, up to 2 MB.</p>
         {error && <Alert variant="error">{errorMessage(error)}</Alert>}
         {canEdit && (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <input
               ref={input}
               type="file"
@@ -560,6 +574,7 @@ function ProductImage({ product, canEdit, onSaved }: { product: ProductDetail; c
             <Button variant="outline" size="sm" disabled={upload.isPending} onClick={() => input.current?.click()}>
               <ImagePlus aria-hidden /> {upload.isPending ? 'Uploading…' : product.hasImage ? 'Replace picture' : 'Add picture'}
             </Button>
+            <TakePhotoButton disabled={upload.isPending} facing="environment" title={`Take a photo of ${product.name}`} onPhoto={(file) => upload.mutate(file)} />
             {product.hasImage && (
               <Button variant="ghost" size="sm" disabled={remove.isPending} onClick={() => remove.mutate()}>
                 <Trash2 aria-hidden /> Remove

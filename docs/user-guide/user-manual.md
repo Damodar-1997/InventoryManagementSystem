@@ -140,7 +140,7 @@ Now you are ready to make bills.
 1. Menu **Products** → click **Add product**.
 2. Type the **Name**.
 3. Leave **SKU** empty. The app gives a number by itself.
-4. Choose the **Category**.
+4. Choose the **Category**. **Priority order** decides where the product shows on the billing screen. Products with no number come first. A bigger number moves the product further down (5 comes after 1).
 5. Type the **Selling price**. Type the **MRP** if it is printed on the packet.
 6. Choose the **GST rate**. Type the **HSN code** if you know it.
 7. Tick **Selling price includes GST** if your price already has GST in it.
@@ -190,7 +190,7 @@ Use this for goods that are not a sale or a purchase.
    - **Expired stock**: expired goods removed.
    - **Correction**: fix a mistake. Type a plus number to add, a minus number (like -5) to remove.
 3. Choose the **Warehouse**. Type the **Reason** (like "Dropped while unloading").
-4. Add the products and quantities.
+4. Add the products: the first six show as pictures. For another product, type its name in the search box: its picture shows. Click **+ Add**, then type the quantity.
 5. Click to save.
 
 **Made a mistake?** Menu **Inventory** → **Adjustments** tab → open the document → **Cancel document**. The stock goes back.
@@ -499,7 +499,7 @@ You are signed out on your other devices.
 ## 30. Change your picture or colours
 
 1. Click your name at the bottom left → **My account**.
-2. **Profile picture:** choose a photo.
+2. **Profile picture:** click **Change** to choose a photo file, or **Take photo** to use the camera. The first time, the browser asks to use the camera: click **Allow**. Press **Take photo**, then **Use photo** (or **Take again**).
 3. **Theme:** choose Classic Blue, Emerald or Midnight. For more, click **More options** (Saffron, Royal Purple, Graphite).
 
 ## 31. Turn on two-factor sign-in

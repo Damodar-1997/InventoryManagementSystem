@@ -165,7 +165,7 @@ internal sealed class SyncPullService(
             var p = sp.Product;
             return new SyncProduct(
                 p.Id, p.Sku, p.Name, p.HsnCode, p.GstRate, p.PriceIncludesTax, CatalogNames.Of(p.TrackingMode), p.Status == ProductStatus.Active,
-                p.CategoryId, p.ImageFileId, InvoiceService.SaleUnits(sp), byProduct[id].Select(b => new SyncBarcode(b.Code, b.UnitId)).ToList());
+                p.CategoryId, p.ImageFileId, InvoiceService.SaleUnits(sp), byProduct[id].Select(b => new SyncBarcode(b.Code, b.UnitId)).ToList(), p.PriorityOrder);
         }).ToList();
     }
 

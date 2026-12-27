@@ -1254,6 +1254,10 @@ namespace Inventory.Infrastructure.Persistence.Migrations
                         .HasDefaultValue(true)
                         .HasColumnName("price_includes_tax");
 
+                    b.Property<int?>("PriorityOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("priority_order");
+
                     b.Property<decimal>("PurchasePrice")
                         .HasPrecision(18, 4)
                         .HasColumnType("numeric(18,4)")

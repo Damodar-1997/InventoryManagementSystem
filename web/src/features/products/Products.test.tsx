@@ -33,6 +33,7 @@ const product: ProductDetail = {
   status: 'active',
   hasImage: false,
   imageId: null,
+  priorityOrder: null,
   units: [],
   barcodes: [{ code: '8901030865275', symbology: 'ean13', unitId: null, isPrimary: true }],
   version: 7,
@@ -91,6 +92,34 @@ describe('product editor', () => {
     expect(sent).not.toHaveProperty('purchasePrice')
     expect(sent).not.toHaveProperty('barcodes')
     expect(sent).toMatchObject({ version: 7, sellingPrice: 520, gstRate: 5, baseUnitId: 'unit-pcs', categoryId: 'cat-2' })
+  })
+
+  it('sends the priority order as a whole number, and checks it first', async () => {
+    let sent: Record<string, unknown> | undefined
+    mockApi({
+      'GET /api/v1/me/context': () => json(meContext({ enabledFeatures: ['PRODUCTS'], permissions: ['products.view', 'products.manage'] })),
+      'GET /api/v1/products/p-1': () => json({ ...product, priorityOrder: 4 }),
+      'GET /api/v1/units': () => json([pcs, box]),
+      'GET /api/v1/categories': () => json([grocery, rice]),
+      'PUT /api/v1/products/p-1': ({ body }) => {
+        sent = body as Record<string, unknown>
+        return json({ ...product, version: 8 })
+      },
+    })
+    renderApp('/products/p-1')
+
+    const priority = await screen.findByLabelText('Priority order')
+    expect(priority).toHaveValue('4')
+    await userEvent.clear(priority)
+    await userEvent.type(priority, '2.5')
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(await screen.findByText('Priority order must be a whole number from 0 to 99999.')).toBeInTheDocument()
+    expect(sent).toBeUndefined()
+
+    await userEvent.clear(priority)
+    await userEvent.type(priority, '1')
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(sent).toMatchObject({ priorityOrder: 1 }))
   })
 
   it('explains a concurrent edit instead of overwriting', async () => {

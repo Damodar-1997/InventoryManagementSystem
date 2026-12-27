@@ -322,7 +322,8 @@ internal sealed class ProductImportService(
             MinStockLevel: Amount(row, "min_stock_level", current?.MinStockLevel, errors),
             MaxStockLevel: Amount(row, "max_stock_level", current?.MaxStockLevel, errors),
             TrackingMode: current?.TrackingMode ?? TrackingMode.None,
-            TrackExpiry: current?.TrackExpiry ?? false);
+            TrackExpiry: current?.TrackExpiry ?? false,
+            PriorityOrder: WholeNumber(row, "priority_order", current?.PriorityOrder, errors));
 
         var fieldErrors = new FieldErrors();
         ProductRules.Validate(details, fieldErrors);
@@ -400,6 +401,29 @@ internal sealed class ProductImportService(
         return value;
     }
 
+    /// <summary>A whole number; an empty cell clears it.</summary>
+    private static int? WholeNumber(Row row, string column, int? currentValue, FieldErrors errors)
+    {
+        if (!row.Has(column))
+        {
+            return currentValue;
+        }
+
+        var text = row.Text(column);
+        if (text.Length == 0)
+        {
+            return null;
+        }
+
+        if (!int.TryParse(text, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var value))
+        {
+            errors.Add(column, $"\"{text}\" is not a whole number.");
+            return currentValue;
+        }
+
+        return value;
+    }
+
     private static bool Flag(Row row, string column, bool currentValue, FieldErrors errors)
     {
         if (!row.Has(column))
@@ -424,6 +448,7 @@ internal sealed class ProductImportService(
         "hsnCode" => "hsn_code",
         "minStockLevel" => "min_stock_level",
         "maxStockLevel" => "max_stock_level",
+        "priorityOrder" => "priority_order",
         _ => field,
     };
 

@@ -22,8 +22,9 @@ public class CatalogTests(PostgresApi api)
         return units.EnumerateArray().ToDictionary(u => u.GetProperty("code").GetString()!, u => u.GetProperty("id").GetGuid());
     }
 
-    internal static object NewProduct(Guid unitId, string name = "Basmati Rice 5 kg", string? sku = null, Guid? categoryId = null, object[]? barcodes = null, decimal? purchasePrice = 400m) => new
+    internal static object NewProduct(Guid unitId, string name = "Basmati Rice 5 kg", string? sku = null, Guid? categoryId = null, object[]? barcodes = null, decimal? purchasePrice = 400m, int? priorityOrder = null) => new
     {
+        priorityOrder,
         sku,
         name,
         categoryId,
