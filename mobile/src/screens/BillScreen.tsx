@@ -10,6 +10,7 @@ import { useDebounced } from '../hooks'
 import { ProductPicture } from '../ProductPicture'
 import { colors, font, radius, space } from '../theme'
 import { Button, Card, Empty, ErrorBox, Field, ListItem, ListScreen, Loading, Muted, Notice, Row, Screen, Segmented, Title } from '../ui'
+import { useKeyboardReveal } from '../keyboard'
 import { setScanHandler } from '../scan'
 import { useOfflineSession } from '../authContext'
 import { useOnline } from '../offline/network'
@@ -383,6 +384,7 @@ export function CartScreen() {
 /** The quantity, typed (0.5 kg) or changed with − and +. Kept as typed until the person leaves the box; 0 removes the line. */
 function QtyInput({ value, decimals, name, wide, onChange }: { value: number; decimals: number; name: string; wide?: boolean; onChange: (quantity: number) => void }) {
   const [text, setText] = useState<string | null>(null)
+  const reveal = useKeyboardReveal()
   const commit = () => {
     if (text === null) return
     const typed = Number(text.replace(',', '.'))
@@ -396,6 +398,7 @@ function QtyInput({ value, decimals, name, wide, onChange }: { value: number; de
       onChangeText={setText}
       onEndEditing={commit}
       onSubmitEditing={commit}
+      onFocus={reveal}
       keyboardType={decimals > 0 ? 'decimal-pad' : 'number-pad'}
       selectTextOnFocus
       style={[styles.qtyText, wide && styles.flex]}

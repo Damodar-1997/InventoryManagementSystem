@@ -1,6 +1,8 @@
-import { useState, type ReactNode } from 'react'
+import { type ComponentRef, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ActivityIndicator,
+  Keyboard,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -12,6 +14,7 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from 'react-native'
+import { KeyboardReveal, useKeyboardReveal } from './keyboard'
 import { colors, font, radius, space } from './theme'
 
 /** A full screen holding a list that scrolls by itself (FlatList). */
@@ -19,17 +22,66 @@ export function ListScreen({ children }: { children: ReactNode }) {
   return <View style={styles.screen}>{children}</View>
 }
 
-/** A scrolling screen with pull-to-refresh. */
+/**
+ * A scrolling screen with pull-to-refresh. When the keyboard opens, the screen gets shorter by the part the keyboard
+ * covers, and the box being typed in scrolls into view just above the keyboard. Android draws the app behind the
+ * keyboard (edge to edge), so the app has to make this room itself.
+ */
 export function Screen({ children, refreshing, onRefresh }: { children: ReactNode; refreshing?: boolean; onRefresh?: () => void }) {
+  const box = useRef<ComponentRef<typeof View>>(null)
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null)
+  const offset = useRef(0)
+  const keyboardTop = useRef<number | null>(null)
+  const [covered, setCovered] = useState(0)
+
+  const reveal = useCallback(() => {
+    // After the new layout: the screen has just got shorter, or the focus has just moved.
+    setTimeout(() => {
+      const input = TextInput.State.currentlyFocusedInput()
+      const top = keyboardTop.current
+      if (!input || top === null) return
+      input.measureInWindow((_x, y, _width, height) => {
+        const hidden = y + height + space.lg - top
+        if (hidden > 0) scroll.current?.scrollTo({ y: offset.current + hidden, animated: true })
+      })
+    }, 80)
+  }, [])
+
+  useEffect(() => {
+    const shown = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', (event) => {
+      const top = event.endCoordinates.screenY
+      keyboardTop.current = top
+      box.current?.measureInWindow((_x, y, _width, height) => {
+        setCovered(Math.max(0, y + height - top))
+        reveal()
+      })
+    })
+    const hidden = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => {
+      keyboardTop.current = null
+      setCovered(0)
+    })
+    return () => {
+      shown.remove()
+      hidden.remove()
+    }
+  }, [reveal])
+
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.screenContent}
-      keyboardShouldPersistTaps="handled"
-      refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined}
-    >
-      {children}
-    </ScrollView>
+    <View ref={box} style={[styles.screen, { paddingBottom: covered }]}>
+      <KeyboardReveal.Provider value={reveal}>
+        <ScrollView
+          ref={scroll}
+          style={styles.flex}
+          contentContainerStyle={styles.screenContent}
+          keyboardShouldPersistTaps="handled"
+          onScroll={(event) => (offset.current = event.nativeEvent.contentOffset.y)}
+          scrollEventThrottle={16}
+          refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined}
+        >
+          {children}
+        </ScrollView>
+      </KeyboardReveal.Provider>
+    </View>
   )
 }
 
@@ -84,6 +136,7 @@ export function Button({
  */
 export function Field({ label, error, hint, secureTextEntry, ...input }: TextInputProps & { label: string; error?: string | null; hint?: string }) {
   const [shown, setShown] = useState(false)
+  const reveal = useKeyboardReveal()
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
@@ -96,6 +149,10 @@ export function Field({ label, error, hint, secureTextEntry, ...input }: TextInp
           autoCapitalize={secureTextEntry ? 'none' : undefined}
           autoCorrect={secureTextEntry ? false : undefined}
           {...input}
+          onFocus={(event) => {
+            reveal()
+            input.onFocus?.(event)
+          }}
         />
         {secureTextEntry ? (
           <Pressable
@@ -248,6 +305,7 @@ const buttonStyles = StyleSheet.create({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
+  flex: { flex: 1 },
   screenContent: { padding: space.lg, gap: space.md, paddingBottom: space.xl * 2 },
   card: { backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: space.lg, gap: space.sm },
   title: { fontSize: font.title, fontWeight: '700', color: colors.text },
