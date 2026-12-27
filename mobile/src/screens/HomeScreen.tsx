@@ -4,7 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { useAuth, useMe } from '../authContext'
-import { messageOf } from '../errors'
+import { loadErrorOf } from '../errors'
 import { api } from '../session'
 import { colors, font, space } from '../theme'
 import { Badge, Button, Card, ErrorBox, ListItem, Loading, Muted, Screen, Segmented, Title } from '../ui'
@@ -35,7 +35,7 @@ export function HomeScreen() {
         <Title>Hello, {me.user.fullName.split(' ')[0]}</Title>
         <Muted>{me.tenant?.displayName}</Muted>
       </View>
-      <ErrorBox message={dashboard.error ? messageOf(dashboard.error) : null} />
+      <ErrorBox message={loadErrorOf(dashboard.error)} />
 
       {can({ feature: 'SALES', permission: 'sales.invoice.create' }) && <Button label="New bill" onPress={() => navigation.navigate('Tabs', { screen: 'Bill' })} />}
 

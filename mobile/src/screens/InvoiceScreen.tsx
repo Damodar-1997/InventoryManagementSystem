@@ -15,7 +15,7 @@ import { useState } from 'react'
 import { FlatList, Linking, StyleSheet, Text, View } from 'react-native'
 import { useAuth } from '../authContext'
 import { useBillingSetup, useMessaging } from '../billing'
-import { messageOf } from '../errors'
+import { loadErrorOf, messageOf } from '../errors'
 import { useDebounced } from '../hooks'
 import type { RootScreenProps } from '../navigation'
 import { api } from '../session'
@@ -160,7 +160,7 @@ export function InvoicesScreen({ navigation }: RootScreenProps<'Invoices'>) {
       <View style={styles.filters}>
         <Field label="Search" value={text} onChangeText={setText} placeholder="Bill number, customer or phone" autoCorrect={false} />
       </View>
-      <ErrorBox message={list.error ? messageOf(list.error) : null} />
+      <ErrorBox message={loadErrorOf(list.error)} />
       <FlatList
         data={rows}
         keyExtractor={(row) => row.id}

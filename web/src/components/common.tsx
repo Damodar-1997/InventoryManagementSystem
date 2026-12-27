@@ -63,7 +63,7 @@ export function Pagination({
         {onPageSizeChange && (
           <label className="flex items-center gap-2">
             Rows per page
-            <Select aria-label="Rows per page" className="h-8 w-20" value={String(pageSize)} onChange={(e) => onPageSizeChange(Number(e.target.value))}>
+            <Select aria-label="Rows per page" className="h-8 w-auto min-w-24 py-0" value={String(pageSize)} onChange={(e) => onPageSizeChange(Number(e.target.value))}>
               {pageSizes.map((size) => (
                 <option key={size} value={size}>
                   {size}

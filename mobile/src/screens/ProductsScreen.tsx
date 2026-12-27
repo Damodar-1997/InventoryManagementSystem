@@ -4,7 +4,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { FlatList, StyleSheet, View } from 'react-native'
 import { useAuth } from '../authContext'
-import { messageOf } from '../errors'
+import { loadErrorOf } from '../errors'
 import { useDebounced } from '../hooks'
 import type { RootScreenProps } from '../navigation'
 import { api } from '../session'
@@ -73,7 +73,7 @@ export function ProductsScreen() {
         )}
         <Muted>{list.isPending ? 'Loading…' : `${total} products`}</Muted>
       </View>
-      <ErrorBox message={list.error ? messageOf(list.error) : null} />
+      <ErrorBox message={loadErrorOf(list.error)} />
       <FlatList
         data={rows}
         keyExtractor={(row) => ('productId' in row ? row.productId : row.id)}
@@ -126,7 +126,7 @@ export function ProductScreen({ route }: RootScreenProps<'Product'>) {
 
   return (
     <Screen refreshing={product.isRefetching} onRefresh={() => void Promise.all([product.refetch(), withStock ? stock.refetch() : null])}>
-      <ErrorBox message={product.error ? messageOf(product.error) : null} />
+      <ErrorBox message={loadErrorOf(product.error)} />
       {p && (
         <Card>
           <Title>{p.name}</Title>
@@ -142,7 +142,7 @@ export function ProductScreen({ route }: RootScreenProps<'Product'>) {
       {withStock && (
         <Card>
           <Title>Stock</Title>
-          <ErrorBox message={stock.error ? messageOf(stock.error) : null} />
+          <ErrorBox message={loadErrorOf(stock.error)} />
           {stock.data && (
             <>
               <View style={styles.stockHead}>

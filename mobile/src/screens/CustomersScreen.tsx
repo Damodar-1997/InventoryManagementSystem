@@ -20,7 +20,7 @@ import { FlatList, Linking, StyleSheet, View } from 'react-native'
 import { useAuth, useMe } from '../authContext'
 import { useBill } from '../billContext'
 import { useBillingSetup, useMessaging } from '../billing'
-import { messageOf } from '../errors'
+import { loadErrorOf, messageOf } from '../errors'
 import { useDebounced } from '../hooks'
 import type { RootScreenProps } from '../navigation'
 import { api, newTransactionId } from '../session'
@@ -73,7 +73,7 @@ function OnlineCustomers() {
           onChange={setOwing}
         />
       </View>
-      <ErrorBox message={list.error ? messageOf(list.error) : null} />
+      <ErrorBox message={loadErrorOf(list.error)} />
       <FlatList
         data={rows}
         keyExtractor={(row) => row.id}

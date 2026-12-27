@@ -583,7 +583,7 @@ The mobile app works on Android phones. It can also make bills without internet 
 ## 38. Make a bill on the phone
 
 1. Tap the **Bill** tab.
-2. Tap the **picture** of each product (or **+ Add** under it). To find a product:
+2. Tap **+ Add** under the picture of each product. (Tapping the picture itself does nothing.) To find a product:
    - tap a **category** at the top, or
    - type the name in **Search**, or
    - tap **Scan** and point the camera at the barcode.

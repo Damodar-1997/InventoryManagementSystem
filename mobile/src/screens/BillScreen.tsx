@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Alert, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native'
 import { useBill, useBillTotals, type BillLine } from '../billContext'
 import { browseSaleProducts, searchSaleProducts, useBillingSetup } from '../billing'
-import { messageOf } from '../errors'
+import { loadErrorOf, messageOf } from '../errors'
 import { useDebounced } from '../hooks'
 import { ProductPicture } from '../ProductPicture'
 import { colors, font, radius, space } from '../theme'
@@ -166,7 +166,7 @@ export function BillScreen() {
           products.isPending ? (
             <Muted>Loading products…</Muted>
           ) : products.error ? (
-            <ErrorBox message={messageOf(products.error)} />
+            <ErrorBox message={loadErrorOf(products.error)} />
           ) : (
             <Empty message={searching ? 'No product matches.' : 'No active products here yet. Add them on the web under Products.'} />
           )
@@ -228,7 +228,8 @@ function ProductTile({ product, width, line, onAdd, onQuantity }: {
 
   return (
     <View style={[styles.tile, { width }, line && styles.tileOnBill]} accessibilityLabel={`${product.name}, ${formatMoney(unit?.price ?? 0)} per ${unit?.code ?? ''}`}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Add ${product.name}`} onPress={onAdd} style={({ pressed }) => pressed && styles.pressed}>
+      {/* The picture only shows the product: quantities change with + Add and the − / + row below, never by tapping it. */}
+      <View>
         <View>
           <ProductPicture productId={product.id} imageId={product.imageId} name={product.name} style={styles.picture} />
           {out && <Text style={styles.out}>Out of stock</Text>}
@@ -243,7 +244,7 @@ function ProductTile({ product, width, line, onAdd, onQuantity }: {
           </Text>
           {!out && <Text style={styles.stock}>{product.available} in stock</Text>}
         </View>
-      </Pressable>
+      </View>
       <View style={styles.tileFoot}>
         {line ? (
           <View style={styles.qty}>

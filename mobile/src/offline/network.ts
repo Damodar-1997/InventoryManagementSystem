@@ -54,7 +54,11 @@ export function watchNetwork(): () => void {
 export function isNetworkError(error: unknown): boolean {
   if (error instanceof ApiError) return error.status === 502 || error.status === 503 || error.status === 504
   if (error instanceof TypeError) return true
-  return error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError')
+  if (!(error instanceof Error)) return false
+  if (error.name === 'AbortError' || error.name === 'TimeoutError') return true
+  // Android's fetch reports a server it cannot reach as a plain Error, e.g.
+  // "fetch failed: java.net.ConnectException: Failed to connect to /192.168.0.3:5080".
+  return /fetch failed|network request failed|failed to connect|connectexception|unknownhost|sockettimeout|timed? ?out|unable to resolve host/i.test(error.message)
 }
 
 /** fetch with a time limit: a phone on a weak signal must not wait for ever before billing offline. */

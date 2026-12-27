@@ -811,11 +811,11 @@ You see only the tabs your role allows.
 
 | Option | What it does |
 |---|---|
-| **Product pictures** | The same as the web counter: a picture of each product with its name, price and stock. Tap the picture or **+ Add** to put it on the bill. A product with no picture shows its first letters on a colour. |
+| **Product pictures** | The same as the web counter: a picture of each product with its name, price and stock. Tap **+ Add** under it to put it on the bill (tapping the picture does nothing, so you do not add items by mistake). A product with no picture shows its first letters on a colour. |
 | **Categories** | The buttons above the pictures (**All**, then each category with how many products). Tap one to see only that category. |
 | **Search** | Type a name or SKU (2 letters or more). The pictures show what matches. **✕** clears it. |
 | **Scan** | Opens the camera. Point it at the barcode; the product is added by itself. |
-| **−** / **+** | On the picture, after you add it: one less / one more. You can also type the quantity. At zero the item is removed. |
+| **−** / **+** | Under the picture, after you add it: one less / one more. You can also type the quantity. At zero the item is removed. |
 | **View bill** | The blue bar at the bottom: how many items and the total. Tap it to see the bill, choose the customer, give a discount and take payment. |
 | **Clear** | On the bill: removes everything from the bill. |
 | **Customer** | Empty means a walk-in customer. Type a **Name** and **Mobile / WhatsApp** to send the bill. Or tap **Choose a saved customer**. |
@@ -897,6 +897,8 @@ The phone can make bills when there is **no internet**. The bills are kept on th
 | **Offline · 3** | No internet. 3 things wait on the phone. |
 | **3 to send** | Internet is back. 3 things are being sent. |
 | **2 to check** | A manager must look at 2 things, or 2 were not accepted. Tap the sign to see them. |
+
+When the sign says **Offline**, the screens do not show a red "cannot connect" message. They show what the phone already has. Pull down to refresh when the internet is back.
 
 **More → Sync and offline billing**
 
