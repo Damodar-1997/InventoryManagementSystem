@@ -431,7 +431,7 @@ They cannot sign in any more. Their old bills stay. Click **Activate** to allow 
 
 1. Menu **User Management** → open the user → **Roles & permissions**.
 2. To change the job type, tick another **Role** and save.
-3. For one special permission only, use **Permission exceptions**: choose **Allow** or **Deny** next to it, and save.
+3. For one special permission only, use **Permission exceptions**: choose **Allow** or **Deny** next to it, and save. Only the features your business uses are shown.
 
 **Keep one person to the stock of their own branch**
 
@@ -611,7 +611,11 @@ The mobile app works on Android phones. It can also make bills without internet 
 1. Tap the **Stock** tab.
 2. Type a name, or tap **Scan** and scan the barcode.
 3. Tap **Low or out** to see what to buy.
-4. Tap a product to see its price and the stock in each warehouse.
+4. Tap a product to see its picture, price and the stock in each warehouse.
+5. **Add a product:** tap **+ Add product**. Take or choose a picture, type the name and selling price, tap a GST rate, and tap **Save product**. The app then asks if you want to record its stock.
+6. **Record stock:** tap **Record stock**. **Stock in** is chosen first. Tap **+ Add** on a product picture (or search, or scan). Type the quantity, then tap **Save stock in**.
+
+Adding a product and recording stock need the internet.
 
 ## 40. Take a payment on the phone
 

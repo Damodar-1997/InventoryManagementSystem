@@ -25,7 +25,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "The app uses the camera only to read barcodes.",
+          "cameraPermission": "The app uses the camera to read barcodes and to take product pictures.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
@@ -38,7 +38,15 @@
           "faceIDPermission": "The app uses Face ID only to open without internet, when you turn it on."
         }
       ],
-      "expo-image"
+      "expo-image",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "The app opens your photos only when you choose a product picture.",
+          "cameraPermission": "The app uses the camera to take product pictures.",
+          "microphonePermission": false
+        }
+      ]
     ]
   }
 }

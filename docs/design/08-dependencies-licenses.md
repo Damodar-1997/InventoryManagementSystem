@@ -78,6 +78,7 @@ Status: **Draft for review** · Covers item 14 of the First Task.
 | expo-background-task, expo-task-manager | Background sync | MIT |
 | expo-crypto | PIN hash, ids | MIT |
 | expo-image | Product pictures on the billing tiles, kept on the phone | MIT |
+| expo-image-picker, expo-image-manipulator | Take or choose a product picture on the phone, made smaller before upload | MIT |
 | expo-device | Phone model name (Phones list) | MIT |
 | expo-print, expo-sharing | Print / share PDF | MIT |
 | expo-network | Connectivity events | MIT |

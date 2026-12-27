@@ -12,7 +12,9 @@ import { HomeScreen } from './screens/HomeScreen'
 import { InvoiceScreen, InvoicesScreen } from './screens/InvoiceScreen'
 import { MoreScreen } from './screens/MoreScreen'
 import { PaymentScreen } from './screens/PaymentScreen'
+import { AddProductScreen } from './screens/AddProductScreen'
 import { ProductScreen, ProductsScreen } from './screens/ProductsScreen'
+import { RecordStockScreen } from './screens/RecordStockScreen'
 import { ScanScreen } from './screens/ScanScreen'
 import { OfflineBillScreen, SyncBadge, SyncScreen } from './screens/SyncScreen'
 import { UnlockScreen } from './screens/UnlockScreen'
@@ -78,6 +80,8 @@ export function RootNavigator() {
         <>
           <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
           <Stack.Screen name="Product" component={ProductScreen} options={({ route }) => ({ title: route.params.name })} />
+          <Stack.Screen name="AddProduct" component={AddProductScreen} options={{ title: 'Add product' }} />
+          <Stack.Screen name="RecordStock" component={RecordStockScreen} options={{ title: 'Record stock' }} />
           <Stack.Screen name="Customer" component={CustomerScreen} options={({ route }) => ({ title: route.params.name })} />
           <Stack.Screen name="PickCustomer" component={PickCustomerScreen} options={{ title: 'Choose customer', presentation: 'modal' }} />
           <Stack.Screen name="Cart" component={CartScreen} options={{ title: 'Bill' }} />

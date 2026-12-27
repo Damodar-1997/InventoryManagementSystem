@@ -254,6 +254,8 @@ public class SalesTests(PostgresApi api)
         var only = list.GetProperty("items").EnumerateArray().ShouldHaveSingleItem();
         only.GetProperty("brand").GetString().ShouldBe("Samsung");
         only.GetProperty("model").GetString().ShouldBe("Galaxy S24");
+        // The phone's Stock tab shows the picture from the list: no picture yet here.
+        only.GetProperty("imageId").ValueKind.ShouldBe(JsonValueKind.Null);
         var tile = (await ReadAsync(await shop.Owner.GetAsync(U($"/api/v1/sales/billing/products?q=galaxy&warehouseId={shop.WarehouseId}"), Ct))).EnumerateArray().ShouldHaveSingleItem();
         tile.GetProperty("name").GetString().ShouldBe("Phone 128 GB");
         // The billing and Record stock tiles show brand and model.

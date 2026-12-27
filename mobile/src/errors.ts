@@ -25,6 +25,21 @@ export function loadErrorOf(error: unknown): string | null {
   return messageOf(error)
 }
 
+/**
+ * The server's message for each box of a form it refused ("name", "lines[0].quantity"…), so each shows under its box.
+ * Empty for any other error.
+ */
+export function fieldErrorsOf(error: unknown): Record<string, string> {
+  const errors = error instanceof ApiError ? error.problem?.errors : undefined
+  if (!errors || Array.isArray(errors)) return {}
+  const result: Record<string, string> = {}
+  for (const [key, messages] of Object.entries(errors)) {
+    const first = Array.isArray(messages) ? messages[0] : messages
+    if (first) result[key.charAt(0).toLowerCase() + key.slice(1)] = String(first)
+  }
+  return result
+}
+
 /** The server's machine-readable error code, if any. */
 export function codeOf(error: unknown): string | undefined {
   return error instanceof ApiError ? error.code : undefined

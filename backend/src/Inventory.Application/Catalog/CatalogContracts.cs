@@ -63,7 +63,8 @@ public sealed record ProductListItem(
     string? PrimaryBarcode,
     bool HasImage,
     string? Brand = null,
-    string? Model = null);
+    string? Model = null,
+    Guid? ImageId = null);
 
 /// <summary>A search-as-you-type hit. When the query was a barcode, <see cref="MatchedUnitId"/> is the pack it is printed on.</summary>
 public sealed record ProductLookupItem(

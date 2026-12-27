@@ -98,11 +98,12 @@ internal sealed class ProductService(
                 HasImage = p.ImageFileId != null,
                 p.Brand,
                 p.Model,
+                p.ImageFileId,
             })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
         var items = rows.Select(r => new ProductListItem(r.Id, r.Sku, r.Name, r.CategoryId, r.CategoryName, r.UnitCode ?? "?",
-            r.SellingPrice, r.Mrp, r.GstRate, CatalogNames.Of(r.Status), r.Barcode, r.HasImage, r.Brand, r.Model)).ToList();
+            r.SellingPrice, r.Mrp, r.GstRate, CatalogNames.Of(r.Status), r.Barcode, r.HasImage, r.Brand, r.Model, r.ImageFileId)).ToList();
         return new PagedResult<ProductListItem>(items, page.Page, page.PageSize, total);
     }
 

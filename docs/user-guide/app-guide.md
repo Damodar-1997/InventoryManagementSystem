@@ -670,7 +670,7 @@ Two permissions decide what a person sees. You find them on the **Roles & permis
 | Tab or button | What it does |
 |---|---|
 | **Profile** | Name, email, mobile, profile picture, default branch. |
-| **Roles & permissions** | Change the role. **Permission exceptions:** allow or deny one permission for this person only. |
+| **Roles & permissions** | Change the role. **Permission exceptions:** allow or deny one permission for this person only. Features your business has turned off are not shown; exceptions already set for them are kept and work again when the feature is turned on. |
 | **Branches** | The branches this person works in. |
 | **Sessions** | Where they are signed in. **Sign out** one device, or **Sign out everywhere**. |
 | **Sign-in history** | Every sign-in attempt: when, result, web or mobile, address. |
@@ -856,9 +856,41 @@ The same rules as the web apply: a walk-in customer pays the full bill, and cred
 
 | Option | What it does |
 |---|---|
-| **Search** / **Scan** | Find a product by name, SKU or barcode. |
+| **Search** / **Scan** | Find a product by any of its boxes (name, SKU, brand, model, category…) or scan its barcode. |
 | **All** / **Low or out** / **Out of stock** | Which products to show. |
-| Tap a product | Price, MRP, GST, barcode, units, and the stock in each warehouse. |
+| The list | Each product shows its **picture** (or its first letters), name, **brand · model**, SKU and how much is available. |
+| **+ Add product** | Opens **Add product** (you need permission to manage products). |
+| **Record stock** | Opens **Record stock** (you need permission for at least one kind of stock change). |
+| Tap a product | A big picture, brand, model, category, priority order, price, MRP, GST, barcode, units, description, and the stock in each warehouse. A **Record stock** button there starts the list with this product. |
+
+#### Add product (phone)
+
+This needs the internet.
+
+1. On the **Stock** tab, tap **+ Add product**.
+2. **Picture:** tap **Take photo** to use the camera, or **Choose photo** to pick one from the phone. Move the square to the part you want and tap OK. The app makes the picture smaller before sending it.
+3. Type the **Name**. **SKU** is optional: leave it empty and the app makes one.
+4. Type **Brand** and **Model** if you like. Tap a **Category** and a **Unit**.
+5. Type the **Selling price**. MRP and purchase price are optional. Tap the **GST rate**, and choose **Price includes GST** or **GST added on top**.
+6. Optional: type or **Scan** the **Barcode**, the **Priority order**, the **Minimum stock** and a **Description**.
+7. Tap **Save product**. The app asks **Record its stock now?** Tap **Record stock** to add its stock, or **Later**.
+
+More units, batches and serial numbers are set on the website.
+
+#### Record stock (phone)
+
+This needs the internet.
+
+1. On the **Stock** tab, tap **Record stock** (or open a product and tap **Record stock**).
+2. Tap the kind: **Stock in** is chosen first. Others are Stock out, Damage, Expired, Correction and Opening stock. You see only the kinds your role allows.
+3. If you have more than one warehouse, tap the warehouse.
+4. The first six products show as pictures. Type in the search box to see the matching products, or tap **Scan** to scan a barcode.
+5. Tap **+ Add** on a product. It goes on the list below.
+6. On the list, type the **Quantity**, or use **−** and **+**. Stock in can also have a **Cost per unit**. A product with batches asks for the **Batch number** (and the expiry date for stock in).
+7. Stock out, Damage, Expired and Correction need a **Reason**. Stock in can have a note.
+8. Tap **Save**. The app shows the number it was saved as, and the list is empty again for the next one.
+
+The date is today. To record stock for another date, use the website.
 
 ### Customers tab
 

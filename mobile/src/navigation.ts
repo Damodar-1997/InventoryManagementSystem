@@ -14,6 +14,10 @@ export type TabParamList = {
 export type RootStackParamList = {
   Tabs: NavigatorScreenParams<TabParamList> | undefined
   Product: { productId: string; name: string }
+  /** A new product: boxes, picture, barcode (needs the internet). */
+  AddProduct: undefined
+  /** Stock in, out, damage…; opened from a product, it starts with that product on the list. */
+  RecordStock: { productId?: string } | undefined
   Customer: { customerId: string; name: string }
   PickCustomer: undefined
   /** The bill being made: items, customer, discount, then payment. */

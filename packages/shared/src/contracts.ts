@@ -385,6 +385,8 @@ export interface ProductListItem {
   hasImage: boolean
   brand: string | null
   model: string | null
+  /** The picture's id (changes when it is replaced); null without one. */
+  imageId?: string | null
 }
 
 /** GET /api/v1/products/lookup?q=: search-as-you-type and barcode scans (active products, up to 20). */

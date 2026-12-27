@@ -270,8 +270,11 @@ function AccessTab({ user, readOnly }: { user: UserDetail; readOnly: boolean }) 
   )
   const effective = new Set(user.effectivePermissions)
 
+  // Features the business has turned off are hidden: their permissions do nothing. Exceptions already set for them stay
+  // in overrides, so saving keeps them and they work again when the feature is turned on.
   const groups = new Map<string, PermissionView[]>()
   for (const permission of permissions.data ?? []) {
+    if (!permission.featureEnabled) continue
     const key = permission.featureCode ?? 'GENERAL'
     groups.set(key, [...(groups.get(key) ?? []), permission])
   }
@@ -317,8 +320,8 @@ function AccessTab({ user, readOnly }: { user: UserDetail; readOnly: boolean }) 
         <CardHeader>
           <CardTitle>Permission exceptions</CardTitle>
           <CardDescription>
-            Allow or deny single permissions for this user on top of their roles. A deny always wins. Permissions of features your business has not
-            enabled have no effect.
+            Allow or deny single permissions for this user on top of their roles. A deny always wins. Features your business has turned off are
+            not shown; any exceptions already set for them are kept.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -331,7 +334,6 @@ function AccessTab({ user, readOnly }: { user: UserDetail; readOnly: boolean }) 
                   <details key={feature} className="rounded-md border" open={items.some((p) => overrides[p.code])}>
                     <summary className="cursor-pointer px-3 py-2 text-sm font-medium">
                       {feature === 'GENERAL' ? 'General' : humanize(feature)}
-                      {!items[0]?.featureEnabled && <span className="ml-2 text-xs font-normal text-muted-foreground">(feature not enabled)</span>}
                     </summary>
                     <ul className="divide-y border-t">
                       {items.map((permission) => (

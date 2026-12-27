@@ -167,15 +167,25 @@ export function Row({ label, value, strong }: { label: string; value: string; st
 }
 
 /** A tappable line in a list. */
-export function ListItem({ title, subtitle, right, onPress }: { title: string; subtitle?: string | null; right?: ReactNode; onPress?: () => void }) {
+export function ListItem({ title, subtitle, subtitleLines = 1, left, right, onPress }: {
+  title: string
+  subtitle?: string | null
+  /** Lines the subtitle may use (a line break in it starts the next). */
+  subtitleLines?: number
+  /** Shown before the text, e.g. a product picture. */
+  left?: ReactNode
+  right?: ReactNode
+  onPress?: () => void
+}) {
   return (
     <Pressable accessibilityRole={onPress ? 'button' : undefined} onPress={onPress} style={({ pressed }) => [styles.listItem, pressed && onPress && styles.pressed]}>
+      {left}
       <View style={styles.listText}>
         <Text style={styles.listTitle} numberOfLines={2}>
           {title}
         </Text>
         {subtitle ? (
-          <Text style={styles.muted} numberOfLines={1}>
+          <Text style={styles.muted} numberOfLines={subtitleLines}>
             {subtitle}
           </Text>
         ) : null}
@@ -200,6 +210,32 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
           <Text style={[styles.segmentText, option.value === value && styles.segmentTextOn]}>{option.label}</Text>
         </Pressable>
       ))}
+    </View>
+  )
+}
+
+/** Choose one of many options (categories, units, GST rates): chips that wrap onto more lines. */
+export function Chips<T extends string>({ label, options, value, onChange }: { label?: string; options: { value: T; label: string }[]; value: T; onChange: (value: T) => void }) {
+  return (
+    <View style={styles.field}>
+      {label ? <Text style={styles.label}>{label}</Text> : null}
+      <View style={styles.chips}>
+        {options.map((option) => {
+          const on = option.value === value
+          return (
+            <Pressable
+              key={option.value}
+              accessibilityRole="button"
+              accessibilityLabel={label ? `${label}: ${option.label}` : option.label}
+              accessibilityState={{ selected: on }}
+              onPress={() => onChange(option.value)}
+              style={({ pressed }) => [styles.chip, on && styles.chipOn, pressed && styles.pressed]}
+            >
+              <Text style={[styles.chipText, on && styles.chipTextOn]}>{option.label}</Text>
+            </Pressable>
+          )
+        })}
+      </View>
     </View>
   )
 }
@@ -245,6 +281,11 @@ const styles = StyleSheet.create({
   listText: { flex: 1, gap: 2 },
   listTitle: { fontSize: font.body, fontWeight: '600', color: colors.text },
   listRight: { fontSize: font.body, fontWeight: '600', color: colors.text },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  chip: { minHeight: 40, paddingHorizontal: space.md, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipText: { fontSize: font.body, color: colors.text },
+  chipTextOn: { color: colors.white, fontWeight: '600' },
   segmented: { flexDirection: 'row', backgroundColor: colors.background, borderRadius: radius.sm, padding: 3, gap: 3 },
   segment: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 6 },
   segmentOn: { backgroundColor: colors.card },
