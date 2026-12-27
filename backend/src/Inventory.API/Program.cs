@@ -1,3 +1,4 @@
+using Inventory.API.Development;
 using Inventory.API.Diagnostics;
 using Inventory.API.Infrastructure;
 using Inventory.Application;
@@ -49,6 +50,7 @@ try
     builder.Services.AddApplication();
     builder.Services.AddInfrastructure(builder.Configuration);
     builder.Services.AddApiSecurity(builder.Configuration);
+    if (builder.Environment.IsDevelopment()) builder.Services.AddHostedService<PhoneAppLauncher>(); // "phone" launch profile only
 
     var app = builder.Build();
 

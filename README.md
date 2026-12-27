@@ -58,11 +58,12 @@ npm run web:dev
 
 > **Visual Studio:** open `backend/Inventory.slnx`, set **Inventory.API** as the startup project and press **F5** with the **http** profile. It starts the API and the web app together and opens http://localhost:5173 (Swagger stays at http://localhost:5080/swagger). Pick the **api-only** profile to start just the API and open Swagger. Run `npm install` once first.
 
+> **Phone app, one click:** in Visual Studio pick the **phone** profile and press **F5**. It starts the API on the network (`http://*:5080`), the web app, and a second window with the Expo dev server pointed at this PC's Wi-Fi address (`PhoneAppLauncher`, Development only). Scan that window's QR code with the **Expo Go** app on a phone on the same Wi-Fi. The first time, allow the Windows firewall prompt for **private networks**. If the Expo window is still open from an earlier run, it is reused.
+
 ```powershell
-# 5. Mobile app (Expo). A phone can't reach localhost: start the API with the **phone** profile in Visual Studio
-#    (it listens on the network; allow it in the Windows firewall for private networks) and point the app at your
-#    PC's LAN address (ipconfig → IPv4 address). Then scan the QR code with the Expo Go app.
-$env:EXPO_PUBLIC_API_URL = "http://192.168.1.20:5080"; npm run mobile:start
+# 5. Mobile app by hand (Expo), from this folder. The app finds the API on the PC that serves it (port 5080);
+#    set EXPO_PUBLIC_API_URL to use another address.
+npm run mobile:start
 ```
 
 > **Mobile sign-in** needs the business's **Mobile Application** feature (on in the Standard and Complete plans) and the **mobile.use** permission (Owner, Manager, Inventory Manager, Billing Operator and Staff have it; Accountant does not). Super Admins use the web app only. See [ADR 0012](docs/adr/0012-mobile-app-part-a.md).

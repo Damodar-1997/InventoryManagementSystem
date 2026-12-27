@@ -52,7 +52,7 @@ permission checks on the server, never only in the client.
 
 - `@react-navigation/*`, `react-native-screens`, `react-native-safe-area-context` (navigation);
 - `expo-secure-store` (tokens);
-- `expo-camera` (barcode scanning; camera only, no microphone);
+- `expo-camera` (barcode scanning; camera only, no microphone); `expo-constants` (the dev server address);
 - `react-native-svg` (drawing);
 - `@tanstack/react-query` and `bwip-js` (already used by the web).
 
@@ -60,7 +60,11 @@ The QR code uses the plain `bwip-js/browser` build: its React Native build needs
 and pako) only for PNG output, which the app does not use.
 
 **Development.** A new **phone** launch profile binds the API to `http://*:5080`, so a phone on the same Wi-Fi can
-reach it. The usual **http** profile stays on localhost.
+reach it, and sets `IMS_START_PHONE_APP=true`. A Development-only hosted service (`PhoneAppLauncher`) then opens a
+window running `npm run start` in `mobile/`, with `EXPO_PUBLIC_API_URL` set to the PC's Wi-Fi address (the adapter with a
+gateway), unless Expo already listens on port 8081. F5 starts the phone app the way the **http** profile starts the web
+app. Without the variable, the app uses the address of the PC serving it to Expo Go (`expo-constants` `hostUri`, port 5080).
+The usual **http** profile stays on localhost.
 
 ## Consequences
 
