@@ -123,9 +123,10 @@ internal sealed class InvoiceService(
             .Select(b => new { b.ProductId, b.Code, UnitId = db.ProductUnits.Where(u => u.Id == b.ProductUnitId).Select(u => (Guid?)u.UnitId).FirstOrDefault() })
             .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
         var scannedId = scanned?.ProductId;
-        var pattern = "%" + term.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal) + "%";
-        var ids = await db.Products.AsNoTracking().Where(p => p.Status == ProductStatus.Active)
-            .Where(p => p.Id == scannedId || EF.Functions.ILike(p.Name, pattern, "\\") || EF.Functions.ILike(p.Sku, pattern, "\\"))
+        var activeProducts = db.Products.AsNoTracking().Where(p => p.Status == ProductStatus.Active);
+        var found = (await Catalog.ProductSearch.MatchingAsync(db, activeProducts, term, cancellationToken).ConfigureAwait(false)).Select(p => p.Id);
+        var ids = await activeProducts
+            .Where(p => p.Id == scannedId || found.Contains(p.Id))
             .OrderBy(p => p.Id == scannedId ? 0 : 1).ThenBy(p => p.PriorityOrder ?? 0).ThenBy(p => p.Name).Take(ProductLimit).Select(p => p.Id)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         return await DescribeAsync(ids, warehouse.Id, scanned is null ? null : (scanned.ProductId, scanned.Code, scanned.UnitId), cancellationToken).ConfigureAwait(false);

@@ -383,6 +383,8 @@ export interface ProductListItem {
   status: ProductStatus
   primaryBarcode: string | null
   hasImage: boolean
+  brand: string | null
+  model: string | null
 }
 
 /** GET /api/v1/products/lookup?q=: search-as-you-type and barcode scans (active products, up to 20). */
@@ -445,6 +447,8 @@ export interface ProductDetail {
   /** The picture's id (changes when the picture changes); null when there is none. */
   imageId: string | null
   priorityOrder: number | null
+  brand: string | null
+  model: string | null
   units: ProductUnitView[]
   barcodes: ProductBarcodeView[]
   /** Send back on update; a 409 concurrent_edit means someone else saved in between. */
@@ -491,6 +495,9 @@ export interface SaveProductRequest {
   trackExpiry?: boolean
   /** Whole number 0–99999; smaller first in product pictures. Null counts as 0 (first), then by name. */
   priorityOrder?: number | null
+  /** Free text, up to 100 characters each; searchable. */
+  brand?: string | null
+  model?: string | null
   units?: ProductUnitRequest[]
   barcodes?: ProductBarcodeRequest[]
   version?: number
@@ -1496,6 +1503,10 @@ export interface SyncProduct {
   barcodes: SyncBarcode[]
   /** Smaller first in the picture tiles; null counts as 0 (first). */
   priorityOrder?: number | null
+  brand?: string | null
+  model?: string | null
+  description?: string | null
+  categoryName?: string | null
 }
 
 /** Available stock (all batches) of a product in a warehouse, in the base unit. */

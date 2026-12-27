@@ -53,6 +53,8 @@ const soap: ProductDetail = {
   hasImage: false,
   imageId: null,
   priorityOrder: null,
+  brand: null,
+  model: null,
   units: [{ unitId: 'unit-box', unitCode: 'BOX', conversionFactor: 12, sellingPrice: null, isDefaultSale: false, isDefaultPurchase: false }],
   barcodes: [],
   version: 1,

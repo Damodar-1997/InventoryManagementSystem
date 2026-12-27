@@ -111,7 +111,7 @@ public static class ProductCsv
     /// <summary>Columns in template order. Header matching ignores case, spaces and underscores.</summary>
     public static readonly IReadOnlyList<string> Columns =
     [
-        "sku", "name", "description", "category", "subcategory", "unit", "purchase_price", "selling_price",
+        "sku", "name", "brand", "model", "description", "category", "subcategory", "unit", "purchase_price", "selling_price",
         "min_selling_price", "mrp", "price_includes_tax", "gst_rate", "hsn_code", "min_stock_level", "max_stock_level",
         "priority_order", "barcode", "status",
     ];

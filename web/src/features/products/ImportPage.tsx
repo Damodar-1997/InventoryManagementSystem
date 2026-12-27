@@ -15,6 +15,8 @@ import { api, errorMessage } from '@/lib/api'
 const columns: [string, string][] = [
   ['sku', 'Product code. Empty: numbered automatically. Matches existing products when updating.'],
   ['name', 'Required for new products.'],
+  ['brand', 'Optional, e.g. Samsung.'],
+  ['model', 'Optional, e.g. Galaxy S24.'],
   ['description', ''],
   ['category', 'Created if it does not exist yet.'],
   ['subcategory', 'Inside the category; created if missing.'],

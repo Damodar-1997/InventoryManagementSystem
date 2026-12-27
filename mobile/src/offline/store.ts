@@ -48,7 +48,8 @@ export async function applyPull(page: SyncPull, tenantId: string): Promise<void>
         'INSERT INTO products (id, name, search, active, data) VALUES (?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET name = excluded.name, search = excluded.search, active = excluded.active, data = excluded.data',
         p.id,
         p.name,
-        searchText(p.name, p.sku),
+        // The fields the server searches, so offline search finds the same products (a whole barcode is looked up separately).
+        searchText(p.name, p.sku, p.brand, p.model, p.description, p.categoryName, p.priorityOrder == null ? null : String(p.priorityOrder)),
         p.isActive ? 1 : 0,
         JSON.stringify(p),
       )

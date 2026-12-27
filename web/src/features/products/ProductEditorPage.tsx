@@ -151,6 +151,8 @@ function ProductEditor({ product, units }: { product: ProductDetail | undefined;
       trackingMode: tracking,
       trackExpiry: form.get('trackExpiry') === 'on',
       priorityOrder: wholeNumber(),
+      brand: text(form, 'brand'),
+      model: text(form, 'model'),
       units: unitRows.map((row) => {
         const factor = parseAmount(row.conversionFactor)
         const price = parseAmount(row.sellingPrice)
@@ -215,6 +217,12 @@ function ProductEditor({ product, units }: { product: ProductDetail | undefined;
                     ))}
                 </Select>
               )}
+            </Field>
+            <Field label="Brand" error={errors.brand} hint="Optional, e.g. Samsung.">
+              {(props) => <Input {...props} name="brand" defaultValue={product?.brand ?? ''} maxLength={100} autoComplete="off" />}
+            </Field>
+            <Field label="Model" error={errors.model} hint="Optional, e.g. Galaxy S24.">
+              {(props) => <Input {...props} name="model" defaultValue={product?.model ?? ''} maxLength={100} autoComplete="off" />}
             </Field>
             <Field label="Priority order" error={errors.priorityOrder} hint="Smaller numbers come first in the product pictures. Products with no number come first, then 1, 2, 3… Use a bigger number to move a product further down.">
               {(props) => <Input {...props} name="priorityOrder" inputMode="numeric" defaultValue={product?.priorityOrder ?? ''} autoComplete="off" />}

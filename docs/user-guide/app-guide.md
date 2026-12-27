@@ -219,7 +219,7 @@ Menu: **Products**. Everything you buy and sell, with prices, GST, units and bar
 
 | Option | What it does |
 |---|---|
-| **Search** | Find by name or SKU, or scan a barcode. |
+| **Search** | Finds products by any of their boxes: name, SKU, brand, model, description, category, priority order, or the whole barcode (scan it). Type several words to narrow it: "samsung s24" finds the Samsung Galaxy S24. The same search works everywhere: Products, Stock, Record stock, Stock counts, Billing and the phone. |
 | **Category** | Show one category only. |
 | **Status** | Active and inactive (normal), Active, Inactive, Archived, or All with archived. |
 | **Sort by** | Name A–Z, Name Z–A, Price low to high, Price high to low, Recently changed, Priority order. |
@@ -238,6 +238,8 @@ Menu: **Products**. Everything you buy and sell, with prices, GST, units and bar
 | **Name** | Product name, as it should show on the bill. |
 | **SKU / product code** | Leave empty and the app numbers it (P00001, P00002…). |
 | **Category** | The group it belongs to. |
+| **Brand** | The maker, like Samsung (optional). |
+| **Model** | The model, like Galaxy S24 (optional). |
 | **Priority order** | A whole number (optional). Smaller numbers come first in the product pictures: billing, Record stock and the phone. Products with no number come first (by name), then 1, 2, 3… To move a product further down, give it a bigger number. |
 | **Description** | Extra details (optional). |
 | **Picture** | A photo of the product (optional). Choose a file, or click **Take photo** to use the camera. |
@@ -313,7 +315,7 @@ Packs like "box of 12" are set on each product, not here.
 
 Tick **Update products that already exist** to change products with the same SKU.
 
-**Columns in the file:** sku, name, description, category, subcategory, unit, purchase_price, selling_price, min_selling_price, mrp, price_includes_tax (yes/no), gst_rate, hsn_code, min_stock_level, max_stock_level, priority_order (whole number), barcode.
+**Columns in the file:** sku, name, brand, model, description, category, subcategory, unit, purchase_price, selling_price, min_selling_price, mrp, price_includes_tax (yes/no), gst_rate, hsn_code, min_stock_level, max_stock_level, priority_order (whole number), barcode.
 
 ### Print labels
 

@@ -96,11 +96,13 @@ internal sealed class ProductService(
                 p.Status,
                 Barcode = p.Barcodes.Where(b => b.IsPrimary).Select(b => b.Code).FirstOrDefault(),
                 HasImage = p.ImageFileId != null,
+                p.Brand,
+                p.Model,
             })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
         var items = rows.Select(r => new ProductListItem(r.Id, r.Sku, r.Name, r.CategoryId, r.CategoryName, r.UnitCode ?? "?",
-            r.SellingPrice, r.Mrp, r.GstRate, CatalogNames.Of(r.Status), r.Barcode, r.HasImage)).ToList();
+            r.SellingPrice, r.Mrp, r.GstRate, CatalogNames.Of(r.Status), r.Barcode, r.HasImage, r.Brand, r.Model)).ToList();
         return new PagedResult<ProductListItem>(items, page.Page, page.PageSize, total);
     }
 
@@ -121,10 +123,10 @@ internal sealed class ProductService(
 
         var scannedId = scanned?.ProductId;
         var active = db.Products.AsNoTracking().Where(p => p.Status == ProductStatus.Active);
-        var pattern = ContainsPattern(term);
         var prefix = EscapeLike(term) + "%";
+        var found = (await ProductSearch.MatchingAsync(db, active, term, cancellationToken).ConfigureAwait(false)).Select(p => p.Id);
         var matches = await active
-            .Where(p => p.Id == scannedId || EF.Functions.ILike(p.Name, pattern, "\\") || EF.Functions.ILike(p.Sku, pattern, "\\"))
+            .Where(p => p.Id == scannedId || found.Contains(p.Id))
             .OrderBy(p => p.Id == scannedId ? 0 : EF.Functions.ILike(p.Sku, prefix, "\\") || EF.Functions.ILike(p.Name, prefix, "\\") ? 1 : 2)
             .ThenBy(p => p.Name)
             .Take(LookupLimit)
@@ -362,8 +364,6 @@ internal sealed class ProductService(
     private Task<IQueryable<Product>> ApplySearchAsync(IQueryable<Product> products, string? q, CancellationToken cancellationToken) =>
         ProductSearch.ApplyAsync(db, products, q, cancellationToken);
 
-    private static string ContainsPattern(string term) => ProductSearch.ContainsPattern(term);
-
     private static string EscapeLike(string term) => ProductSearch.EscapeLike(term);
 
     private Task<Product?> LoadAsync(Guid id, bool tracked, CancellationToken cancellationToken)
@@ -427,7 +427,9 @@ internal sealed class ProductService(
             MaxStockLevel: r.MaxStockLevel,
             TrackingMode: tracking.Value,
             TrackExpiry: r.TrackExpiry ?? false,
-            PriorityOrder: r.PriorityOrder);
+            PriorityOrder: r.PriorityOrder,
+            Brand: string.IsNullOrWhiteSpace(r.Brand) ? null : r.Brand.Trim(),
+            Model: string.IsNullOrWhiteSpace(r.Model) ? null : r.Model.Trim());
         ProductRules.Validate(details, errors);
 
         if (details.CategoryId is { } categoryId)
@@ -577,7 +579,7 @@ internal sealed class ProductService(
         return new ProductDetail(
             p.Id, p.Sku, p.Name, p.Description, p.CategoryId, p.BaseUnitId, codes.GetValueOrDefault(p.BaseUnitId, "?"),
             seesCost ? p.PurchasePrice : null, p.SellingPrice, p.MinSellingPrice, p.Mrp, p.PriceIncludesTax, p.GstRate, p.HsnCode,
-            p.MinStockLevel, p.MaxStockLevel, CatalogNames.Of(p.TrackingMode), p.TrackExpiry, CatalogNames.Of(p.Status), p.ImageFileId is not null, p.ImageFileId, p.PriorityOrder,
+            p.MinStockLevel, p.MaxStockLevel, CatalogNames.Of(p.TrackingMode), p.TrackExpiry, CatalogNames.Of(p.Status), p.ImageFileId is not null, p.ImageFileId, p.PriorityOrder, p.Brand, p.Model,
             p.Units.OrderBy(u => u.ConversionFactor)
                 .Select(u => new ProductUnitView(u.UnitId, codes.GetValueOrDefault(u.UnitId, "?"), u.ConversionFactor, u.SellingPrice, u.IsDefaultSale, u.IsDefaultPurchase))
                 .ToList(),

@@ -61,7 +61,9 @@ public sealed record ProductListItem(
     decimal GstRate,
     string Status,
     string? PrimaryBarcode,
-    bool HasImage);
+    bool HasImage,
+    string? Brand = null,
+    string? Model = null);
 
 /// <summary>A search-as-you-type hit. When the query was a barcode, <see cref="MatchedUnitId"/> is the pack it is printed on.</summary>
 public sealed record ProductLookupItem(
@@ -109,6 +111,8 @@ public sealed record ProductDetail(
     bool HasImage,
     Guid? ImageId,
     int? PriorityOrder,
+    string? Brand,
+    string? Model,
     IReadOnlyList<ProductUnitView> Units,
     IReadOnlyList<ProductBarcodeView> Barcodes,
     uint Version,
@@ -144,7 +148,9 @@ public sealed record SaveProductRequest(
     IReadOnlyList<ProductUnitRequest>? Units,
     IReadOnlyList<ProductBarcodeRequest>? Barcodes,
     uint? Version,
-    int? PriorityOrder = null);
+    int? PriorityOrder = null,
+    string? Brand = null,
+    string? Model = null);
 
 public sealed record SetProductStatusRequest(string? Status);
 

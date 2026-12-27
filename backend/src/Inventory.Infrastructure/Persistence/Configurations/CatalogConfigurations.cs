@@ -69,9 +69,16 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         b.HasIndex(x => x.Name).HasMethod("gin").HasOperators("gin_trgm_ops").HasDatabaseName("ix_products_name_trgm");
         b.HasIndex(x => x.Sku).HasMethod("gin").HasOperators("gin_trgm_ops").HasDatabaseName("ix_products_sku_trgm");
 
+        // Product search: the product's own text in one stored, lower-cased column with a trigram index (Catalog/ProductSearch).
+        b.Property<string>(Catalog.ProductSearch.SearchTextProperty).HasColumnName("search_text")
+            .HasComputedColumnSql("lower(name || ' ' || sku || ' ' || coalesce(brand, '') || ' ' || coalesce(model, '') || ' ' || coalesce(description, ''))", stored: true);
+        b.HasIndex(Catalog.ProductSearch.SearchTextProperty).HasMethod("gin").HasOperators("gin_trgm_ops").HasDatabaseName("ix_products_search_trgm");
+
         b.Property(x => x.Sku).HasMaxLength(Sku.MaxLength);
         b.Property(x => x.Name).HasMaxLength(ProductRules.NameMaxLength);
         b.Property(x => x.Description).HasMaxLength(ProductRules.DescriptionMaxLength);
+        b.Property(x => x.Brand).HasMaxLength(ProductRules.BrandMaxLength);
+        b.Property(x => x.Model).HasMaxLength(ProductRules.ModelMaxLength);
         b.Property(x => x.PurchasePrice).HasPrecision(18, 4);
         b.Property(x => x.SellingPrice).HasPrecision(18, 4);
         b.Property(x => x.MinSellingPrice).HasPrecision(18, 4);

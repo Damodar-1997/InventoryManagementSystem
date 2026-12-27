@@ -122,7 +122,7 @@ export function ProductsPage() {
           <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground" aria-hidden />
           <Input
             aria-label="Search products"
-            placeholder="Search by name or SKU, or scan a barcode"
+            placeholder="Search by name, SKU, brand, model, category… or scan a barcode"
             className="pl-9"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
@@ -181,7 +181,8 @@ export function ProductsPage() {
                         <Link to={`/products/${product.id}`} className="font-medium text-primary hover:underline">
                           {product.name}
                         </Link>
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                          {(product.brand || product.model) && <span className="text-foreground/80">{[product.brand, product.model].filter(Boolean).join(' · ')}</span>}
                           <span>per {product.baseUnitCode}</span>
                           {product.primaryBarcode && <span className="font-mono">{product.primaryBarcode}</span>}
                           {product.hasImage && <ImageIcon className="size-3" aria-label="Has a picture" />}

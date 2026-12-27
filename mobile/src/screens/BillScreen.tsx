@@ -122,7 +122,7 @@ export function BillScreen() {
               setText(value)
               setMessage(null)
             }}
-            placeholder="Search a product by name or SKU"
+            placeholder="Search by name, SKU, brand, model…"
             placeholderTextColor={colors.muted}
             autoCorrect={false}
             returnKeyType="search"

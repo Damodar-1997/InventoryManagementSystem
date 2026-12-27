@@ -159,13 +159,16 @@ internal sealed class SyncPullService(
             .Select(b => new { b.ProductId, b.Code, UnitId = db.ProductUnits.Where(u => u.Id == b.ProductUnitId).Select(u => (Guid?)u.UnitId).FirstOrDefault() })
             .ToListAsync(ct).ConfigureAwait(false);
         var byProduct = barcodes.ToLookup(b => b.ProductId);
+        var categoryIds = products.Values.Select(sp => sp.Product.CategoryId).OfType<Guid>().Distinct().ToList();
+        var categoryNames = await db.Categories.AsNoTracking().Where(c => categoryIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.Name, ct).ConfigureAwait(false);
         return ids.Where(products.ContainsKey).Select(id =>
         {
             var sp = products[id];
             var p = sp.Product;
             return new SyncProduct(
                 p.Id, p.Sku, p.Name, p.HsnCode, p.GstRate, p.PriceIncludesTax, CatalogNames.Of(p.TrackingMode), p.Status == ProductStatus.Active,
-                p.CategoryId, p.ImageFileId, InvoiceService.SaleUnits(sp), byProduct[id].Select(b => new SyncBarcode(b.Code, b.UnitId)).ToList(), p.PriorityOrder);
+                p.CategoryId, p.ImageFileId, InvoiceService.SaleUnits(sp), byProduct[id].Select(b => new SyncBarcode(b.Code, b.UnitId)).ToList(), p.PriorityOrder, p.Brand, p.Model,
+                p.Description, p.CategoryId is { } cid ? categoryNames.GetValueOrDefault(cid) : null);
         }).ToList();
     }
 

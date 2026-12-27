@@ -369,7 +369,7 @@ function LineRow({
 
 /** Search-as-you-type (or scan a barcode); choosing a product adds a line. */
 /**
- * Search by name, SKU or barcode; Enter takes an exact barcode match (a scanner). With showList false the matches are
+ * Search by any product field (name, SKU, brand, model, category…) or barcode; Enter takes an exact barcode match (a scanner). With showList false the matches are
  * not listed here: onSearch passes the text on, so the product pictures below show them instead.
  */
 export function ProductPicker({ onPick, label = 'Add a product', showList = true, onSearch }: {
@@ -405,7 +405,7 @@ export function ProductPicker({ onPick, label = 'Add a product', showList = true
     <div className="relative">
       <Input
         aria-label={label}
-        placeholder="Search by name or SKU, or scan a barcode"
+        placeholder="Search by name, SKU, brand, model, category… or scan a barcode"
         value={search}
         disabled={picking}
         onChange={(event) => changeSearch(event.target.value)}

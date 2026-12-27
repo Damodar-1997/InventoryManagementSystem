@@ -233,6 +233,76 @@ public class SalesTests(PostgresApi api)
     }
 
     [Fact]
+    public async Task Brand_and_model_are_saved_shown_and_found_by_search()
+    {
+        api.RequireDatabase();
+        using var shop = await ShopAsync();
+        var body = new Dictionary<string, object?>
+        {
+            ["name"] = "Phone 128 GB", ["baseUnitId"] = shop.Units["PCS"], ["sellingPrice"] = 20000m, ["gstRate"] = 18m, ["trackingMode"] = "none",
+            ["brand"] = "  Samsung ", ["model"] = "Galaxy S24",
+        };
+        var id = (await ReadAsync(await shop.Owner.PostAsJsonAsync(U("/api/v1/products"), body, Ct), HttpStatusCode.Created)).GetProperty("id").GetGuid();
+        await ProductAsync(shop, "Loose sugar");
+
+        var detail = await ReadAsync(await shop.Owner.GetAsync(U($"/api/v1/products/{id}"), Ct));
+        detail.GetProperty("brand").GetString().ShouldBe("Samsung");
+        detail.GetProperty("model").GetString().ShouldBe("Galaxy S24");
+
+        // The brand or the model finds the product in the product list, billing and the quick search.
+        var list = await ReadAsync(await shop.Owner.GetAsync(U("/api/v1/products?q=samsung"), Ct));
+        var only = list.GetProperty("items").EnumerateArray().ShouldHaveSingleItem();
+        only.GetProperty("brand").GetString().ShouldBe("Samsung");
+        only.GetProperty("model").GetString().ShouldBe("Galaxy S24");
+        (await ReadAsync(await shop.Owner.GetAsync(U($"/api/v1/sales/billing/products?q=galaxy&warehouseId={shop.WarehouseId}"), Ct)))
+            .EnumerateArray().Select(p => p.GetProperty("name").GetString()).ShouldBe(["Phone 128 GB"]);
+        (await ReadAsync(await shop.Owner.GetAsync(U("/api/v1/products/lookup?q=s24"), Ct)))
+            .EnumerateArray().Select(p => p.GetProperty("name").GetString()).ShouldBe(["Phone 128 GB"]);
+
+        body["brand"] = new string('x', 101);
+        var bad = await ReadAsync(await shop.Owner.PostAsJsonAsync(U("/api/v1/products"), body, Ct), HttpStatusCode.BadRequest);
+        bad.GetProperty("fields").TryGetProperty("brand", out _).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Every_product_search_looks_at_all_the_fields_and_every_word()
+    {
+        api.RequireDatabase();
+        using var shop = await ShopAsync();
+        var mobiles = (await ReadAsync(await shop.Owner.PostAsJsonAsync(U("/api/v1/categories"), new { name = "Mobiles" }, Ct), HttpStatusCode.Created)).GetProperty("id").GetGuid();
+        var body = new Dictionary<string, object?>
+        {
+            ["sku"] = "PH-128", ["name"] = "Phone 128 GB", ["baseUnitId"] = shop.Units["PCS"], ["sellingPrice"] = 20000m, ["gstRate"] = 18m, ["trackingMode"] = "none",
+            ["brand"] = "Samsung", ["model"] = "Galaxy S24", ["description"] = "Titanium grey, dual SIM", ["categoryId"] = mobiles, ["priorityOrder"] = 7,
+            ["barcodes"] = new object[] { new { code = "8901234567897", isPrimary = true } },
+        };
+        await ReadAsync(await shop.Owner.PostAsJsonAsync(U("/api/v1/products"), body, Ct), HttpStatusCode.Created);
+        await ProductAsync(shop, "Loose sugar");
+
+        async Task<string?[]> List(string q) =>
+            (await ReadAsync(await shop.Owner.GetAsync(U($"/api/v1/products?q={Uri.EscapeDataString(q)}"), Ct))).GetProperty("items").EnumerateArray().Select(p => p.GetProperty("name").GetString()).ToArray();
+        async Task<string?[]> Billing(string q) =>
+            (await ReadAsync(await shop.Owner.GetAsync(U($"/api/v1/sales/billing/products?q={Uri.EscapeDataString(q)}&warehouseId={shop.WarehouseId}"), Ct))).EnumerateArray().Select(p => p.GetProperty("name").GetString()).ToArray();
+        async Task<string?[]> Lookup(string q) =>
+            (await ReadAsync(await shop.Owner.GetAsync(U($"/api/v1/products/lookup?q={Uri.EscapeDataString(q)}"), Ct))).EnumerateArray().Select(p => p.GetProperty("name").GetString()).ToArray();
+        async Task<string?[]> Stock(string q) =>
+            (await ReadAsync(await shop.Owner.GetAsync(U($"/api/v1/inventory/stock?q={Uri.EscapeDataString(q)}&warehouseId={shop.WarehouseId}"), Ct))).GetProperty("items").EnumerateArray().Select(p => p.GetProperty("name").GetString()).ToArray();
+
+        // Name, SKU, brand, model, description, category, the whole barcode (as a scanner types it), priority order, and words together.
+        foreach (var q in new[] { "phone", "ph-128", "SAMSUNG", "galaxy", "titanium", "mobiles", "8901234567897", "7", "samsung s24", "grey mobiles" })
+        {
+            (await List(q)).ShouldBe(["Phone 128 GB"], $"product list: {q}");
+            (await Billing(q)).ShouldBe(["Phone 128 GB"], $"billing: {q}");
+            (await Lookup(q)).ShouldBe(["Phone 128 GB"], $"quick search: {q}");
+            (await Stock(q)).ShouldBe(["Phone 128 GB"], $"stock: {q}");
+        }
+
+        // Every word has to match somewhere: one that matches nothing finds nothing.
+        (await List("samsung iphone")).ShouldBeEmpty();
+        (await List("sugar")).ShouldBe(["Loose sugar"]);
+    }
+
+    [Fact]
     public async Task Product_pictures_come_in_priority_order_with_no_number_first()
     {
         api.RequireDatabase();

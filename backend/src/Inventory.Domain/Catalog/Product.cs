@@ -37,7 +37,9 @@ public sealed record ProductDetails(
     decimal? MaxStockLevel,
     TrackingMode TrackingMode,
     bool TrackExpiry,
-    int? PriorityOrder = null);
+    int? PriorityOrder = null,
+    string? Brand = null,
+    string? Model = null);
 
 /// <summary>An alternate unit for a product, e.g. 1 BOX = 12 PCS (factor 12, in the product's base unit).</summary>
 public sealed record ProductUnitInput(Guid UnitId, decimal ConversionFactor, decimal? SellingPrice, bool IsDefaultSale, bool IsDefaultPurchase);
@@ -50,6 +52,11 @@ public static class ProductRules
 {
     public const int NameMaxLength = 200;
     public const int DescriptionMaxLength = 2000;
+
+    /// <summary>Brand (e.g. Samsung) and model (e.g. Galaxy S24) are short free text.</summary>
+    public const int BrandMaxLength = 100;
+
+    public const int ModelMaxLength = 100;
 
     /// <summary>numeric(18,4): 14 digits before the decimal point.</summary>
     public const decimal MaxAmount = 99_999_999_999_999.9999m;
@@ -66,6 +73,8 @@ public static class ProductRules
 
         errors.AddIf(string.IsNullOrWhiteSpace(details.Name), "name", "Enter the product name.");
         errors.AddIf(details.Name.Length > NameMaxLength, "name", $"The name is at most {NameMaxLength} characters.");
+        errors.AddIf(details.Brand?.Length > BrandMaxLength, "brand", $"The brand is at most {BrandMaxLength} characters.");
+        errors.AddIf(details.Model?.Length > ModelMaxLength, "model", $"The model is at most {ModelMaxLength} characters.");
         errors.AddIf(details.Description?.Length > DescriptionMaxLength, "description", $"The description is at most {DescriptionMaxLength} characters.");
 
         Amount(errors, "purchasePrice", details.PurchasePrice);
@@ -169,6 +178,10 @@ public sealed class Product : ITenantOwned, IAuditable
     /// <summary>Where the product comes in picture lists (billing, Record stock, the phone): smaller first, no number counts as 0 (so comes first); then by name.</summary>
     public int? PriorityOrder { get; private set; }
 
+    public string? Brand { get; private set; }
+
+    public string? Model { get; private set; }
+
     public ProductStatus Status { get; private set; }
 
     public Guid? ImageFileId { get; private set; }
@@ -218,6 +231,8 @@ public sealed class Product : ITenantOwned, IAuditable
         TrackingMode = details.TrackingMode;
         TrackExpiry = details.TrackExpiry;
         PriorityOrder = details.PriorityOrder;
+        Brand = details.Brand;
+        Model = details.Model;
     }
 
     public void SetStatus(ProductStatus status) => Status = status;

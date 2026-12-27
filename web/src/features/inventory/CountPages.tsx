@@ -179,7 +179,7 @@ function Sheet({ count }: { count: AdjustmentView }) {
       )}
       {save.error && <Alert variant="error">{errorMessage(save.error)}</Alert>}
       <div className="flex flex-wrap gap-2">
-        <Input aria-label="Search the sheet" placeholder="Search by name or SKU, or scan a barcode" className="min-w-60 flex-1" value={search} onChange={(event) => setSearch(event.target.value)} />
+        <Input aria-label="Search the sheet" placeholder="Search by name, SKU, brand, model, category… or scan a barcode" className="min-w-60 flex-1" value={search} onChange={(event) => setSearch(event.target.value)} />
         <Select aria-label="Show" className="w-48" value={filter} onChange={(event) => update({ filter: event.target.value })}>
           <option value="">All lines</option>
           <option value="uncounted">Not counted yet</option>

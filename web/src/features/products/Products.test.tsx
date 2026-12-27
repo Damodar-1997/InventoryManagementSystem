@@ -34,6 +34,8 @@ const product: ProductDetail = {
   hasImage: false,
   imageId: null,
   priorityOrder: null,
+  brand: null,
+  model: null,
   units: [],
   barcodes: [{ code: '8901030865275', symbology: 'ean13', unitId: null, isPrimary: true }],
   version: 7,
@@ -94,7 +96,7 @@ describe('product editor', () => {
     expect(sent).toMatchObject({ version: 7, sellingPrice: 520, gstRate: 5, baseUnitId: 'unit-pcs', categoryId: 'cat-2' })
   })
 
-  it('sends the priority order as a whole number, and checks it first', async () => {
+  it('sends the priority order as a whole number, and checks it first; and brand and model', async () => {
     let sent: Record<string, unknown> | undefined
     mockApi({
       'GET /api/v1/me/context': () => json(meContext({ enabledFeatures: ['PRODUCTS'], permissions: ['products.view', 'products.manage'] })),
@@ -118,8 +120,10 @@ describe('product editor', () => {
 
     await userEvent.clear(priority)
     await userEvent.type(priority, '1')
+    await userEvent.type(screen.getByLabelText('Brand'), 'Samsung')
+    await userEvent.type(screen.getByLabelText('Model'), 'Galaxy S24')
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
-    await waitFor(() => expect(sent).toMatchObject({ priorityOrder: 1 }))
+    await waitFor(() => expect(sent).toMatchObject({ priorityOrder: 1, brand: 'Samsung', model: 'Galaxy S24' }))
   })
 
   it('explains a concurrent edit instead of overwriting', async () => {

@@ -140,7 +140,7 @@ Now you are ready to make bills.
 1. Menu **Products** → click **Add product**.
 2. Type the **Name**.
 3. Leave **SKU** empty. The app gives a number by itself.
-4. Choose the **Category**. **Priority order** decides where the product shows on the billing screen. Products with no number come first. A bigger number moves the product further down (5 comes after 1).
+4. Choose the **Category**. Type the **Brand** (like Samsung) and **Model** (like Galaxy S24) if the product has them. **Priority order** decides where the product shows on the billing screen. Products with no number come first. A bigger number moves the product further down (5 comes after 1).
 5. Type the **Selling price**. Type the **MRP** if it is printed on the packet.
 6. Choose the **GST rate**. Type the **HSN code** if you know it.
 7. Tick **Selling price includes GST** if your price already has GST in it.

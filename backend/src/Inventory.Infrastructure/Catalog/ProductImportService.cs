@@ -323,7 +323,9 @@ internal sealed class ProductImportService(
             MaxStockLevel: Amount(row, "max_stock_level", current?.MaxStockLevel, errors),
             TrackingMode: current?.TrackingMode ?? TrackingMode.None,
             TrackExpiry: current?.TrackExpiry ?? false,
-            PriorityOrder: WholeNumber(row, "priority_order", current?.PriorityOrder, errors));
+            PriorityOrder: WholeNumber(row, "priority_order", current?.PriorityOrder, errors),
+            Brand: row.Has("brand") ? NullIfEmpty(row.Text("brand")) : current?.Brand,
+            Model: row.Has("model") ? NullIfEmpty(row.Text("model")) : current?.Model);
 
         var fieldErrors = new FieldErrors();
         ProductRules.Validate(details, fieldErrors);
