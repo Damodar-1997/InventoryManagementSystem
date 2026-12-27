@@ -13,6 +13,9 @@ export function SignInScreen() {
   const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
   const [needsCode, setNeedsCode] = useState(false)
+  // Lost phone: a one-time backup code instead of the authenticator code.
+  const [useBackup, setUseBackup] = useState(false)
+  const [backupCode, setBackupCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [forgot, setForgot] = useState(false)
@@ -27,7 +30,7 @@ export function SignInScreen() {
     setBusy(true)
     setError(null)
     try {
-      await signIn(userName.trim(), password, needsCode ? code : undefined)
+      await signIn(userName.trim(), password, needsCode && !useBackup ? code : undefined, needsCode && useBackup ? backupCode.trim() : undefined)
     } catch (e) {
       if (codeOf(e) === 'two_factor_required') {
         setNeedsCode(true)
@@ -44,7 +47,7 @@ export function SignInScreen() {
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen>
         <View style={styles.header}>
-          <Text style={styles.brand}>Inventory</Text>
+          <Text style={styles.brand}>Smart Inventory Management System</Text>
           <Muted>Sign in to your business</Muted>
         </View>
         {reason && !forgot ? <Notice tone="warning" message={reason.message} /> : null}
@@ -64,7 +67,18 @@ export function SignInScreen() {
           <Card>
             <Field label="User name or email" value={userName} onChangeText={setUserName} autoCapitalize="none" autoCorrect={false} autoComplete="username" textContentType="username" />
             <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" textContentType="password" onSubmitEditing={() => void submit()} />
-            {needsCode ? (
+            {needsCode && useBackup ? (
+              <Field
+                label="Backup code"
+                value={backupCode}
+                onChangeText={setBackupCode}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                maxLength={20}
+                hint="One of the codes you saved, like ABCDE-23456. Each code works only once."
+              />
+            ) : null}
+            {needsCode && !useBackup ? (
               <Field
                 label="Code from your authenticator app"
                 value={code}
@@ -75,6 +89,19 @@ export function SignInScreen() {
                 textContentType="oneTimeCode"
                 hint="Open the authenticator app on your phone and type the 6-digit code."
               />
+            ) : null}
+            {needsCode ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  setError(null)
+                  setUseBackup((value) => !value)
+                }}
+                style={styles.forgot}
+                hitSlop={8}
+              >
+                <Text style={styles.link}>{useBackup ? 'Use the authenticator code instead' : 'Lost your phone? Use a backup code'}</Text>
+              </Pressable>
             ) : null}
             <ErrorBox message={error} />
             <Button label="Sign in" onPress={() => void submit()} busy={busy} />

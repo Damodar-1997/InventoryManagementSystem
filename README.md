@@ -1,4 +1,4 @@
-# Inventory Management System
+# Smart Inventory Management System
 
 A multi-tenant inventory, billing and accounting platform for small businesses (retail shops, wholesalers, distributors), with a web app and an offline-capable Android/iOS app. It uses free and open-source software only.
 

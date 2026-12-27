@@ -30,9 +30,10 @@ public sealed class SessionOptions
 }
 
 /// <inheritdoc cref="IAuthService"/>
-internal sealed class AuthService(
+internal sealed partial class AuthService(
     InventoryDbContext db,
     UserManager<AppUser> users,
+    IUserStore<AppUser> userStore,
     AccessTokenFactory tokens,
     SessionOptions sessionOptions,
     ITenantContext context,
@@ -89,25 +90,39 @@ internal sealed class AuthService(
         var authMethods = "pwd";
         if (user.TwoFactorEnabled)
         {
-            if (string.IsNullOrWhiteSpace(request.TwoFactorCode))
+            if (!string.IsNullOrWhiteSpace(request.BackupCode))
             {
-                return new Error(ErrorCodes.TwoFactorRequired, "Enter the code from your authenticator app.", ErrorType.Unauthorized);
-            }
+                if (!await RedeemBackupCodeAsync(user, request.BackupCode, cancellationToken).ConfigureAwait(false))
+                {
+                    await users.AccessFailedAsync(user).ConfigureAwait(false);
+                    return await FailAsync(user, identifier, request.ClientType, "bad_backup_code",
+                        new Error(ErrorCodes.InvalidBackupCode, "The backup code is not valid or was already used.", ErrorType.Unauthorized), cancellationToken).ConfigureAwait(false);
+                }
 
-            var code = request.TwoFactorCode.Replace(" ", string.Empty, StringComparison.Ordinal);
-            if (!await users.VerifyTwoFactorTokenAsync(user, TokenOptions.DefaultAuthenticatorProvider, code).ConfigureAwait(false))
+                authMethods = "pwd rec";
+            }
+            else
             {
-                await users.AccessFailedAsync(user).ConfigureAwait(false);
-                return await FailAsync(user, identifier, request.ClientType, "bad_two_factor_code",
-                    new Error(ErrorCodes.InvalidTwoFactorCode, "The authenticator code is not valid.", ErrorType.Unauthorized), cancellationToken).ConfigureAwait(false);
-            }
+                if (string.IsNullOrWhiteSpace(request.TwoFactorCode))
+                {
+                    return new Error(ErrorCodes.TwoFactorRequired, "Enter the code from your authenticator app.", ErrorType.Unauthorized);
+                }
 
-            authMethods = "pwd otp";
+                var code = request.TwoFactorCode.Replace(" ", string.Empty, StringComparison.Ordinal);
+                if (!await users.VerifyTwoFactorTokenAsync(user, TokenOptions.DefaultAuthenticatorProvider, code).ConfigureAwait(false))
+                {
+                    await users.AccessFailedAsync(user).ConfigureAwait(false);
+                    return await FailAsync(user, identifier, request.ClientType, "bad_two_factor_code",
+                        new Error(ErrorCodes.InvalidTwoFactorCode, "The authenticator code is not valid.", ErrorType.Unauthorized), cancellationToken).ConfigureAwait(false);
+                }
+
+                authMethods = "pwd otp";
+            }
         }
 
         if (request.ClientType == ClientType.Mobile && !await MayUseMobileAppAsync(user, cancellationToken).ConfigureAwait(false))
         {
-            return await FailAsync(user, identifier, request.ClientType, "mobile_not_allowed", MobileRefusal(user), cancellationToken).ConfigureAwait(false);
+            return await FailAsync(user, identifier, request.ClientType, "mobile_not_allowed", MobileNotAllowed, cancellationToken).ConfigureAwait(false);
         }
 
         await users.ResetAccessFailedCountAsync(user).ConfigureAwait(false);
@@ -116,10 +131,9 @@ internal sealed class AuthService(
         RecordHistory(user, identifier, request.ClientType, succeeded: true, failureReason: null, now);
         audit.Record(AuditActions.LoginSucceeded, "user", user.Id, tenantId: user.TenantId, userId: user.Id);
 
-        // Super Admin must enrol in two-factor; a temporary password must be changed. Both get a short limited token only.
-        var limit = user.TenantId is null && !user.TwoFactorEnabled ? TokenLimit.TwoFactorSetup
-            : user.MustChangePassword ? TokenLimit.PasswordChange
-            : TokenLimit.None;
+        // A temporary password must be changed first: a short limited token only. Two-factor is optional for everyone,
+        // the Super Admin included (ADR 0017): the owner of the app decides.
+        var limit = user.MustChangePassword ? TokenLimit.PasswordChange : TokenLimit.None;
 
         var result = limit == TokenLimit.None
             ? StartSession(user, request.ClientType, request.DeviceId, authMethods, now)
@@ -175,7 +189,7 @@ internal sealed class AuthService(
 
         if (clientType == ClientType.Mobile && !await MayUseMobileAppAsync(user, cancellationToken).ConfigureAwait(false))
         {
-            return MobileRefusal(user);
+            return MobileNotAllowed;
         }
 
         var sliding = TimeSpan.FromDays(UsesWebSessionLength(user, clientType) ? sessionOptions.WebSlidingDays : sessionOptions.MobileSlidingDays);
@@ -300,10 +314,7 @@ internal sealed class AuthService(
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         await RevokeWhereAsync(t => t.UserId == user.Id && t.RevokedAt == null, "password_changed", cancellationToken).ConfigureAwait(false);
         audit.Record(AuditActions.PasswordChanged, "user", user.Id);
-        var limit = user.TenantId is null && !user.TwoFactorEnabled ? TokenLimit.TwoFactorSetup : TokenLimit.None;
-        var result = limit == TokenLimit.None
-            ? StartSession(user, clientType, deviceId: null, "pwd", now)
-            : LimitedTokens(user, "pwd", limit, clientType, now);
+        var result = StartSession(user, clientType, deviceId: null, "pwd", now);
         await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         oldSessions.ForEach(sessionCache.Invalidate);
         return result;
@@ -323,6 +334,13 @@ internal sealed class AuthService(
             return available.Error!;
         }
 
+        // Once it is on, the key is never shown again: a stolen session must not be able to copy the authenticator.
+        // A new phone goes through BeginAuthenticatorMoveAsync, which asks for the password.
+        if (user.TwoFactorEnabled)
+        {
+            return AlreadyOn;
+        }
+
         var key = await users.GetAuthenticatorKeyAsync(user).ConfigureAwait(false);
         if (string.IsNullOrEmpty(key))
         {
@@ -330,9 +348,7 @@ internal sealed class AuthService(
             key = (await users.GetAuthenticatorKeyAsync(user).ConfigureAwait(false))!;
         }
 
-        var label = Uri.EscapeDataString($"{AuthenticatorIssuer}:{user.UserName}");
-        var uri = $"otpauth://totp/{label}?secret={key}&issuer={Uri.EscapeDataString(AuthenticatorIssuer)}&digits=6";
-        return new TwoFactorSetup(key, uri);
+        return new TwoFactorSetup(key, AuthenticatorUri(user, key));
     }
 
     public async Task<Result<AuthTokens>> EnableTwoFactorAsync(string code, ClientType clientType, CancellationToken cancellationToken)
@@ -379,8 +395,6 @@ internal sealed class AuthService(
     private static readonly Error InvalidRefresh = new(ErrorCodes.InvalidRefreshToken, "Your session has ended. Sign in again.", ErrorType.Unauthorized);
 
     private static readonly Error Unauthenticated = new(ErrorCodes.Unauthenticated, "Sign in first.", ErrorType.Unauthorized);
-
-    private static readonly Error PlatformMobileNeedsTwoFactor = Error.Forbidden(ErrorCodes.MobileNotAllowed, "Set up the authenticator code on the website first, then sign in on the phone.");
 
     private static readonly Error MobileNotAllowed = Error.Forbidden(ErrorCodes.MobileNotAllowed, "You are not allowed to use the mobile app. Ask your Owner to switch it on for you.");
 
@@ -432,15 +446,13 @@ internal sealed class AuthService(
 
     /// <summary>Only business users whose business has the Mobile Application feature and who hold mobile.use.</summary>
     /// <summary>
-    /// Business users need mobile.use (and the business the Mobile Application feature). The Super Admin may use the phone
-    /// app once two-factor sign-in is set up (on the website): every phone sign-in then needs the authenticator code.
+    /// Business users need mobile.use (and the business the Mobile Application feature). The Super Admin may always use
+    /// the phone app; with two-factor on, every phone sign-in needs the authenticator code too.
     /// </summary>
     private async Task<bool> MayUseMobileAppAsync(AppUser user, CancellationToken ct) =>
-        user.TenantId is { } tenantId
-            ? (await permissions.ForUserAsync(user.Id, tenantId, ct).ConfigureAwait(false)).Contains(PermissionCodes.MobileUse)
-            : user.TwoFactorEnabled;
+        user.TenantId is not { } tenantId
+        || (await permissions.ForUserAsync(user.Id, tenantId, ct).ConfigureAwait(false)).Contains(PermissionCodes.MobileUse);
 
-    private static Error MobileRefusal(AppUser user) => user.TenantId is null ? PlatformMobileNeedsTwoFactor : MobileNotAllowed;
 
     /// <summary>A Super Admin session on the phone is as short as on the web: one stolen phone must not open every business for weeks.</summary>
     private static bool UsesWebSessionLength(AppUser user, ClientType clientType) => clientType == ClientType.Web || user.TenantId is null;

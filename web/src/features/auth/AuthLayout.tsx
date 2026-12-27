@@ -7,7 +7,7 @@ export function AuthLayout({ title, description, children, footer }: { title: st
   return (
     <main className="flex min-h-full flex-col items-center justify-center gap-6 p-4">
       <div className="flex items-center gap-2 text-lg font-semibold">
-        <BrandIcon className="size-7 text-primary" aria-hidden /> Inventory
+        <BrandIcon className="size-7 text-primary" aria-hidden /> Smart Inventory Management System
       </div>
       <Card className="w-full max-w-md">
         <CardHeader>

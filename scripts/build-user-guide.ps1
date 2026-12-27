@@ -37,7 +37,7 @@ try {
                 $setup.RightMargin = $word.CentimetersToPoints(1.8)
 
                 $header = $section.Headers.Item(1).Range
-                $header.Text = "Inventory Management System · $($doc.Title)"
+                $header.Text = "Smart Inventory Management System · $($doc.Title)"
                 $header.Font.Name = 'Calibri'
                 $header.Font.Size = 9
                 $header.Font.Color = 8421504     # grey

@@ -1,6 +1,6 @@
 # User guide
 
-Simple-English help for the people who use the app every day.
+Simple-English help for the people who use Smart Inventory Management System every day.
 
 | Document | What it is for | Word / PDF copy |
 |---|---|---|

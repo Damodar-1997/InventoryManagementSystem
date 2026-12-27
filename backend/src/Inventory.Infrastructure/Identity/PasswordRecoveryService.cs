@@ -194,7 +194,7 @@ internal sealed partial class PasswordRecoveryService(
             now + CodeLifetime, 0, now, windowStart, sentInWindow + 1)).ConfigureAwait(false);
 
         var name = WebUtility.HtmlEncode(user.FullName);
-        var from = smtp.FromName ?? "Inventory";
+        var from = smtp.FromName ?? "Smart Inventory";
         var text = $"""
             Hello {user.FullName},
 
@@ -260,7 +260,7 @@ internal sealed partial class PasswordRecoveryService(
     }
 
     /// <summary>Development and tests: mail is written to the pickup folder, so no real mailbox is needed.</summary>
-    private static SmtpSettings PickupMailbox() => new("pickup", 25, EmailSecurityModes.None, null, null, "no-reply@localhost", "Inventory");
+    private static SmtpSettings PickupMailbox() => new("pickup", 25, EmailSecurityModes.None, null, null, "no-reply@localhost", "Smart Inventory");
 
     private async Task<AppUser?> FindAsync(string login, CancellationToken ct)
     {

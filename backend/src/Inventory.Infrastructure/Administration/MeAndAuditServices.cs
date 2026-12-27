@@ -8,6 +8,7 @@ using Inventory.Domain.Authorization;
 using Inventory.Infrastructure.Persistence;
 using Inventory.Shared.Paging;
 using Inventory.Shared.Results;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace Inventory.Infrastructure.Administration;
@@ -37,7 +38,13 @@ internal sealed class MeService(
         }
 
         var effectivePermissions = await permissions.GetEffectiveAsync(cancellationToken).ConfigureAwait(false);
-        var me = new MeUser(user.Id, user.FullName, user.UserName!, user.Email, user.TenantId is null, user.TwoFactorEnabled, user.PhotoFileId);
+        var backupCodes = user.TwoFactorEnabled
+            ? await db.Set<IdentityUserToken<Guid>>().AsNoTracking()
+                .Where(t => t.UserId == userId && t.LoginProvider == Identity.BackupCodes.Provider && t.Name == Identity.BackupCodes.CodesName)
+                .Select(t => t.Value).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false)
+            : null;
+        var me = new MeUser(user.Id, user.FullName, user.UserName!, user.Email, user.TenantId is null, user.TwoFactorEnabled, user.PhotoFileId,
+            Identity.BackupCodes.CountStored(backupCodes));
         if (context.TenantId is not { } tenantId)
         {
             return new MeContext(me, null, [], null, [], effectivePermissions.Order(StringComparer.Ordinal).ToList(), 0);

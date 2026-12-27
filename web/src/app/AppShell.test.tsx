@@ -8,7 +8,7 @@ import { queryClient } from '@/lib/queryClient'
 import { json, meContext, mockApi, platformContext, problem, renderApp, signIn } from '@/test/renderApp'
 
 const systemInfo = {
-  'GET /api/v1/system/info': () => json({ name: 'Inventory Management System API', version: '0.1.0+41a3f6e', healthCheck: 'database' }),
+  'GET /api/v1/system/info': () => json({ name: 'Smart Inventory Management System API', version: '0.1.0+41a3f6e', healthCheck: 'database' }),
   'GET /health/ready': () => new Response('Healthy', { status: 200 }),
 }
 
@@ -132,6 +132,39 @@ describe('signing in and out', () => {
     expect(attempts).toBe(2)
     const last = fetch.mock.calls.filter(([url]) => String(url).endsWith('/auth/login')).at(-1)
     expect(JSON.parse(String(last?.[1]?.body))).toMatchObject({ twoFactorCode: '123456' })
+  })
+
+  it('signs in with a one-time backup code when the phone is lost', async () => {
+    const fetch = mockApi({
+      'POST /api/v1/auth/login': ({ body }) => {
+        const sent = body as { twoFactorCode: string | null; backupCode: string | null }
+        if (sent.backupCode === 'WRONG-CODE1') return problem(401, 'invalid_backup_code', 'The backup code is not valid or was already used.')
+        return sent.backupCode
+          ? json({ accessToken: 'a', accessTokenExpiresAt: '', refreshToken: null, refreshTokenExpiresAt: null, requires: null, user: { id: 'sa-1', fullName: 'Platform Admin', userName: 'superadmin', tenantId: null, isPlatformAdmin: true } })
+          : problem(401, 'two_factor_required', 'Enter the code from your authenticator app.')
+      },
+      'GET /api/v1/me/context': () => json(platformContext(['platform.tenants.view'])),
+      'GET /api/v1/platform/dashboard': () =>
+        json({ businesses: { total: 0, pending: 0, active: 0, suspended: 0, deactivated: 0, newLast30Days: 0 }, users: { total: 0, active: 0, signedInToday: 0, signedInLast7Days: 0 }, plans: [], waiting: [], newest: [] }),
+    })
+    renderApp('/login')
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText('User name'), 'superadmin')
+    await user.type(screen.getByLabelText('Password'), 'secret-password-1')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+
+    await user.click(await screen.findByRole('button', { name: 'Lost your phone? Use a backup code' }))
+    expect(screen.queryByLabelText('Authenticator code')).not.toBeInTheDocument()
+    await user.type(screen.getByLabelText('Backup code'), 'WRONG-CODE1')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+    expect(await screen.findByText('The backup code is not valid or was already used.')).toBeInTheDocument()
+
+    await user.clear(screen.getByLabelText('Backup code'))
+    await user.type(screen.getByLabelText('Backup code'), 'AAAAA-22222')
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+    expect(await screen.findByRole('heading', { name: 'Platform dashboard' })).toBeInTheDocument()
+    const last = fetch.mock.calls.filter(([url]) => String(url).endsWith('/auth/login')).at(-1)
+    expect(JSON.parse(String(last?.[1]?.body))).toMatchObject({ backupCode: 'AAAAA-22222', twoFactorCode: null })
   })
 
   it('sends a user with a temporary password to choose a new one before anything else', async () => {

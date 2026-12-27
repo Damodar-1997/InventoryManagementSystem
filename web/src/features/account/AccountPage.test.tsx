@@ -13,6 +13,10 @@ describe('My account: two-factor sign-in', () => {
       'GET /api/v1/auth/sessions': () => json([]),
     })
     renderApp('/account')
+    const toggle = await screen.findByRole('switch', { name: 'Two-factor sign-in' })
+    expect(toggle).toHaveAttribute('aria-checked', 'false')
+    expect(screen.queryByRole('button', { name: 'Set up two-factor sign-in' })).not.toBeInTheDocument()
+    await userEvent.click(toggle)
     expect(await screen.findByRole('button', { name: 'Set up two-factor sign-in' })).toBeInTheDocument()
   })
 
@@ -24,6 +28,7 @@ describe('My account: two-factor sign-in', () => {
     renderApp('/account')
     expect(await screen.findByText('Two-factor sign-in is not turned on for your business.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Set up two-factor sign-in' })).not.toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: 'Two-factor sign-in' })).toBeDisabled()
   })
 
   it('still shows it as on for a user who set it up before the feature was turned off', async () => {
@@ -34,6 +39,108 @@ describe('My account: two-factor sign-in', () => {
     })
     renderApp('/account')
     expect(await screen.findByText('Two-factor sign-in is protecting your account.')).toBeInTheDocument()
+  })
+
+  it('lets a business user switch it off with password and code; the options below hide', async () => {
+    let on = true
+    const fetch = mockApi({
+      'GET /api/v1/me/context': () => json(meContext({ enabledFeatures: ['PRODUCTS', 'TWO_FACTOR'], user: { ...meContext().user, twoFactorEnabled: on, backupCodesLeft: on ? 5 : 0 } })),
+      'GET /api/v1/auth/sessions': () => json([]),
+      'POST /api/v1/auth/two-factor/disable': () => {
+        on = false
+        return new Response(null, { status: 204 })
+      },
+    })
+    renderApp('/account')
+    expect(await screen.findByRole('button', { name: 'Move to a new phone' })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('switch', { name: 'Two-factor sign-in' }))
+    expect(screen.queryByRole('button', { name: 'Move to a new phone' })).not.toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Your password'), 'my-password-1')
+    await userEvent.type(screen.getByLabelText('Authenticator code'), '123456')
+    await userEvent.click(screen.getByRole('button', { name: 'Turn off two-factor sign-in' }))
+
+    expect(await screen.findByText('Two-factor sign-in is off.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('switch', { name: 'Two-factor sign-in' })).toHaveAttribute('aria-checked', 'false'))
+    expect(screen.queryByText(/Backup codes/)).not.toBeInTheDocument()
+    const sent = fetch.mock.calls.find(([url]) => String(url).endsWith('/two-factor/disable'))!
+    expect(JSON.parse(String(sent[1]!.body))).toEqual({ password: 'my-password-1', code: '123456', backupCode: null })
+  })
+
+  it('lets the Super Admin switch it off too, with a stronger warning', async () => {
+    let on = true
+    mockApi({
+      'GET /api/v1/me/context': () => {
+        const base = platformContext([])
+        return json({ ...base, user: { ...base.user, twoFactorEnabled: on, backupCodesLeft: on ? 10 : 0 } })
+      },
+      'GET /api/v1/auth/sessions': () => json([]),
+      'POST /api/v1/auth/two-factor/disable': () => {
+        on = false
+        return new Response(null, { status: 204 })
+      },
+    })
+    renderApp('/account')
+    const toggle = await screen.findByRole('switch', { name: 'Two-factor sign-in' })
+    expect(toggle).toBeEnabled()
+    await userEvent.click(toggle)
+    expect(screen.getByText(/Your account can open every business/)).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Your password'), 'my-password-1')
+    await userEvent.type(screen.getByLabelText('Authenticator code'), '123456')
+    await userEvent.click(screen.getByRole('button', { name: 'Turn off two-factor sign-in' }))
+    expect(await screen.findByText('Two-factor sign-in is off.')).toBeInTheDocument()
+  })
+
+  const twoFactorOn = (backupCodesLeft: number) => json(meContext({ user: { ...meContext().user, twoFactorEnabled: true, backupCodesLeft } }))
+
+  it('warns when there are no backup codes, then makes them after the password and shows them once', async () => {
+    let left = 0
+    const fetch = mockApi({
+      'GET /api/v1/me/context': () => twoFactorOn(left),
+      'GET /api/v1/auth/sessions': () => json([]),
+      'POST /api/v1/auth/two-factor/backup-codes': () => {
+        left = 10
+        return json({ codes: ['AAAAA-22222', 'BBBBB-33333', 'CCCCC-44444', 'DDDDD-55555', 'EEEEE-66666', 'FFFFF-77777', 'GGGGG-88888', 'HHHHH-99999', 'JJJJJ-22222', 'KKKKK-33333'] })
+      },
+    })
+    renderApp('/account')
+    expect(await screen.findByText('You have no backup codes.', { exact: false })).toBeInTheDocument()
+    expect(screen.getByText(/Make backup codes now/)).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Make backup codes' }))
+    await userEvent.type(screen.getByLabelText('Your password'), 'my-password-1')
+    await userEvent.click(screen.getByRole('button', { name: 'Make new backup codes' }))
+
+    const list = await screen.findByRole('list', { name: 'Backup codes' })
+    expect(within(list).getAllByRole('listitem')).toHaveLength(10)
+    const post = fetch.mock.calls.find(([url]) => String(url).endsWith('/two-factor/backup-codes'))!
+    expect(JSON.parse(String(post[1]!.body))).toEqual({ password: 'my-password-1' })
+
+    await userEvent.click(screen.getByRole('button', { name: 'I have saved them' }))
+    expect(await screen.findByText('10 of 10 unused codes left.', { exact: false })).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Backup codes' })).not.toBeInTheDocument()
+  })
+
+  it('moves the authenticator to a new phone: password, new key, then a code from the new phone', async () => {
+    const fetch = mockApi({
+      'GET /api/v1/me/context': () => twoFactorOn(8),
+      'GET /api/v1/auth/sessions': () => json([]),
+      'POST /api/v1/auth/two-factor/move': () => json({ sharedKey: 'ABCDEFGHIJKLMNOP', authenticatorUri: 'otpauth://totp/x' }),
+      'POST /api/v1/auth/two-factor/move/finish': () =>
+        json({ accessToken: 'fresh', accessTokenExpiresAt: new Date(Date.now() + 600_000).toISOString(), refreshToken: null, refreshTokenExpiresAt: null, requires: null, user: meContext().user }),
+    })
+    renderApp('/account')
+    await userEvent.click(await screen.findByRole('button', { name: 'Move to a new phone' }))
+    await userEvent.type(screen.getByLabelText('Your password'), 'my-password-1')
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
+
+    expect(await screen.findByLabelText('New setup key')).toHaveTextContent('ABCD EFGH IJKL MNOP')
+    await userEvent.type(screen.getByLabelText('Code from the new phone'), '123 456')
+    await userEvent.click(screen.getByRole('button', { name: 'Finish the move' }))
+
+    expect(await screen.findByText(/Moved to the new phone/)).toBeInTheDocument()
+    const finish = fetch.mock.calls.find(([url]) => String(url).endsWith('/two-factor/move/finish'))!
+    expect(JSON.parse(String(finish[1]!.body))).toEqual({ code: '123456', clientType: 'web' })
   })
 })
 

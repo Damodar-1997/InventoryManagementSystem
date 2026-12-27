@@ -34,8 +34,8 @@ catalogue and a system page.
 dashboard figures link to it. The shared `withFeature` / `withoutFeature` helpers keep a plan's ticks whole (ticking adds
 the first feature of each unmet group; unticking removes what then misses a group); the server checks again.
 
-**Phone.** A Super Admin may sign in on the phone **only with two-factor sign-in set up** (it is set up on the
-website; without it the answer is `403 mobile_not_allowed` with "Set up the authenticator code on the website first").
+**Phone.** A Super Admin may sign in on the phone, with the authenticator code when two-factor is on. (At first this
+needed two-factor set up on the website; ADR 0017 made two-factor optional for the Super Admin, at the owner's request.)
 - The session is as short as a web session (7 days sliding, 30 days absolute), not the 30/90 days of a business phone.
 - The access is never saved on the phone: no PIN, no offline opening, no sync.
 - Screens: Home (platform dashboard), Businesses (search, status filter), one business (status changes with reason,

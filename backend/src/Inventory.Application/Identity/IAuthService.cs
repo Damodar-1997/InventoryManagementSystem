@@ -21,7 +21,8 @@ public enum TokenLimit
     TwoFactorSetup,
 }
 
-public sealed record LoginRequest(string UserName, string Password, string? TwoFactorCode, ClientType ClientType, Guid? DeviceId = null);
+/// <summary>A sign-in. With two-factor on, either <see cref="TwoFactorCode"/> (authenticator) or <see cref="BackupCode"/> (one-time, for a lost phone).</summary>
+public sealed record LoginRequest(string UserName, string Password, string? TwoFactorCode, ClientType ClientType, Guid? DeviceId = null, string? BackupCode = null);
 
 /// <summary>Result of a sign-in or refresh. <see cref="RefreshToken"/> is the raw token; the API puts it in a cookie for web.</summary>
 public sealed record AuthTokens(
@@ -45,6 +46,12 @@ public sealed record SessionInfo(
     bool IsCurrent);
 
 public sealed record TwoFactorSetup(string SharedKey, string AuthenticatorUri);
+
+/// <summary>The signed-in user's two-factor state: on or off, and how many unused backup codes are left.</summary>
+public sealed record TwoFactorStatus(bool Enabled, int BackupCodesLeft);
+
+/// <summary>New backup codes. They are shown this once: only their hashes are kept.</summary>
+public sealed record BackupCodeList(IReadOnlyList<string> Codes);
 
 /// <summary>Sign-in, token refresh and session management (docs/design/03 §2).</summary>
 public interface IAuthService
@@ -72,4 +79,22 @@ public interface IAuthService
 
     /// <summary>Verifies the first code, turns on two-factor, and returns full tokens.</summary>
     Task<Result<AuthTokens>> EnableTwoFactorAsync(string code, ClientType clientType, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Turns two-factor off: the password and a current code (authenticator or backup) prove it is them. The key and
+    /// backup codes are deleted. Optional for everyone, the Super Admin included.
+    /// </summary>
+    Task<Result> DisableTwoFactorAsync(string password, string? code, string? backupCode, CancellationToken cancellationToken);
+
+    /// <summary>Two-factor on or off and the number of unused backup codes.</summary>
+    Task<Result<TwoFactorStatus>> GetTwoFactorStatusAsync(CancellationToken cancellationToken);
+
+    /// <summary>Makes new backup codes (the old ones stop working). Needs two-factor on and the current password.</summary>
+    Task<Result<BackupCodeList>> CreateBackupCodesAsync(string password, CancellationToken cancellationToken);
+
+    /// <summary>Starts moving two-factor to a new phone: a new key for it. The old phone keeps working until the move is finished.</summary>
+    Task<Result<TwoFactorSetup>> BeginAuthenticatorMoveAsync(string password, CancellationToken cancellationToken);
+
+    /// <summary>Finishes the move with a code from the new phone. The old phone's codes stop working and every other session ends.</summary>
+    Task<Result<AuthTokens>> FinishAuthenticatorMoveAsync(string code, ClientType clientType, CancellationToken cancellationToken);
 }

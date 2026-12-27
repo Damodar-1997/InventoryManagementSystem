@@ -20,6 +20,8 @@ public static class ErrorCodes
     public const string TwoFactorRequired = "two_factor_required";
     public const string TwoFactorSetupRequired = "two_factor_setup_required";
     public const string InvalidTwoFactorCode = "invalid_two_factor_code";
+    public const string InvalidBackupCode = "invalid_backup_code";
+    public const string WrongPassword = "wrong_password";
     public const string PasswordChangeRequired = "password_change_required";
     public const string InvalidRefreshToken = "invalid_refresh_token";
     public const string PasswordRejected = "password_rejected";

@@ -47,7 +47,7 @@ internal static class SystemEndpoints
 public sealed record SystemInfo(string Name, string Version, string HealthCheck)
 {
     public static SystemInfo Current { get; } = new(
-        "Inventory Management System API",
+        "Smart Inventory Management System API",
         typeof(SystemInfo).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0.0.0",
         DependencyInjection.DatabaseHealthCheckName);
 }

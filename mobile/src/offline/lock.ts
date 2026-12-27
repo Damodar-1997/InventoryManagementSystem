@@ -121,6 +121,6 @@ export async function setFingerprint(on: boolean): Promise<void> {
 }
 
 export async function unlockWithFingerprint(): Promise<boolean> {
-  const result = await LocalAuthentication.authenticateAsync({ promptMessage: 'Open the Inventory app', cancelLabel: 'Use PIN', disableDeviceFallback: true })
+  const result = await LocalAuthentication.authenticateAsync({ promptMessage: 'Open Smart Inventory', cancelLabel: 'Use PIN', disableDeviceFallback: true })
   return result.success
 }

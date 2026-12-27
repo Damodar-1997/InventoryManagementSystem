@@ -12,6 +12,8 @@ export function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const [needsCode, setNeedsCode] = useState(false)
+  // Lost phone: a one-time backup code instead of the authenticator code.
+  const [useBackup, setUseBackup] = useState(false)
   const [userName, setUserName] = useState(() => {
     const typed = (location.state as { userName?: unknown } | null)?.userName
     return typeof typed === 'string' ? typed : ''
@@ -19,11 +21,12 @@ export function LoginPage() {
   const passwordReset = (location.state as { passwordReset?: unknown } | null)?.passwordReset === true
 
   const login = useMutation({
-    mutationFn: (input: { userName: string; password: string; code?: string }) => auth.login(input.userName, input.password, input.code),
+    mutationFn: (input: { userName: string; password: string; code?: string; backupCode?: string }) =>
+      auth.login(input.userName, input.password, input.code, input.backupCode),
     onSuccess: (tokens) => navigate(tokens.requires ? '/setup' : returnPath(location.state), { replace: true }),
     onError: (error) => {
       const code = errorCode(error)
-      if (code === 'two_factor_required' || code === 'invalid_two_factor_code') setNeedsCode(true)
+      if (code === 'two_factor_required' || code === 'invalid_two_factor_code' || code === 'invalid_backup_code') setNeedsCode(true)
     },
   })
 
@@ -33,7 +36,8 @@ export function LoginPage() {
     login.mutate({
       userName: String(form.get('userName') ?? '').trim(),
       password: String(form.get('password') ?? ''),
-      code: needsCode ? String(form.get('code') ?? '').replace(/\s/g, '') : undefined,
+      code: needsCode && !useBackup ? String(form.get('code') ?? '').replace(/\s/g, '') : undefined,
+      backupCode: needsCode && useBackup ? String(form.get('backupCode') ?? '').trim() : undefined,
     })
   }
 
@@ -55,10 +59,20 @@ export function LoginPage() {
         {login.error && <Alert variant={promptOnly ? 'info' : 'error'}>{errorMessage(login.error)}</Alert>}
         <Field label="User name">{(props) => <Input {...props} name="userName" autoComplete="username" required autoFocus={!userName} value={userName} onChange={(e) => setUserName(e.target.value)} />}</Field>
         <Field label="Password">{(props) => <PasswordInput {...props} name="password" autoComplete="current-password" required autoFocus={!!userName} />}</Field>
-        {needsCode && (
+        {needsCode && !useBackup && (
           <Field label="Authenticator code" hint="The 6-digit code from your authenticator app.">
             {(props) => <Input {...props} name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={8} required autoFocus />}
           </Field>
+        )}
+        {needsCode && useBackup && (
+          <Field label="Backup code" hint="One of the codes you saved, like ABCDE-23456. Each code works only once.">
+            {(props) => <Input {...props} name="backupCode" autoComplete="off" autoCapitalize="characters" maxLength={20} required autoFocus />}
+          </Field>
+        )}
+        {needsCode && (
+          <button type="button" className="text-sm font-medium text-primary hover:underline" onClick={() => setUseBackup((value) => !value)}>
+            {useBackup ? 'Use the authenticator code instead' : 'Lost your phone? Use a backup code'}
+          </button>
         )}
         <Button type="submit" className="w-full" disabled={login.isPending}>
           {login.isPending ? 'Signing in…' : 'Sign in'}

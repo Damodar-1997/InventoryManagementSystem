@@ -44,7 +44,7 @@ public sealed class PlatformMailbox
 
     public string? FromAddress { get; set; }
 
-    public string FromName { get; set; } = "Inventory";
+    public string FromName { get; set; } = "Smart Inventory";
 
     public bool Configured => !string.IsNullOrWhiteSpace(Host) && !string.IsNullOrWhiteSpace(FromAddress);
 }

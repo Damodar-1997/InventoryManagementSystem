@@ -42,7 +42,7 @@ try
     {
         document.Info.Title = SystemInfo.Current.Name;
         document.Info.Version = SystemInfo.Current.Version.Split('+')[0];
-        document.Info.Description = "Multi-tenant Inventory Management System. All business endpoints live under /api/v1.";
+        document.Info.Description = "Multi-tenant Smart Inventory Management System. All business endpoints live under /api/v1.";
         return Task.CompletedTask;
     }));
     builder.Services.AddCorsPolicy(builder.Configuration);

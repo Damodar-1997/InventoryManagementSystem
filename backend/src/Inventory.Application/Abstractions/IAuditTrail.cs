@@ -35,6 +35,10 @@ public static class AuditActions
     public const string PasswordReset = "password.reset";
     public const string PasswordResetRequested = "password.reset_requested";
     public const string TwoFactorEnabled = "two_factor.enabled";
+    public const string TwoFactorDisabled = "two_factor.disabled";
+    public const string BackupCodesCreated = "two_factor.backup_codes_created";
+    public const string BackupCodeUsed = "two_factor.backup_code_used";
+    public const string AuthenticatorMoved = "two_factor.authenticator_moved";
     public const string AccessDenied = "access_denied";
 
     public const string TenantCreated = "tenant.created";

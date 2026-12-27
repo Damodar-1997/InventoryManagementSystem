@@ -67,11 +67,13 @@ export const auth = {
     await authApi.send('POST', '/api/v1/auth/reset-password', body)
   },
 
-  async login(userName: string, password: string, twoFactorCode?: string) {
+  /** With two-factor on: the authenticator code, or a one-time backup code when the phone is lost. */
+  async login(userName: string, password: string, twoFactorCode?: string, backupCode?: string) {
     const tokens = await authApi.send<TokenResponse>('POST', '/api/v1/auth/login', {
       userName,
       password,
       twoFactorCode: twoFactorCode || null,
+      backupCode: backupCode || null,
       clientType: 'web',
     })
     auth.apply(tokens)

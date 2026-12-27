@@ -1,6 +1,6 @@
 # Application Guide
 
-**What is in this guide:** every screen, every option and every report of the app, explained in simple words.
+**What is in this guide:** every screen, every option and every report of **Smart Inventory Management System**, explained in simple words.
 
 **Who it is for:** shop owners, managers, cashiers and staff. You do not need computer knowledge.
 
@@ -110,6 +110,7 @@ If you need something you cannot see, ask your Owner.
 | **User name** | The user name your Owner gave you. You can also type your e-mail. |
 | **Password** | Your password. Click the **eye** at the end of the box to see what you typed; click it again to hide it. |
 | **Authenticator code** | Shown only if your account uses two-factor sign-in. Type the 6-digit code from the app on your phone. |
+| **Lost your phone? Use a backup code** | Shown with the authenticator code. Type one of your saved backup codes instead. Each code works once. |
 
 - If you type a wrong password many times, your account is **locked** for 15 minutes. Your Owner can unlock it.
 - The link **Forgot password?** helps you choose a new password. See *Forgot password* below.
@@ -716,7 +717,9 @@ Click your name at the bottom left.
 |---|---|
 | **Profile picture** | Add or change your photo: **Upload / Change** picks a file, **Take photo** uses the camera. |
 | **Password** | Change your password. You are signed out on your other devices. |
-| **Two-factor sign-in** | Add a code from an authenticator app on your phone, asked at every sign-in. Only if your business has this feature. |
+| **Two-factor sign-in** | A **switch** turns it on or off. **On:** a code from an authenticator app on your phone is asked at every sign-in, and **Backup codes** and **Move to a new phone** show below. **Off:** those are hidden; switching on shows the set-up. Turning off asks your password and a code. Business users: only if your business has this feature. The Super Admin can turn it on or off; when it is off, the Super Admin dashboard reminds you. |
+| **Backup codes** | When two-factor is on: shows how many of the 10 one-time codes are left. **Make backup codes** asks your password and shows 10 new codes once, with **Copy**, **Download** and **Print**. Old codes stop working. |
+| **Move to a new phone** | When two-factor is on: asks your password, shows a **New setup key** for the new phone, then the code from the new phone. The old phone works until you finish; after that it stops, and your other devices are signed out. |
 | **Theme** | The colours of the app: Classic Blue, Emerald, Midnight (dark). **More options:** Saffron, Royal Purple, Graphite (dark). It is saved on this computer. |
 | **Where you are signed in** | Your devices. Sign out a device you do not use or do not know. |
 
@@ -831,7 +834,7 @@ The app for Android phones. It uses the **same account and the same data** as th
 
 - Your business needs the **Mobile Application** feature. It is in the **Standard** and **Complete** plans.
 - Your role must allow it. **Owner, Manager, Inventory Manager, Billing Operator** and **Staff** can use it. **Accountant** cannot.
-- The **Super Admin** can use the app too, after turning on **two-factor sign-in** on the website. See *Super Admin on the phone* below.
+- The **Super Admin** can use the app too. See *Super Admin on the phone* below.
 - The Owner can stop one person: **User Management** → the user → **Permission exceptions** → **Deny** next to *Sign in to the mobile app*.
 
 If the mobile app is switched off for you, the app signs you out and shows: *"You are not allowed to use the mobile app. Ask your Owner to switch it on for you."*
@@ -843,6 +846,7 @@ If the mobile app is switched off for you, the app signs you out and shows: *"Yo
 | **User name or email** | The same as on the web. |
 | **Password** | The same as on the web. Tap **Show** to see what you typed, **Hide** to hide it. PIN boxes have **Show** too. |
 | **Code from your authenticator app** | Only if you turned on two-factor sign-in. |
+| **Lost your phone? Use a backup code** | Shown with the code box. Type one of your saved backup codes instead. |
 | **Forgot password?** | The same steps as on the web: your user name or e-mail, then the 6-digit code from the e-mail and a new password. |
 
 The app stays signed in, so you do not type your password every day. Use **More → Sign out** on a shared phone.
@@ -1048,7 +1052,7 @@ Menu: **Offline sync**. For the **Owner** and **Managers**, when the business ha
 
 ### Super Admin on the phone
 
-First turn on **two-factor sign-in** on the website (**My account**). Then sign in on the phone with your user name, password and the **code from your authenticator app**. The phone does not keep you signed in for long: if you do not open it for 7 days you sign in again, and always after 30 days. There is no PIN and no work without internet for the Super Admin.
+Sign in on the phone with your user name and password. If two-factor sign-in is on, also type the **code from your authenticator app** (or a backup code). The phone does not keep you signed in for long: if you do not open it for 7 days you sign in again, and always after 30 days. There is no PIN and no work without internet for the Super Admin.
 
 | Tab or screen | What it does |
 |---|---|

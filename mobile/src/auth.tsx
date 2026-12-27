@@ -100,11 +100,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     return {
       state,
-      signIn: async (userName, password, twoFactorCode) => {
+      signIn: async (userName, password, twoFactorCode, backupCode) => {
         const tokens = await authApi.send<TokenResponse>('POST', '/api/v1/auth/login', {
           userName,
           password,
           twoFactorCode: twoFactorCode || null,
+          backupCode: backupCode || null,
           clientType: 'mobile',
         })
         await afterTokens(tokens)

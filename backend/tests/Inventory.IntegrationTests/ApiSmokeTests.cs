@@ -47,7 +47,7 @@ public class ApiSmokeTests(ApiSmokeTests.NoDatabaseApi factory) : IClassFixture<
         var info = await _client.GetFromJsonAsync<SystemInfoDto>(new Uri("/api/v1/system/info", UriKind.Relative), Ct);
 
         info.ShouldNotBeNull();
-        info.Name.ShouldBe("Inventory Management System API");
+        info.Name.ShouldBe("Smart Inventory Management System API");
         info.Version.ShouldNotBeNullOrWhiteSpace();
     }
 
@@ -58,7 +58,7 @@ public class ApiSmokeTests(ApiSmokeTests.NoDatabaseApi factory) : IClassFixture<
 
         json.ShouldContain("\"openapi\"");
         json.ShouldContain("/api/v1/system/info");
-        json.ShouldContain("\"title\": \"Inventory Management System API\"");
+        json.ShouldContain("\"title\": \"Smart Inventory Management System API\"");
         json.ShouldContain("\"version\": \"0.1.0\"");
     }
 

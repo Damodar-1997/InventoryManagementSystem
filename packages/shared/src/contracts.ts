@@ -32,6 +32,17 @@ export interface TwoFactorSetup {
   authenticatorUri: string
 }
 
+/** GET /auth/two-factor: on or off, and how many unused backup codes are left. */
+export interface TwoFactorStatus {
+  enabled: boolean
+  backupCodesLeft: number
+}
+
+/** POST /auth/two-factor/backup-codes: new one-time codes, shown this once (only their hashes are kept). */
+export interface BackupCodeList {
+  codes: string[]
+}
+
 export interface SessionInfo {
   sessionId: string
   clientType: ClientType
@@ -46,7 +57,7 @@ export interface SessionInfo {
 /** GET /api/v1/me/context */
 export interface MeContext {
   /** photoId: the profile picture's file id (it changes when the picture is replaced), or null. */
-  user: { id: string; fullName: string; userName: string; email: string | null; isPlatformAdmin: boolean; twoFactorEnabled: boolean; photoId?: string | null }
+  user: { id: string; fullName: string; userName: string; email: string | null; isPlatformAdmin: boolean; twoFactorEnabled: boolean; photoId?: string | null; backupCodesLeft?: number }
   tenant: {
     id: string
     code: string

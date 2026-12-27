@@ -1,6 +1,6 @@
 # About This Project
 
-**Why we built this app, how we built it, what technology does which job, and what we want it to do.**
+**Why we built Smart Inventory Management System, how we built it, what technology does which job, and what we want it to do.**
 
 Written in simple words, for everyone: shop owners, staff, partners and new team members.
 
@@ -260,7 +260,7 @@ If one guard ever failed, the others would still stop it.
 
 - **Passwords are scrambled** and never stored as plain text.
 - **Locked after many wrong passwords**, for 15 minutes.
-- **Two-factor sign-in** (a code from a phone app) for extra safety. Super Admins must use it.
+- **Two-factor sign-in** (a code from a phone app) for extra safety, with backup codes for a lost phone. Each person, the Super Admin too, turns it on or off.
 - **The server checks everything.** Hiding a button on the screen is only for comfort. The server always checks permission again.
 - **Features and permissions are separate.** The Super Admin decides what a business has. The Owner decides what each person may do.
 - **Nothing important is deleted.** Bills are cancelled, not deleted. Stock changes are reversed, not erased. Switching a feature off keeps its data.

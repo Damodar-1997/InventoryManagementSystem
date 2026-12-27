@@ -27,7 +27,8 @@ export interface Access {
 
 export interface AuthValue {
   state: AuthState
-  signIn: (userName: string, password: string, twoFactorCode?: string) => Promise<void>
+  /** With two-factor on: the authenticator code, or a one-time backup code when the phone is lost. */
+  signIn: (userName: string, password: string, twoFactorCode?: string, backupCode?: string) => Promise<void>
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>
   signOut: () => Promise<void>
   reloadContext: () => Promise<void>

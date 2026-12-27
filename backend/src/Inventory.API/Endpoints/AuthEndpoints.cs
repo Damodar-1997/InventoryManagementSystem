@@ -16,7 +16,11 @@ internal static class AuthEndpoints
     public const string RefreshCookie = "ims_refresh";
     private const string CookiePath = "/api/v1/auth";
 
-    public sealed record LoginBody(string UserName, string Password, string? TwoFactorCode, ClientType ClientType = ClientType.Web, Guid? DeviceId = null);
+    public sealed record LoginBody(string UserName, string Password, string? TwoFactorCode, ClientType ClientType = ClientType.Web, Guid? DeviceId = null, string? BackupCode = null);
+
+    public sealed record PasswordBody(string? Password);
+
+    public sealed record DisableTwoFactorBody(string? Password, string? Code, string? BackupCode);
 
     public sealed record RefreshBody(string? RefreshToken, ClientType ClientType = ClientType.Web);
 
@@ -43,7 +47,7 @@ internal static class AuthEndpoints
 
         auth.MapPost("/login", async (LoginBody body, IAuthService service, HttpContext http, CancellationToken ct) =>
             {
-                var result = await service.LoginAsync(new LoginRequest(body.UserName ?? string.Empty, body.Password ?? string.Empty, body.TwoFactorCode, body.ClientType, body.DeviceId), ct);
+                var result = await service.LoginAsync(new LoginRequest(body.UserName ?? string.Empty, body.Password ?? string.Empty, body.TwoFactorCode, body.ClientType, body.DeviceId, body.BackupCode), ct);
                 return Respond(result, body.ClientType, http);
             })
             .AllowAnonymous()
@@ -116,6 +120,30 @@ internal static class AuthEndpoints
             .AllowingLimitedToken(TokenLimit.TwoFactorSetup)
             .RequireRateLimiting(AuthenticationSetup.AuthRateLimit)
             .WithSummary("Confirm the first authenticator code and turn two-factor on.");
+
+        auth.MapPost("/two-factor/disable", async (DisableTwoFactorBody body, IAuthService service, CancellationToken ct) =>
+                (await service.DisableTwoFactorAsync(body.Password ?? string.Empty, body.Code, body.BackupCode, ct)).ToHttp())
+            .RequireRateLimiting(AuthenticationSetup.AuthRateLimit)
+            .WithSummary("Turn two-factor off. Needs the password and a current authenticator or backup code.");
+
+        auth.MapGet("/two-factor", async (IAuthService service, CancellationToken ct) =>
+                (await service.GetTwoFactorStatusAsync(ct)).ToHttp())
+            .WithSummary("Two-factor on or off, and how many unused backup codes are left.");
+
+        auth.MapPost("/two-factor/backup-codes", async (PasswordBody body, IAuthService service, CancellationToken ct) =>
+                (await service.CreateBackupCodesAsync(body.Password ?? string.Empty, ct)).ToHttp())
+            .RequireRateLimiting(AuthenticationSetup.AuthRateLimit)
+            .WithSummary("Make 10 new one-time backup codes (shown once; the old ones stop working). Needs the password.");
+
+        auth.MapPost("/two-factor/move", async (PasswordBody body, IAuthService service, CancellationToken ct) =>
+                (await service.BeginAuthenticatorMoveAsync(body.Password ?? string.Empty, ct)).ToHttp())
+            .RequireRateLimiting(AuthenticationSetup.AuthRateLimit)
+            .WithSummary("Start moving two-factor to a new phone: a new key, used only once a code from it is confirmed. Needs the password.");
+
+        auth.MapPost("/two-factor/move/finish", async (TwoFactorCodeBody body, IAuthService service, HttpContext http, CancellationToken ct) =>
+                Respond(await service.FinishAuthenticatorMoveAsync(body.Code ?? string.Empty, body.ClientType, ct), body.ClientType, http))
+            .RequireRateLimiting(AuthenticationSetup.AuthRateLimit)
+            .WithSummary("Confirm a code from the new phone. The old phone stops working and every other session ends.");
 
         return api;
     }

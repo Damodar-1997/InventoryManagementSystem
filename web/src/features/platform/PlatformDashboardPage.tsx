@@ -4,10 +4,11 @@ import { Building, CircleCheck, CirclePause, Clock, type LucideIcon, Plus, Spark
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { EmptyState, PageHeader, QueryState } from '@/components/common'
+import { Alert } from '@/components/ui/alert'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TBody, TD, TH, THead, TR } from '@/components/ui/table'
-import { useCan } from '@/lib/access'
+import { useCan, useMeContext } from '@/lib/access'
 import { api } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -19,6 +20,9 @@ import { TenantStatusBadge } from './TenantsPage'
  */
 export function PlatformDashboardPage() {
   const { has } = useCan()
+  const { data: me } = useMeContext()
+  const noBackupCodes = !!me?.user.twoFactorEnabled && (me.user.backupCodesLeft ?? 0) === 0
+  const twoFactorOff = !!me && !me.user.twoFactorEnabled
   const dashboard = useQuery({ queryKey: ['platform', 'dashboard'], queryFn: () => api.getJson<PlatformDashboard>('/api/v1/platform/dashboard') })
   return (
     <div className="mx-auto max-w-6xl space-y-4">
@@ -40,6 +44,24 @@ export function PlatformDashboardPage() {
           </>
         }
       />
+      {twoFactorOff && (
+        <Alert>
+          Two-factor sign-in is off for your account. Anyone who learns your password can open every business.{' '}
+          <Link to="/account" className="font-medium underline">
+            Turn it on in My account
+          </Link>
+          .
+        </Alert>
+      )}
+      {noBackupCodes && (
+        <Alert variant="error">
+          You have no backup codes. If your authenticator phone is lost, you cannot sign in.{' '}
+          <Link to="/account" className="font-medium underline">
+            Make backup codes on My account
+          </Link>
+          .
+        </Alert>
+      )}
       <QueryState query={dashboard}>{(data) => <Board data={data} />}</QueryState>
     </div>
   )

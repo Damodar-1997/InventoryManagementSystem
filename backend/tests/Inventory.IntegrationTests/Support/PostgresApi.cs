@@ -135,25 +135,27 @@ public sealed class PostgresApi : WebApplicationFactory<Program>, IAsyncLifetime
         return body.GetProperty("accessToken").GetString()!;
     }
 
-    /// <summary>First sign-in of the bootstrap account: enrol two-factor, then replace the bootstrap password.</summary>
+    /// <summary>
+    /// First sign-in of the bootstrap account: only the bootstrap password must be replaced (two-factor is optional,
+    /// ADR 0017). The tests then turn two-factor on, so the shared Super Admin signs in with a code like a careful owner.
+    /// </summary>
     private async Task<string> EnrolSuperAdminAsync()
     {
         using var client = CreateClient();
         var first = await Api.LoginAsync(client, SuperAdminUserName, BootstrapPassword);
-        first.GetProperty("requires").GetString().ShouldBe("two_factor_setup");
+        first.GetProperty("requires").GetString().ShouldBe("password_change");
 
-        using var limited = ClientWith(first.GetProperty("accessToken").GetString());
-        var setup = await Api.ReadAsync(await limited.PostAsync(new Uri("/api/v1/auth/two-factor/setup", UriKind.Relative), null));
-        _superAdminKey = setup.GetProperty("sharedKey").GetString()!;
-
-        var enabled = await Api.ReadAsync(await limited.PostAsJsonAsync(new Uri("/api/v1/auth/two-factor/enable", UriKind.Relative),
-            new { code = Totp.Code(_superAdminKey, DateTimeOffset.UtcNow), clientType = "web" }));
-        enabled.GetProperty("requires").GetString().ShouldBe("password_change");
-
-        using var changing = ClientWith(enabled.GetProperty("accessToken").GetString());
+        using var changing = ClientWith(first.GetProperty("accessToken").GetString());
         var changed = await Api.ReadAsync(await changing.PostAsJsonAsync(new Uri("/api/v1/auth/change-password", UriKind.Relative),
             new { currentPassword = BootstrapPassword, newPassword = SuperAdminPassword, clientType = "web" }));
         changed.GetProperty("requires").ValueKind.ShouldBe(JsonValueKind.Null);
-        return changed.GetProperty("accessToken").GetString()!;
+
+        using var full = ClientWith(changed.GetProperty("accessToken").GetString());
+        var setup = await Api.ReadAsync(await full.PostAsync(new Uri("/api/v1/auth/two-factor/setup", UriKind.Relative), null));
+        _superAdminKey = setup.GetProperty("sharedKey").GetString()!;
+        var enabled = await Api.ReadAsync(await full.PostAsJsonAsync(new Uri("/api/v1/auth/two-factor/enable", UriKind.Relative),
+            new { code = Totp.Code(_superAdminKey, DateTimeOffset.UtcNow), clientType = "web" }));
+        enabled.GetProperty("requires").ValueKind.ShouldBe(JsonValueKind.Null);
+        return enabled.GetProperty("accessToken").GetString()!;
     }
 }

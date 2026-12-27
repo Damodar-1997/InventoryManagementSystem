@@ -1,11 +1,14 @@
-import type { SessionInfo } from '@ims/shared'
+import type { MeContext, SessionInfo } from '@ims/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { PageHeader, QueryState } from '@/components/common'
 import { Alert } from '@/components/ui/alert'
 import { PictureField } from '@/components/pictures'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { ChangePasswordForm, TwoFactorSetupForm } from '@/features/auth/SecurityForms'
+import { Button } from '@/components/ui/button'
+import { BackupCodesForm, ChangePasswordForm, DisableTwoFactorForm, MoveAuthenticatorForm, TwoFactorSetupForm } from '@/features/auth/SecurityForms'
+import { Switch } from '@/components/ui/switch'
 import { ThemePicker } from './ThemePicker'
 import { SessionTable } from '@/features/users/UserDetailPage'
 import { useMeContext } from '@/lib/access'
@@ -14,6 +17,153 @@ import { initialsOf } from '@/lib/pictures'
 import { meContextKey } from '@/lib/queryClient'
 
 const sessionsKey = ['auth', 'sessions'] as const
+
+/**
+ * Two-factor sign-in with an on/off switch. On: backup codes and Move to a new phone show below. Off: they are hidden,
+ * and switching on shows the set-up. Optional for everyone, the Super Admin included.
+ */
+function TwoFactorCard({ me, available }: { me: MeContext['user']; available: boolean }) {
+  const queryClient = useQueryClient()
+  const [settingUp, setSettingUp] = useState(false)
+  const [turningOff, setTurningOff] = useState(false)
+  const [message, setMessage] = useState<string | null>(null)
+  const enabled = me.twoFactorEnabled
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: meContextKey })
+
+  const onSwitch = (on: boolean) => {
+    setMessage(null)
+    if (enabled) setTurningOff(!on)
+    else setSettingUp(on)
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-start justify-between gap-4">
+          <div className="space-y-1.5">
+            <CardTitle className="flex items-center gap-2">
+              Two-factor sign-in {enabled ? <Badge variant="success">On</Badge> : <Badge>Off</Badge>}
+            </CardTitle>
+            <CardDescription>A code from an authenticator app on your phone, asked for at every sign-in.</CardDescription>
+          </div>
+          <Switch
+            aria-label="Two-factor sign-in"
+            checked={enabled ? !turningOff : settingUp}
+            disabled={!enabled && !available}
+            onCheckedChange={onSwitch}
+          />
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {message && <Alert variant="success">{message}</Alert>}
+        {!enabled && !available && <p className="text-sm text-muted-foreground">Two-factor sign-in is not turned on for your business.</p>}
+        {!enabled && available && !settingUp && <p className="text-sm text-muted-foreground">Switch it on to set it up.</p>}
+        {!enabled && settingUp && (
+          <div className="max-w-md">
+            <TwoFactorSetupForm
+              onDone={() => {
+                setSettingUp(false)
+                setMessage('Two-factor sign-in is on. Now make your backup codes.')
+                refresh()
+              }}
+            />
+          </div>
+        )}
+        {enabled && turningOff && (
+          <div className="max-w-md">
+            <DisableTwoFactorForm
+              platform={me.isPlatformAdmin}
+              onCancel={() => setTurningOff(false)}
+              onDone={() => {
+                setTurningOff(false)
+                setMessage('Two-factor sign-in is off.')
+                refresh()
+              }}
+            />
+          </div>
+        )}
+        {enabled && !turningOff && <TwoFactorTools userName={me.userName} backupCodesLeft={me.backupCodesLeft ?? 0} />}
+      </CardContent>
+    </Card>
+  )
+}
+
+/** With two-factor on: backup codes for a lost phone, and moving the authenticator to a new phone. */
+function TwoFactorTools({ userName, backupCodesLeft }: { userName: string; backupCodesLeft: number }) {
+  const queryClient = useQueryClient()
+  const [open, setOpen] = useState<'codes' | 'move' | null>(null)
+  const [moved, setMoved] = useState(false)
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: meContextKey })
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-muted-foreground">Two-factor sign-in is protecting your account.</p>
+      {moved && <Alert variant="success">Moved to the new phone. The old phone's codes no longer work, and your other devices were signed out.</Alert>}
+
+      <div className="space-y-2 rounded-md border p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="font-medium">Backup codes</p>
+            <p className="text-sm text-muted-foreground">
+              {backupCodesLeft === 0 ? 'You have no backup codes.' : `${backupCodesLeft} of 10 unused codes left.`} If your phone is lost, a backup code signs you in once.
+            </p>
+          </div>
+          {open !== 'codes' && (
+            <Button variant={backupCodesLeft <= 3 ? 'default' : 'outline'} onClick={() => setOpen('codes')}>
+              {backupCodesLeft === 0 ? 'Make backup codes' : 'Make new backup codes'}
+            </Button>
+          )}
+        </div>
+        {backupCodesLeft <= 3 && open !== 'codes' && (
+          <Alert variant="error">{backupCodesLeft === 0 ? 'Make backup codes now' : 'Only a few backup codes are left. Make new ones'}, or a lost phone could lock you out.</Alert>
+        )}
+        {open === 'codes' && (
+          <div className="max-w-md">
+            <BackupCodesForm
+              userName={userName}
+              onDone={() => {
+                setOpen(null)
+                refresh()
+              }}
+            />
+          </div>
+        )}
+      </div>
+
+      <div className="space-y-2 rounded-md border p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="font-medium">Move to a new phone</p>
+            <p className="text-sm text-muted-foreground">Set up the authenticator on a new phone. The old phone works until the new one is confirmed.</p>
+          </div>
+          {open !== 'move' && (
+            <Button
+              variant="outline"
+              onClick={() => {
+                setMoved(false)
+                setOpen('move')
+              }}
+            >
+              Move to a new phone
+            </Button>
+          )}
+        </div>
+        {open === 'move' && (
+          <div className="max-w-md">
+            <MoveAuthenticatorForm
+              onDone={() => {
+                setOpen(null)
+                setMoved(true)
+                refresh()
+                void queryClient.invalidateQueries({ queryKey: sessionsKey })
+              }}
+            />
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
 
 export function AccountPage() {
   const queryClient = useQueryClient()
@@ -59,25 +209,7 @@ export function AccountPage() {
           </div>
         </CardContent>
       </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            Two-factor sign-in {me?.user.twoFactorEnabled ? <Badge variant="success">On</Badge> : <Badge>Off</Badge>}
-          </CardTitle>
-          <CardDescription>A code from an authenticator app on your phone, asked for at every sign-in.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {me?.user.twoFactorEnabled ? (
-            <p className="text-sm text-muted-foreground">Two-factor sign-in is protecting your account.</p>
-          ) : twoFactorAvailable ? (
-            <div className="max-w-md">
-              <TwoFactorSetupForm onDone={() => void queryClient.invalidateQueries({ queryKey: meContextKey })} />
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">Two-factor sign-in is not turned on for your business.</p>
-          )}
-        </CardContent>
-      </Card>
+      {me && <TwoFactorCard me={me.user} available={twoFactorAvailable} />}
       <Card>
         <CardHeader>
           <CardTitle>Where you are signed in</CardTitle>

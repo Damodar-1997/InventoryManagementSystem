@@ -1,6 +1,6 @@
 # User Manual
 
-**This manual shows you how to do your daily work, step by step.**
+**This manual shows you how to do your daily work in Smart Inventory Management System, step by step.**
 
 - Each task has short, numbered steps.
 - Words in **bold** are the buttons, menus and boxes you see on the screen.
@@ -54,6 +54,9 @@
 29. [Change your password](#29-change-your-password)
 30. [Change your picture or colours](#30-change-your-picture-or-colours)
 31. [Turn on two-factor sign-in](#31-turn-on-two-factor-sign-in)
+31a. [Make backup codes](#31a-make-backup-codes)
+31b. [Sign in when your phone is lost](#31b-sign-in-when-your-phone-is-lost)
+31c. [Move the code to a new phone](#31c-move-the-code-to-a-new-phone)
 
 **Part H: Super Admin**
 32. [Approve a new business](#32-approve-a-new-business)
@@ -511,12 +514,47 @@ You are signed out on your other devices.
 
 This gives extra safety. You need an authenticator app on your phone (like Google Authenticator or Microsoft Authenticator).
 
-1. **My account** → **Set up two-factor sign-in**.
+1. **My account** → **Two-factor sign-in**: click the **switch** to turn it on, then **Set up two-factor sign-in**.
 2. In the phone app, add an account and choose **enter a setup key**. Type the **Setup key** shown.
 3. Type the 6-digit code the phone app shows.
 4. Click **Turn on two-factor sign-in**.
 
 From now on, you type the code from your phone at every sign-in.
+
+**Next, make backup codes (task 31a).** Without them, a lost phone can lock you out.
+
+## 31a. Make backup codes
+
+Backup codes are 10 short codes, like **ABCDE-23456**. Each one signs you in **one time** if your phone is lost.
+
+1. **My account** → **Two-factor sign-in** → **Make backup codes**.
+2. Type your **password** again. Click **Make new backup codes**.
+3. The 10 codes are shown **only now**. Click **Print**, **Download** or **Copy**, and keep them in a safe place (not on the same phone).
+4. Click **I have saved them**.
+
+- **My account** shows how many codes are left. When only a few are left, make new ones.
+- Making new codes stops the old codes.
+
+## 31b. Sign in when your phone is lost
+
+1. On the sign-in page, type your user name and password. Click **Sign in**.
+2. When it asks for the code, click **Lost your phone? Use a backup code**.
+3. Type one of your backup codes. Click **Sign in**.
+4. Then do task 31c to set up your new phone. That code is now used up.
+
+**Turn it off:** click the switch again. Type your **password** and the **code** from your phone (or a backup code). Click **Turn off two-factor sign-in**. Your backup codes stop working. After that, you sign in with only your password.
+
+## 31c. Move the code to a new phone
+
+Do this when you get a new phone, or after task 31b.
+
+1. Install an authenticator app on the **new** phone.
+2. **My account** → **Move to a new phone**. Type your **password**. Click **Continue**.
+3. In the new phone's app, add an account and choose **enter a setup key**. Type the **New setup key** shown.
+4. Type the 6-digit code the **new** phone shows, within 15 minutes. Click **Finish the move**.
+
+- Until you finish, the old phone still works.
+- After you finish, the old phone's codes stop working, and you are signed out on all your other devices.
 
 ---
 
@@ -592,8 +630,8 @@ Menu **Features** lists every feature, what it needs, and which plans have it.
 
 ## 35e. Use the phone app as Super Admin
 
-1. First turn on **two-factor sign-in** on the website (task 31). The phone app needs it.
-2. On the phone, type your user name, password and the **code from your authenticator app**.
+1. On the phone, type your user name and password.
+2. If two-factor sign-in is on, also type the **code from your authenticator app** (or a backup code).
 3. **Home** shows the dashboard. **Businesses** shows all businesses.
 4. Tap a business to **Approve**, **Suspend** or **Reactivate** it, see its **Usage**, switch **Features** on or off, or set a **temporary password** for a user.
 5. **Businesses** → **+ New business**: type the business details, the plan, a logo if you want, and the owner account. Tap **Create business**.
