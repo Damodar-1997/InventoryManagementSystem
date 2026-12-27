@@ -45,6 +45,8 @@ public static class AuditActions
     public const string FeatureEnabled = "feature.enabled";
     public const string FeatureDisabled = "feature.disabled";
     public const string PlanApplied = "plan.applied";
+    public const string PlanCreated = "plan.created";
+    public const string PlanUpdated = "plan.updated";
 
     public const string UserCreated = "user.created";
     public const string UserUpdated = "user.updated";

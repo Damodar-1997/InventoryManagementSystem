@@ -107,7 +107,7 @@ internal sealed class AuthService(
 
         if (request.ClientType == ClientType.Mobile && !await MayUseMobileAppAsync(user, cancellationToken).ConfigureAwait(false))
         {
-            return await FailAsync(user, identifier, request.ClientType, "mobile_not_allowed", MobileNotAllowed, cancellationToken).ConfigureAwait(false);
+            return await FailAsync(user, identifier, request.ClientType, "mobile_not_allowed", MobileRefusal(user), cancellationToken).ConfigureAwait(false);
         }
 
         await users.ResetAccessFailedCountAsync(user).ConfigureAwait(false);
@@ -175,10 +175,10 @@ internal sealed class AuthService(
 
         if (clientType == ClientType.Mobile && !await MayUseMobileAppAsync(user, cancellationToken).ConfigureAwait(false))
         {
-            return MobileNotAllowed;
+            return MobileRefusal(user);
         }
 
-        var sliding = TimeSpan.FromDays(clientType == ClientType.Web ? sessionOptions.WebSlidingDays : sessionOptions.MobileSlidingDays);
+        var sliding = TimeSpan.FromDays(UsesWebSessionLength(user, clientType) ? sessionOptions.WebSlidingDays : sessionOptions.MobileSlidingDays);
         var (raw, next) = NewRefreshToken(user, token.SessionId, token.FamilyId, clientType, token.DeviceId, token.SessionExpiresAt, sliding, now);
         token.RevokedAt = now;
         token.RevokedReason = RotatedReason;
@@ -380,6 +380,8 @@ internal sealed class AuthService(
 
     private static readonly Error Unauthenticated = new(ErrorCodes.Unauthenticated, "Sign in first.", ErrorType.Unauthorized);
 
+    private static readonly Error PlatformMobileNeedsTwoFactor = Error.Forbidden(ErrorCodes.MobileNotAllowed, "Set up the authenticator code on the website first, then sign in on the phone.");
+
     private static readonly Error MobileNotAllowed = Error.Forbidden(ErrorCodes.MobileNotAllowed, "You are not allowed to use the mobile app. Ask your Owner to switch it on for you.");
 
     private static Error PasswordRejected(IdentityResult result) => new(
@@ -391,8 +393,8 @@ internal sealed class AuthService(
     private AuthTokens StartSession(AppUser user, ClientType clientType, Guid? deviceId, string authMethods, DateTimeOffset now)
     {
         var sessionId = Ids.New(now);
-        var absolute = now.AddDays(clientType == ClientType.Web ? sessionOptions.WebAbsoluteDays : sessionOptions.MobileAbsoluteDays);
-        var sliding = TimeSpan.FromDays(clientType == ClientType.Web ? sessionOptions.WebSlidingDays : sessionOptions.MobileSlidingDays);
+        var absolute = now.AddDays(UsesWebSessionLength(user, clientType) ? sessionOptions.WebAbsoluteDays : sessionOptions.MobileAbsoluteDays);
+        var sliding = TimeSpan.FromDays(UsesWebSessionLength(user, clientType) ? sessionOptions.WebSlidingDays : sessionOptions.MobileSlidingDays);
         var (raw, refresh) = NewRefreshToken(user, sessionId, familyId: Ids.New(now), clientType, deviceId, absolute, sliding, now);
         db.RefreshTokens.Add(refresh);
         var (access, expires) = tokens.Create(user, sessionId, authMethods, TokenLimit.None, now, clientType);
@@ -429,9 +431,19 @@ internal sealed class AuthService(
     }
 
     /// <summary>Only business users whose business has the Mobile Application feature and who hold mobile.use.</summary>
+    /// <summary>
+    /// Business users need mobile.use (and the business the Mobile Application feature). The Super Admin may use the phone
+    /// app once two-factor sign-in is set up (on the website): every phone sign-in then needs the authenticator code.
+    /// </summary>
     private async Task<bool> MayUseMobileAppAsync(AppUser user, CancellationToken ct) =>
         user.TenantId is { } tenantId
-        && (await permissions.ForUserAsync(user.Id, tenantId, ct).ConfigureAwait(false)).Contains(PermissionCodes.MobileUse);
+            ? (await permissions.ForUserAsync(user.Id, tenantId, ct).ConfigureAwait(false)).Contains(PermissionCodes.MobileUse)
+            : user.TwoFactorEnabled;
+
+    private static Error MobileRefusal(AppUser user) => user.TenantId is null ? PlatformMobileNeedsTwoFactor : MobileNotAllowed;
+
+    /// <summary>A Super Admin session on the phone is as short as on the web: one stolen phone must not open every business for weeks.</summary>
+    private static bool UsesWebSessionLength(AppUser user, ClientType clientType) => clientType == ClientType.Web || user.TenantId is null;
 
     private async Task<Result<AuthTokens>> FailAsync(AppUser? user, string identifier, ClientType clientType, string reason, Error error, CancellationToken ct)
     {

@@ -14,6 +14,10 @@ import { ExpiryPage } from '@/features/inventory/ExpiryPage'
 import { NewAdjustmentPage } from '@/features/inventory/NewAdjustmentPage'
 import { MovementsPage, StockCardPage } from '@/features/inventory/StockCardPage'
 import { StockPage } from '@/features/inventory/StockPage'
+import { FeatureCatalogPage } from '@/features/platform/FeatureCatalogPage'
+import { PlansPage } from '@/features/platform/PlansPage'
+import { PlatformDashboardPage } from '@/features/platform/PlatformDashboardPage'
+import { SystemPage } from '@/features/platform/SystemPage'
 import { TenantDetailPage } from '@/features/platform/TenantDetailPage'
 import { BillingPage } from '@/features/sales/BillingPage'
 import { CustomerDetailPage, CustomersPage } from '@/features/sales/CustomersPage'
@@ -106,7 +110,11 @@ export const routes: RouteObject[] = [
               { path: 'sync', element: gated({ feature: 'OFFLINE_BILLING', permission: 'sync.conflicts.resolve' }, <SyncPage />) },
               { path: 'audit', element: gated({ feature: 'AUDIT_LOGS', permission: 'audit.view' }, <AuditPage />) },
               { path: 'account', element: <AccountPage /> },
+              { path: 'platform', element: gated({ permission: 'platform.tenants.view' }, <PlatformDashboardPage />) },
               { path: 'platform/tenants', element: gated({ permission: 'platform.tenants.view' }, <TenantsPage />) },
+              { path: 'platform/plans', element: gated({ permission: 'platform.tenants.view' }, <PlansPage />) },
+              { path: 'platform/features', element: gated({ permission: 'platform.tenants.view' }, <FeatureCatalogPage />) },
+              { path: 'platform/system', element: gated({ permission: 'platform.tenants.view' }, <SystemPage />) },
               { path: 'platform/tenants/:tenantId', element: gated({ permission: 'platform.tenants.view' }, <TenantDetailPage />) },
               { path: 'platform/audit', element: gated({ permission: 'platform.audit.view' }, <PlatformAuditPage />) },
               // Modules of later phases: gated like the real thing, with a placeholder that names the phase.

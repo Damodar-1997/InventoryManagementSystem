@@ -16,6 +16,7 @@ import { AddProductScreen } from './screens/AddProductScreen'
 import { ProductScreen, ProductsScreen } from './screens/ProductsScreen'
 import { RecordStockScreen } from './screens/RecordStockScreen'
 import { ScanScreen } from './screens/ScanScreen'
+import { BusinessFeaturesScreen, BusinessScreen, BusinessesScreen, BusinessUsersScreen, NewBusinessScreen, PlanEditorScreen, PlansScreen, PlatformHomeScreen, SystemScreen } from './screens/PlatformScreens'
 import { OfflineBillScreen, SyncBadge, SyncScreen } from './screens/SyncScreen'
 import { UnlockScreen } from './screens/UnlockScreen'
 import { ChangePasswordScreen, SignInScreen } from './screens/SignInScreen'
@@ -53,6 +54,22 @@ function Tabs() {
   )
 }
 
+/** The app owner's tabs: no business, so none of the business tabs. */
+function PlatformTabs() {
+  const { can } = useAuth()
+  return (
+    <Tab.Navigator screenOptions={{ tabBarActiveTintColor: colors.primary, tabBarInactiveTintColor: colors.muted, headerTitleStyle: { fontWeight: '700' } }}>
+      {can({ permission: 'platform.tenants.view' }) && (
+        <>
+          <Tab.Screen name="Platform" component={PlatformHomeScreen} options={{ title: 'Platform', tabBarLabel: 'Home', tabBarIcon: ({ color }) => <TabIcon symbol="⌂" color={color} /> }} />
+          <Tab.Screen name="Businesses" component={BusinessesScreen} options={{ tabBarIcon: ({ color }) => <TabIcon symbol="▦" color={color} /> }} />
+        </>
+      )}
+      <Tab.Screen name="More" component={MoreScreen} options={{ tabBarIcon: ({ color }) => <TabIcon symbol="≡" color={color} /> }} />
+    </Tab.Navigator>
+  )
+}
+
 export function RootNavigator() {
   const { state } = useAuth()
   const queryClient = useQueryClient()
@@ -78,7 +95,7 @@ export function RootNavigator() {
         <Stack.Screen name="Tabs" component={ChangePasswordScreen} options={{ headerShown: false }} />
       ) : (
         <>
-          <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
+          <Stack.Screen name="Tabs" component={state.context.user.isPlatformAdmin ? PlatformTabs : Tabs} options={{ headerShown: false }} />
           <Stack.Screen name="Product" component={ProductScreen} options={({ route }) => ({ title: route.params.name })} />
           <Stack.Screen name="AddProduct" component={AddProductScreen} options={{ title: 'Add product' }} />
           <Stack.Screen name="RecordStock" component={RecordStockScreen} options={{ title: 'Record stock' }} />
@@ -91,6 +108,13 @@ export function RootNavigator() {
           <Stack.Screen name="Scan" component={ScanScreen} options={{ headerShown: false, presentation: 'fullScreenModal' }} />
           <Stack.Screen name="OfflineBill" component={OfflineBillScreen} options={{ title: 'Bill saved', headerBackVisible: false }} />
           <Stack.Screen name="Sync" component={SyncScreen} options={{ title: 'Sync' }} />
+          <Stack.Screen name="Business" component={BusinessScreen} options={({ route }) => ({ title: route.params.name })} />
+          <Stack.Screen name="BusinessFeatures" component={BusinessFeaturesScreen} options={({ route }) => ({ title: `Features · ${route.params.name}` })} />
+          <Stack.Screen name="BusinessUsers" component={BusinessUsersScreen} options={({ route }) => ({ title: `Users · ${route.params.name}` })} />
+          <Stack.Screen name="Plans" component={PlansScreen} options={{ title: 'Plans' }} />
+          <Stack.Screen name="System" component={SystemScreen} options={{ title: 'System' }} />
+          <Stack.Screen name="NewBusiness" component={NewBusinessScreen} options={{ title: 'New business' }} />
+          <Stack.Screen name="PlanEditor" component={PlanEditorScreen} options={({ route }) => ({ title: route.params?.code ? 'Edit plan' : 'New plan' })} />
         </>
       )}
     </Stack.Navigator>

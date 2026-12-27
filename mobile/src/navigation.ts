@@ -8,6 +8,9 @@ export type TabParamList = {
   Products: undefined
   Customers: undefined
   More: undefined
+  /** The app owner (Super Admin): the platform at a glance, and the businesses. */
+  Platform: undefined
+  Businesses: undefined
 }
 
 /** Screens opened on top of the tabs. */
@@ -30,6 +33,15 @@ export type RootStackParamList = {
   OfflineBill: { number: string; total: number; change?: number; customerName: string | null; customerPhone: string | null }
   /** Offline billing: what waits to be sent, and the PIN. */
   Sync: undefined
+  /** App owner screens: one business, its features and users; the plans; the server's health. */
+  Business: { tenantId: string; name: string }
+  BusinessFeatures: { tenantId: string; name: string }
+  BusinessUsers: { tenantId: string; name: string }
+  Plans: undefined
+  System: undefined
+  NewBusiness: undefined
+  /** A new plan, or the plan with this code. */
+  PlanEditor: { code: string } | undefined
 }
 
 export type RootScreenProps<T extends keyof RootStackParamList> = NativeStackScreenProps<RootStackParamList, T>

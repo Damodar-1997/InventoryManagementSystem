@@ -22,7 +22,7 @@ permission checks on the server, never only in the client.
 - A mobile sign-in (and every mobile refresh) succeeds only for a business user whose effective permissions contain
   `mobile.use`. Effective permissions are already filtered by the business's effective features, so this one check
   also covers `MOBILE_APP`.
-- Super Admins are refused (`403 mobile_not_allowed`).
+- Super Admins are refused (`403 mobile_not_allowed`). *Changed by ADR 0016: a Super Admin with two-factor sign-in may use the phone, with a short session.*
 - The check runs after the password and the two-factor code, so a mobile attempt never confirms a password on its own.
 - Access tokens issued to the app carry `ctp=mobile`. `TenantContextMiddleware` re-checks `mobile.use` on every
   request from such a token (the cached permission set, keyed by the tenant context version), except `/api/v1/auth`,

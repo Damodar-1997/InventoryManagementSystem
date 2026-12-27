@@ -25,6 +25,13 @@ export function MoreScreen() {
         {me.tenant?.code && <Row label="Business code" value={me.tenant.code} />}
       </Card>
 
+      {me.user.isPlatformAdmin && (
+        <Card>
+          <ListItem title="Plans" subtitle="Which features each plan gives" right="›" onPress={() => navigation.navigate('Plans')} />
+          <ListItem title="System" subtitle="Server, database and messages" right="›" onPress={() => navigation.navigate('System')} />
+        </Card>
+      )}
+
       {can({ feature: 'MOBILE_APP' }) && (
         <Card>
           <ListItem
@@ -43,7 +50,11 @@ export function MoreScreen() {
       )}
 
       <Card>
-        <Muted>Reports, settings, users and stock changes are on the web app.</Muted>
+        <Muted>
+          {me.user.isPlatformAdmin
+            ? 'The business profile, logo changes and the audit log are on the website.'
+            : 'Reports, settings and users are on the web app.'}
+        </Muted>
         {offline && <Muted>Opened without internet with your PIN. Your access is checked again when the internet is back.</Muted>}
         <Button
           label="Refresh my access"

@@ -64,7 +64,15 @@ public sealed record FeatureHistoryItem(
     DateTimeOffset ModifiedAt,
     string? Remarks);
 
-public sealed record PlanView(Guid Id, string Code, string Name, string? Description, bool IsDefault, IReadOnlyList<string> Features);
+/// <summary>A plan with the features it includes and how many businesses are on it.</summary>
+public sealed record PlanView(Guid Id, string Code, string Name, string? Description, bool IsDefault, IReadOnlyList<string> Features, int TenantCount = 0);
+
+/// <summary>
+/// Create or edit a plan (Plans page). <see cref="Code"/> is used only when creating. Core features are always included;
+/// every feature's requirements must be in the list too. Editing a plan does not change businesses already on it until
+/// the plan is applied to them again.
+/// </summary>
+public sealed record SavePlanRequest(string? Code, string Name, string? Description, bool IsDefault, IReadOnlyList<string>? Features);
 
 /// <summary>Super Admin feature management (docs/design/03 §4.2). Every change is one transaction with history and audit.</summary>
 public interface IFeatureManagementService
@@ -72,6 +80,10 @@ public interface IFeatureManagementService
     IReadOnlyList<FeatureCatalogItem> GetCatalog();
 
     Task<IReadOnlyList<PlanView>> ListPlansAsync(CancellationToken cancellationToken);
+
+    Task<Result<PlanView>> CreatePlanAsync(SavePlanRequest request, CancellationToken cancellationToken);
+
+    Task<Result<PlanView>> UpdatePlanAsync(string planCode, SavePlanRequest request, CancellationToken cancellationToken);
 
     Task<Result<TenantFeaturesView>> GetTenantFeaturesAsync(Guid tenantId, CancellationToken cancellationToken);
 

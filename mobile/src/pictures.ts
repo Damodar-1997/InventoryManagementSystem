@@ -37,3 +37,10 @@ export async function uploadPicture(productId: string, uri: string): Promise<Pro
   form.append('file', { uri, name: 'product.jpg', type: 'image/jpeg' } as unknown as Blob)
   return api.upload<ProductDetail>('PUT', `/api/v1/products/${productId}/image`, form)
 }
+
+/** Uploads a picture from the phone as a business's logo (Super Admin, when creating a business). */
+export async function uploadBusinessLogo(tenantId: string, uri: string): Promise<void> {
+  const form = new FormData()
+  form.append('file', { uri, name: 'logo.jpg', type: 'image/jpeg' } as unknown as Blob)
+  await api.upload('PUT', `/api/v1/platform/tenants/${tenantId}/logo`, form)
+}

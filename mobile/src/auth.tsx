@@ -18,7 +18,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loadContext = useCallback(async () => {
     const context = await api.getJson<MeContext>('/api/v1/me/context')
-    await saveAccess(context)
+    // The Super Admin (no business) never opens the app offline with a PIN: their access is not kept on the phone.
+    if (context.tenant) await saveAccess(context)
+    else await forgetOfflineAccess()
     await setSyncUser(context)
     setState({ status: 'signedIn', context, offline: false })
     void scheduleBackgroundSync(!!userFromContext(context)?.offlineAllowed)

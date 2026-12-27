@@ -747,6 +747,25 @@ Every export is recorded in the audit log. Cost columns are only in the file if 
 
 Only for the platform owner (Super Admin). The Super Admin cannot see any business's bills or stock.
 
+Menu: **Dashboard**, **Businesses**, **Plans**, **Features**, **System**, **Platform audit**.
+
+### Dashboard
+
+Opens first after sign-in.
+
+| Part | What it shows |
+|---|---|
+| **Businesses** | All businesses, and how many are new in the last 30 days. |
+| **Waiting for approval** | New sign-ups to approve. Click to see the list. |
+| **Active / Suspended** | How many of each. Click to see the list. |
+| **Business users** | All users of all businesses, and how many are active. |
+| **Signed in today** | Users who signed in today, and in the last 7 days. |
+| **Plans** | Click to open the Plans page. |
+| **Waiting for approval** list | Click a name to open the business. |
+| **Newest businesses** | The 5 newest. |
+| **Businesses on each plan** | How many businesses use each plan. |
+| **New business** / **New plan** | Buttons at the top right. They open the same forms as on the Businesses and Plans pages. |
+
 ### Businesses
 
 Every business on the platform.
@@ -759,6 +778,7 @@ Every business on the platform.
 | Tab or button | What it does |
 |---|---|
 | **Profile** | Business details and logo. |
+| **Usage** | Only numbers: users, branches, warehouses, products, customers, bills (and bills in the last 30 days), phones in use, pictures and the space they use, features on, last sign-in and last activity. You never see bills, customers or prices. |
 | **Users** | The business's users. |
 | **Features** | Switch each feature on or off. Switching off keeps the old data. |
 | **Apply a plan** | Set all switches to match a plan: **Basic** (billing with stock), **Standard** (billing, stock, purchases and money), **Complete** (everything). |
@@ -768,6 +788,34 @@ Every business on the platform.
 | **Suspend** | Blocks sign-in until reactivated. No data is removed. |
 | **Reactivate** | Users can work again. |
 | **Deactivate** | Final. Users can never sign in again. Records are kept. |
+
+### Plans
+
+A plan is a set of features. The **Default** plan is given to new sign-ups.
+
+| Button or box | What it does |
+|---|---|
+| **New plan** | Make a plan. |
+| **Edit** | Change a plan's name, description, features, or make it the default. |
+| **Code** | Short name in capitals, for example GOLD. Only for a new plan. It cannot be changed later. |
+| **Features** | Tick the features. Ticking one also ticks the features it needs. Unticking one also unticks the features that need it. **Product Management** is always on. |
+| **Make this the default plan** | New sign-ups get this plan. One plan is always the default. |
+
+Changing a plan does not change businesses already on it. Open the business → **Features** → **Apply a plan** to update it.
+
+### Features
+
+Every feature of the app: its area, what it **needs**, and which **plans** have it. You cannot change this list.
+
+### System
+
+| Part | What it shows |
+|---|---|
+| **Server** | App version, how it runs, when it started, server time. |
+| **Database** | **Working** or **Not answering**, the PostgreSQL version and the size. |
+| **Messages** | E-mails and WhatsApp messages waiting to go, and those not sent in the last 7 days, for all businesses. **Platform mailbox**: set up or not (used only for your own password-reset codes). |
+| **Pictures and files** | How many files and how much space they use. |
+| **Check again** | Loads the newest numbers. |
 
 ### Platform audit
 
@@ -783,7 +831,7 @@ The app for Android phones. It uses the **same account and the same data** as th
 
 - Your business needs the **Mobile Application** feature. It is in the **Standard** and **Complete** plans.
 - Your role must allow it. **Owner, Manager, Inventory Manager, Billing Operator** and **Staff** can use it. **Accountant** cannot.
-- The **Super Admin** uses the web app only.
+- The **Super Admin** can use the app too, after turning on **two-factor sign-in** on the website. See *Super Admin on the phone* below.
 - The Owner can stop one person: **User Management** → the user → **Permission exceptions** → **Deny** next to *Sign in to the mobile app*.
 
 If the mobile app is switched off for you, the app signs you out and shows: *"You are not allowed to use the mobile app. Ask your Owner to switch it on for you."*
@@ -998,9 +1046,25 @@ Menu: **Offline sync**. For the **Owner** and **Managers**, when the business ha
 | **Waiting** | How many need your decision. |
 | **Switch off** | For a lost or changed phone. It cannot bill without internet any more. Bills it made before still come to you. This cannot be undone. |
 
+### Super Admin on the phone
+
+First turn on **two-factor sign-in** on the website (**My account**). Then sign in on the phone with your user name, password and the **code from your authenticator app**. The phone does not keep you signed in for long: if you do not open it for 7 days you sign in again, and always after 30 days. There is no PIN and no work without internet for the Super Admin.
+
+| Tab or screen | What it does |
+|---|---|
+| **Home** | **+ New business** and **+ New plan** at the top, then the platform dashboard: businesses (waiting, active, suspended), users, who signed in today, waiting and newest businesses, businesses on each plan. |
+| **Businesses** | All businesses. **Search** by name or code. Choose **All, Waiting, Active, Suspended, Closed**. Tap one to open it. **+ New business**: the same boxes as on the website (legal name, business name, business code, plan, logo from the camera or the gallery, and the owner account with a temporary password). |
+| **One business** | **Approve / Reject**, **Suspend**, **Reactivate**, **Close for good** (with a reason), its **Usage** (numbers only) and contact details. |
+| **Features** | A switch for each feature. If a feature needs others, or others need it, the app asks first. **Plan**: choose a plan, then **Apply plan**. |
+| **Users** | The business's users. Tap one to set a **temporary password**. |
+| **More → Plans** | The plans and their features. **+ New plan** and **Edit plan**: code (new plan only), name, description, default plan, and a switch for each feature. Switching one on also switches on what it needs. |
+| **More → System** | Server, database, messages, pictures. |
+
+Changing the business profile and logo later, and the audit log, are only on the website.
+
 ### Only on the web app
 
-Reports, stock changes (damage, counts, corrections), cancelling bills, settings, users and the audit log. Use a computer for these.
+Reports, stock counts, cancelling bills, settings, users and the audit log. Use a computer for these.
 
 ---
 

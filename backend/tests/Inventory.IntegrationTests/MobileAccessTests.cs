@@ -36,16 +36,23 @@ public class MobileAccessTests(PostgresApi api)
     }
 
     [Fact]
-    public async Task The_super_admin_cannot_use_the_mobile_app()
+    public async Task The_super_admin_uses_the_mobile_app_with_the_authenticator_code_and_a_short_session()
     {
         api.RequireDatabase();
         using var anonymous = api.CreateClient();
 
-        // Without the code the answer is the same as on the web: the mobile check never confirms a password on its own.
+        // Without the code the answer is the same as on the web.
         await MobileSignInAsync(anonymous, PostgresApi.SuperAdminUserName, PostgresApi.SuperAdminPassword)
             .ShouldFailAsync(HttpStatusCode.Unauthorized, "two_factor_required");
-        await MobileSignInAsync(anonymous, PostgresApi.SuperAdminUserName, PostgresApi.SuperAdminPassword, api.SuperAdminCode())
-            .ShouldFailAsync(HttpStatusCode.Forbidden, "mobile_not_allowed");
+        var tokens = await ReadAsync(await MobileSignInAsync(anonymous, PostgresApi.SuperAdminUserName, PostgresApi.SuperAdminPassword, api.SuperAdminCode()));
+        tokens.GetProperty("refreshToken").GetString().ShouldNotBeNullOrEmpty();
+
+        // As short as a web session, not the 30 days a business phone gets.
+        tokens.GetProperty("refreshTokenExpiresAt").GetDateTimeOffset().ShouldBeLessThan(DateTimeOffset.UtcNow.AddDays(15));
+
+        using var mobile = api.ClientWith(tokens.GetProperty("accessToken").GetString());
+        (await mobile.GetAsync(U("/api/v1/platform/dashboard"), Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await mobile.GetAsync(U("/api/v1/products"), Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
     [Fact]

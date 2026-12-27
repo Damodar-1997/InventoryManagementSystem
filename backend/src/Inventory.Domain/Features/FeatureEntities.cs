@@ -109,6 +109,14 @@ public sealed class FeaturePlan
         IsDefault = isDefault;
         UpdatedAt = now;
     }
+
+    /// <summary>Super Admin edits the plan's name and description (Plans page). The code never changes.</summary>
+    public void Rename(string name, string? description, DateTimeOffset now)
+    {
+        Name = name;
+        Description = description;
+        UpdatedAt = now;
+    }
 }
 
 /// <summary>Whether a plan includes a feature (platform.plan_features).</summary>

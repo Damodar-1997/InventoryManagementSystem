@@ -240,6 +240,74 @@ export interface PlanView {
   description: string | null
   isDefault: boolean
   features: string[]
+  /** How many businesses are on this plan. */
+  tenantCount?: number
+}
+
+/** POST /api/v1/platform/plans and PUT /api/v1/platform/plans/{code}. Core features are added by the server. */
+export interface SavePlanRequest {
+  code?: string | null
+  name: string
+  description: string | null
+  isDefault: boolean
+  features: string[]
+}
+
+/** GET /api/v1/platform/features */
+export interface FeatureCatalogItem {
+  code: string
+  name: string
+  module: string
+  description: string | null
+  isCore: boolean
+  sortOrder: number
+  /** AND of OR groups: every group needs one of its features. */
+  requiresAll: string[][]
+}
+
+// ---- Platform overview (Super Admin) ---------------------------------------------------------------------------
+
+/** GET /api/v1/platform/dashboard. Counts only; no business data. */
+export interface PlatformDashboard {
+  businesses: { total: number; pending: number; active: number; suspended: number; deactivated: number; newLast30Days: number }
+  users: { total: number; active: number; signedInToday: number; signedInLast7Days: number }
+  /** planCode null: businesses with no plan. */
+  plans: { planCode: string | null; planName: string | null; tenants: number }[]
+  waiting: TenantSummary[]
+  newest: TenantSummary[]
+}
+
+/** GET /api/v1/platform/tenants/{id}/usage. Counts, storage and last activity only. */
+export interface TenantUsage {
+  tenantId: string
+  users: number
+  activeUsers: number
+  branches: number
+  warehouses: number
+  products: number
+  activeProducts: number
+  customers: number
+  invoices: number
+  invoicesLast30Days: number
+  devices: number
+  storedFiles: number
+  storageBytes: number
+  featuresOn: number
+  lastSignInAt: string | null
+  lastActivityAt: string | null
+}
+
+/** GET /api/v1/platform/system */
+export interface SystemStatus {
+  appVersion: string
+  environment: string
+  serverTime: string
+  startedAt: string
+  database: { ok: boolean; version: string | null; sizeBytes: number | null; problem: string | null }
+  messages: { emailsWaiting: number; emailsFailedLast7Days: number; whatsAppWaiting: number; whatsAppFailedLast7Days: number }
+  storedFiles: number
+  storageBytes: number
+  platformEmailConfigured: boolean
 }
 
 // ---- Audit -----------------------------------------------------------------------------------------------------

@@ -22,6 +22,7 @@ import { api, errorMessage } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
 import { FeaturesPanel } from './FeaturesPanel'
 import { TenantStatusBadge } from './TenantsPage'
+import { UsagePanel } from './UsagePanel'
 
 /** The status changes the server allows from each status (Domain TenantLifecycle). */
 const transitions: Record<TenantStatus, { to: TenantStatus; label: string; danger?: boolean }[]> = {
@@ -117,6 +118,7 @@ export function TenantDetailPage() {
                     </Card>
                   ),
                 },
+                { value: 'usage', label: 'Usage', content: <UsagePanel tenantId={tenantId} /> },
                 { value: 'features', label: 'Features', content: <FeaturesPanel tenantId={tenantId} /> },
                 { value: 'users', label: 'Users', content: <TenantUsers tenantId={tenantId} /> },
                 ...(has('platform.audit.view')
@@ -140,6 +142,7 @@ function StatusActions({ tenant }: { tenant: TenantDetail }) {
     onSuccess: (detail) => {
       queryClient.setQueryData(['platform', 'tenants', tenant.id, 'detail'], detail)
       void queryClient.invalidateQueries({ queryKey: ['platform', 'tenants', 'list'] })
+      void queryClient.invalidateQueries({ queryKey: ['platform', 'dashboard'] })
       setTarget(null)
       setReason('')
     },

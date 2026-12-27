@@ -1,9 +1,11 @@
+using Inventory.API.Diagnostics;
 using Inventory.API.Infrastructure;
 using Inventory.API.Security;
 using Inventory.Application.Abstractions;
 using Inventory.Application.Administration;
 using Inventory.Application.Audit;
 using Inventory.Application.Features;
+using Inventory.Application.Platform;
 using Inventory.Application.Tenancy;
 using Inventory.Domain.Authorization;
 using Inventory.Shared.Paging;
@@ -29,6 +31,29 @@ internal static class PlatformEndpoints
 
         platform.MapGet("/plans", async (IFeatureManagementService features, CancellationToken ct) => TypedResults.Ok(await features.ListPlansAsync(ct)))
             .RequirePermission(PermissionCodes.PlatformTenantsView);
+
+        platform.MapPost("/plans", async (SavePlanRequest body, IFeatureManagementService features, CancellationToken ct) =>
+            {
+                var result = await features.CreatePlanAsync(body, ct);
+                return result.IsSuccess ? Results.Created($"/api/v1/platform/plans/{result.Value.Code}", result.Value) : ResultHttp.Problem(result.Error!);
+            })
+            .RequirePermission(PermissionCodes.PlatformPlansManage)
+            .WithSummary("Create a plan. Its features must include their own requirements.");
+
+        platform.MapPut("/plans/{planCode}", async (string planCode, SavePlanRequest body, IFeatureManagementService features, CancellationToken ct) =>
+                (await features.UpdatePlanAsync(planCode, body, ct)).ToHttp())
+            .RequirePermission(PermissionCodes.PlatformPlansManage)
+            .WithSummary("Edit a plan. Businesses already on it change only when the plan is applied to them again.");
+
+        platform.MapGet("/dashboard", async (IPlatformOverviewService overview, CancellationToken ct) =>
+                TypedResults.Ok(await overview.GetDashboardAsync(ct)))
+            .RequirePermission(PermissionCodes.PlatformTenantsView)
+            .WithSummary("Counts of businesses and users across the platform, and the businesses waiting for approval.");
+
+        platform.MapGet("/system", async (IPlatformOverviewService overview, IHostEnvironment environment, CancellationToken ct) =>
+                TypedResults.Ok(await overview.GetSystemStatusAsync(SystemInfo.Current.Version.Split('+')[0], environment.EnvironmentName, ct)))
+            .RequirePermission(PermissionCodes.PlatformTenantsView)
+            .WithSummary("Server health: database, message queues and stored files.");
 
         var tenants = platform.MapGroup("/tenants");
 
@@ -56,6 +81,11 @@ internal static class PlatformEndpoints
                 (await service.ChangeStatusAsync(tenantId, body, ct)).ToHttp())
             .RequirePermission(PermissionCodes.PlatformTenantsManage)
             .WithSummary("Approve, suspend, reactivate or deactivate a tenant. Data is never deleted.");
+
+        tenants.MapGet("/{tenantId:guid}/usage", async (Guid tenantId, IPlatformOverviewService overview, CancellationToken ct) =>
+                (await overview.GetUsageAsync(tenantId, ct)).ToHttp())
+            .RequirePermission(PermissionCodes.PlatformTenantsView)
+            .WithSummary("How much a business uses the app: counts, storage and last activity only.");
 
         tenants.MapGet("/{tenantId:guid}/features", async (Guid tenantId, IFeatureManagementService features, CancellationToken ct) =>
                 (await features.GetTenantFeaturesAsync(tenantId, ct)).ToHttp())

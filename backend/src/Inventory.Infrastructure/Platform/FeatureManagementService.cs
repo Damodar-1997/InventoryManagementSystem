@@ -16,7 +16,7 @@ namespace Inventory.Infrastructure.Platform;
 /// Runs in system scope (Super Admin). Switching a feature only flips <c>tenant_features</c>: no module data is
 /// touched, so switching it back on shows all history again (critical test #13).
 /// </remarks>
-internal sealed class FeatureManagementService(
+internal sealed partial class FeatureManagementService(
     InventoryDbContext db,
     ITenantContext context,
     IFeatureGate gate,
@@ -36,10 +36,118 @@ internal sealed class FeatureManagementService(
         var included = await db.PlanFeatureSet.AsNoTracking().Where(pf => pf.IsIncluded)
             .Join(db.FeatureSet, pf => pf.FeatureId, f => f.Id, (pf, f) => new { pf.PlanId, f.Code, f.SortOrder })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
+        var tenantCounts = await db.TenantSet.AsNoTracking().Where(t => t.PlanId != null)
+            .GroupBy(t => t.PlanId)
+            .Select(g => new { PlanId = g.Key, Count = g.Count() })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
         return plans.Select(p => new PlanView(
                 p.Id, p.Code, p.Name, p.Description, p.IsDefault,
-                included.Where(i => i.PlanId == p.Id).OrderBy(i => i.SortOrder).Select(i => i.Code).ToList()))
+                included.Where(i => i.PlanId == p.Id).OrderBy(i => i.SortOrder).Select(i => i.Code).ToList(),
+                tenantCounts.Where(c => c.PlanId == p.Id).Sum(c => c.Count)))
             .ToList();
+    }
+
+    public async Task<Result<PlanView>> CreatePlanAsync(SavePlanRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var code = (request.Code ?? string.Empty).Trim().ToUpperInvariant();
+        if (!PlanCodePattern().IsMatch(code))
+        {
+            return Error.Validation("Plan code must be 2–30 capital letters, digits or _ and start with a letter.",
+                new Dictionary<string, object?> { ["field"] = "code" });
+        }
+
+        if (await db.FeaturePlanSet.AnyAsync(p => p.Code == code, cancellationToken).ConfigureAwait(false))
+        {
+            return Error.Conflict(ErrorCodes.Conflict, "A plan with this code already exists.");
+        }
+
+        var checkedRequest = CheckPlan(request);
+        if (checkedRequest.IsFailure)
+        {
+            return checkedRequest.Error!;
+        }
+
+        var (name, description, target) = checkedRequest.Value;
+        var now = clock.UtcNow;
+        var plan = FeaturePlan.Create(code, name, description, isDefault: false, now);
+        var features = await db.FeatureSet.ToListAsync(cancellationToken).ConfigureAwait(false);
+        await db.InTransactionAsync(async ct =>
+        {
+            db.FeaturePlanSet.Add(plan);
+            foreach (var feature in features)
+            {
+                db.PlanFeatureSet.Add(PlanFeature.Create(plan.Id, feature.Id, target.Contains(feature.Code)));
+            }
+
+            if (request.IsDefault)
+            {
+                await MakeDefaultAsync(plan, now, ct).ConfigureAwait(false);
+            }
+
+            audit.Record(AuditActions.PlanCreated, "plan", plan.Id,
+                newValues: new { plan = code, name, isDefault = request.IsDefault, features = target.Order(StringComparer.Ordinal).ToArray() });
+            await db.SaveChangesAsync(ct).ConfigureAwait(false);
+            return true;
+        }, cancellationToken).ConfigureAwait(false);
+
+        return await PlanViewAsync(plan.Code, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<Result<PlanView>> UpdatePlanAsync(string planCode, SavePlanRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var code = (planCode ?? string.Empty).Trim().ToUpperInvariant();
+        var plan = await db.FeaturePlanSet.FirstOrDefaultAsync(p => p.Code == code, cancellationToken).ConfigureAwait(false);
+        if (plan is null)
+        {
+            return Error.NotFound("Plan");
+        }
+
+        if (plan.IsDefault && !request.IsDefault)
+        {
+            return Error.Rule(ErrorCodes.ValidationFailed, "One plan must always be the default. Make another plan the default instead.");
+        }
+
+        var checkedRequest = CheckPlan(request);
+        if (checkedRequest.IsFailure)
+        {
+            return checkedRequest.Error!;
+        }
+
+        var (name, description, target) = checkedRequest.Value;
+        var before = await PlanViewAsync(code, cancellationToken).ConfigureAwait(false);
+        var now = clock.UtcNow;
+        var features = await db.FeatureSet.ToListAsync(cancellationToken).ConfigureAwait(false);
+        var rows = await db.PlanFeatureSet.Where(pf => pf.PlanId == plan.Id).ToDictionaryAsync(pf => pf.FeatureId, cancellationToken).ConfigureAwait(false);
+        await db.InTransactionAsync(async ct =>
+        {
+            plan.Rename(name, description, now);
+            foreach (var feature in features)
+            {
+                if (rows.TryGetValue(feature.Id, out var row))
+                {
+                    row.SetIncluded(target.Contains(feature.Code));
+                }
+                else
+                {
+                    db.PlanFeatureSet.Add(PlanFeature.Create(plan.Id, feature.Id, target.Contains(feature.Code)));
+                }
+            }
+
+            if (request.IsDefault && !plan.IsDefault)
+            {
+                await MakeDefaultAsync(plan, now, ct).ConfigureAwait(false);
+            }
+
+            audit.Record(AuditActions.PlanUpdated, "plan", plan.Id,
+                oldValues: before.IsSuccess ? new { before.Value.Name, before.Value.Description, before.Value.IsDefault, before.Value.Features } : null,
+                newValues: new { name, description, isDefault = request.IsDefault, features = target.Order(StringComparer.Ordinal).ToArray() });
+            await db.SaveChangesAsync(ct).ConfigureAwait(false);
+            return true;
+        }, cancellationToken).ConfigureAwait(false);
+
+        return await PlanViewAsync(code, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<Result<TenantFeaturesView>> GetTenantFeaturesAsync(Guid tenantId, CancellationToken cancellationToken)
@@ -175,6 +283,62 @@ internal sealed class FeatureManagementService(
     }
 
     private static IEnumerable<string> CoreCodes => FeatureCatalog.All.Where(f => f.IsCore).Select(f => f.Code);
+
+    [System.Text.RegularExpressions.GeneratedRegex("^[A-Z][A-Z0-9_]{1,29}$")]
+    private static partial System.Text.RegularExpressions.Regex PlanCodePattern();
+
+    /// <summary>Name, description and the full feature set (core added) of a plan, or why it cannot be saved.</summary>
+    private static Result<(string Name, string? Description, HashSet<string> Features)> CheckPlan(SavePlanRequest request)
+    {
+        var name = (request.Name ?? string.Empty).Trim();
+        if (name.Length is 0 or > 100)
+        {
+            return Error.Validation("Plan name is required (up to 100 letters).",
+                new Dictionary<string, object?> { ["field"] = "name" });
+        }
+
+        var description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
+        if (description is { Length: > 500 })
+        {
+            return Error.Validation("Description can be up to 500 letters.",
+                new Dictionary<string, object?> { ["field"] = "description" });
+        }
+
+        var asked = (request.Features ?? []).Select(f => (f ?? string.Empty).Trim().ToUpperInvariant()).Where(f => f.Length > 0).ToHashSet(StringComparer.Ordinal);
+        var unknown = asked.Where(f => !FeatureCatalog.Graph.Contains(f)).Order(StringComparer.Ordinal).ToArray();
+        if (unknown.Length > 0)
+        {
+            return new Error(ErrorCodes.UnknownFeature, $"There is no feature {string.Join(", ", unknown)}.", ErrorType.Validation);
+        }
+
+        var target = asked.Concat(CoreCodes).ToHashSet(StringComparer.Ordinal);
+        var effective = FeatureCatalog.Graph.Effective(target);
+        if (!effective.SetEquals(target))
+        {
+            return Error.Rule(ErrorCodes.MissingDependencies, "Some features need other features that the plan does not include.",
+                new Dictionary<string, object?> { ["features"] = target.Except(effective).Order(StringComparer.Ordinal).ToArray() });
+        }
+
+        return (name, description, target);
+    }
+
+    /// <summary>Only one plan is the default (used for new sign-ups).</summary>
+    private async Task MakeDefaultAsync(FeaturePlan plan, DateTimeOffset now, CancellationToken ct)
+    {
+        var others = await db.FeaturePlanSet.Where(p => p.IsDefault && p.Id != plan.Id).ToListAsync(ct).ConfigureAwait(false);
+        foreach (var other in others)
+        {
+            other.SetDefault(false, now);
+        }
+
+        plan.SetDefault(true, now);
+    }
+
+    private async Task<Result<PlanView>> PlanViewAsync(string code, CancellationToken ct)
+    {
+        var view = (await ListPlansAsync(ct).ConfigureAwait(false)).FirstOrDefault(p => p.Code == code);
+        return view is null ? Error.NotFound("Plan") : view;
+    }
 
     private async Task<Result<FeatureChangeResult>> ApplyAsync(
         Tenant tenant, TenantFeatureState state, IReadOnlyList<FeatureChange> changes, string? remarks, CancellationToken cancellationToken)

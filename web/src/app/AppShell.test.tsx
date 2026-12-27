@@ -109,7 +109,14 @@ describe('signing in and out', () => {
           : problem(401, 'two_factor_required', 'Enter the code from your authenticator app.')
       },
       'GET /api/v1/me/context': () => json(platformContext(['platform.tenants.view'])),
-      'GET /api/v1/platform/tenants': () => json({ items: [], page: 1, pageSize: 25, totalCount: 0 }),
+      'GET /api/v1/platform/dashboard': () =>
+        json({
+          businesses: { total: 0, pending: 0, active: 0, suspended: 0, deactivated: 0, newLast30Days: 0 },
+          users: { total: 0, active: 0, signedInToday: 0, signedInLast7Days: 0 },
+          plans: [],
+          waiting: [],
+          newest: [],
+        }),
     })
     renderApp('/login')
     const user = userEvent.setup()
@@ -121,7 +128,7 @@ describe('signing in and out', () => {
     await user.type(screen.getByLabelText('Authenticator code'), '123 456')
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
 
-    expect(await screen.findByRole('heading', { name: 'Businesses' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Platform dashboard' })).toBeInTheDocument()
     expect(attempts).toBe(2)
     const last = fetch.mock.calls.filter(([url]) => String(url).endsWith('/auth/login')).at(-1)
     expect(JSON.parse(String(last?.[1]?.body))).toMatchObject({ twoFactorCode: '123456' })
@@ -234,15 +241,22 @@ describe('menus and pages follow the business features and user permissions', ()
     await waitFor(() => expect(navLabels()).toEqual(['Dashboard', 'Products']))
   })
 
-  it('sends a platform administrator to the business list, with the platform menu', async () => {
+  it('sends a platform administrator to the platform dashboard, with the platform menu', async () => {
     signIn({ user: { id: 'sa-1', fullName: 'Platform Admin', userName: 'superadmin', tenantId: null, isPlatformAdmin: true } })
     mockApi({
       'GET /api/v1/me/context': () => json(platformContext(['platform.tenants.view', 'platform.audit.view'])),
-      'GET /api/v1/platform/tenants': () => json({ items: [], page: 1, pageSize: 25, totalCount: 0 }),
+      'GET /api/v1/platform/dashboard': () =>
+        json({
+          businesses: { total: 0, pending: 0, active: 0, suspended: 0, deactivated: 0, newLast30Days: 0 },
+          users: { total: 0, active: 0, signedInToday: 0, signedInLast7Days: 0 },
+          plans: [],
+          waiting: [],
+          newest: [],
+        }),
     })
     renderApp('/')
-    expect(await screen.findByRole('heading', { name: 'Businesses' })).toBeInTheDocument()
-    expect(navLabels()).toEqual(['Businesses', 'Platform audit'])
+    expect(await screen.findByRole('heading', { name: 'Platform dashboard' })).toBeInTheDocument()
+    expect(navLabels()).toEqual(['Dashboard', 'Businesses', 'Plans', 'Features', 'System', 'Platform audit'])
     expect(screen.getByTestId('context-label')).toHaveTextContent('Platform administration')
     expect(queryClient.getQueryData(['me', 'context'])).toBeDefined()
   })

@@ -7,6 +7,7 @@ using Inventory.Application.Catalog;
 using Inventory.Application.Features;
 using Inventory.Application.Identity;
 using Inventory.Application.Notifications;
+using Inventory.Application.Platform;
 using Inventory.Application.Reports;
 using Inventory.Application.Stock;
 using Inventory.Application.Sync;
@@ -82,6 +83,7 @@ public static class DependencyInjection
         services.AddScoped<IFeatureManagementService, FeatureManagementService>();
         services.AddScoped<TenantProvisioner>();
         services.AddScoped<ITenantService, TenantService>();
+        services.AddScoped<IPlatformOverviewService, PlatformOverviewService>();
         services.AddScoped<IUserAdminService, UserAdminService>();
         services.AddScoped<IMeService, MeService>();
         services.AddScoped<IAuditQueryService, AuditQueryService>();

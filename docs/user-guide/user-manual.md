@@ -60,6 +60,11 @@
 33. [Create a business](#33-create-a-business)
 34. [Switch features on or off](#34-switch-features-on-or-off)
 35. [Suspend or reactivate a business](#35-suspend-or-reactivate-a-business)
+35a. [See the platform dashboard](#35a-see-the-platform-dashboard)
+35b. [See how much a business uses the app](#35b-see-how-much-a-business-uses-the-app)
+35c. [Make or change a plan](#35c-make-or-change-a-plan)
+35d. [Check the server](#35d-check-the-server)
+35e. [Use the phone app as Super Admin](#35e-use-the-phone-app-as-super-admin)
 
 **Part I: Mobile app**
 36. [Let a person use the mobile app](#36-let-a-person-use-the-mobile-app)
@@ -521,7 +526,7 @@ Only for the platform owner.
 
 ## 32. Approve a new business
 
-1. Menu **Businesses** → **Status: Waiting for approval**.
+1. Menu **Dashboard** → tap the **Waiting for approval** box. Or menu **Businesses** → **Status: Waiting for approval**.
 2. Open the business.
 3. Click **Approve** (or **Reject**).
 
@@ -549,6 +554,53 @@ Switching off never deletes data. It comes back when you switch on again.
 3. Click **Reactivate** to allow them again.
 
 > **Deactivate** is final. Use it only when a business closes for ever.
+
+## 35a. See the platform dashboard
+
+1. Sign in. The **Dashboard** opens first.
+2. You see how many businesses there are: **waiting**, **active**, **suspended**. You also see how many users signed in today.
+3. Click a box to open that list of businesses.
+4. **Waiting for approval** and **Newest businesses** are listed below. Click a name to open it.
+5. The **New business** and **New plan** buttons are at the top right (on the phone: at the top of **Home**).
+
+## 35b. See how much a business uses the app
+
+1. Menu **Businesses** → open the business → **Usage**.
+2. You see the number of users, products, customers and bills, the space its pictures use, and when someone last signed in.
+
+You see only numbers. You never see the bills, customers or prices of a business.
+
+## 35c. Make or change a plan
+
+1. Menu **Plans**.
+2. Click **New plan**, or **Edit** on a plan.
+3. Type the **Code** (only for a new plan, for example GOLD) and the **Name**.
+4. Tick the features. When you tick one, the features it needs are ticked too.
+5. Tick **Make this the default plan** if new sign-ups should get this plan.
+6. Click **Create plan** or **Save plan**.
+
+> Changing a plan does **not** change businesses already on it. To update a business: open it → **Features** → **Apply a plan**.
+
+Menu **Features** lists every feature, what it needs, and which plans have it.
+
+## 35d. Check the server
+
+1. Menu **System**.
+2. Check that **Database** says **Working**.
+3. If e-mails or WhatsApp messages were **not sent**, tell the business to check its e-mail or WhatsApp settings.
+4. Click **Check again** to see the newest numbers.
+
+## 35e. Use the phone app as Super Admin
+
+1. First turn on **two-factor sign-in** on the website (task 31). The phone app needs it.
+2. On the phone, type your user name, password and the **code from your authenticator app**.
+3. **Home** shows the dashboard. **Businesses** shows all businesses.
+4. Tap a business to **Approve**, **Suspend** or **Reactivate** it, see its **Usage**, switch **Features** on or off, or set a **temporary password** for a user.
+5. **Businesses** → **+ New business**: type the business details, the plan, a logo if you want, and the owner account. Tap **Create business**.
+6. **More** → **Plans** → **+ New plan**, or **Edit plan** on a plan. Switch the features on, then tap **Create plan** or **Save plan**.
+7. **More** → **System** to check the server.
+
+If you do not open the app for 7 days, you must sign in again (and always after 30 days). Changing a business's details or logo later, and the audit log, are only on the website.
 
 ---
 

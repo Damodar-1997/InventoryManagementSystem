@@ -7,6 +7,9 @@ import {
   FileText,
   History,
   LayoutDashboard,
+  Layers,
+  Server,
+  ToggleRight,
   type LucideIcon,
   Package,
   ReceiptIndianRupee,
@@ -59,7 +62,11 @@ export const navigation: readonly NavItem[] = [
 
 /** Platform (Super Admin) menu. Platform users belong to no business, so the tenant menu above is empty for them. */
 export const platformNavigation: readonly NavItem[] = [
+  { label: 'Dashboard', path: '/platform', icon: LayoutDashboard, permission: 'platform.tenants.view', phase: 1 },
   { label: 'Businesses', path: '/platform/tenants', icon: Building, permission: 'platform.tenants.view', phase: 1 },
+  { label: 'Plans', path: '/platform/plans', icon: Layers, permission: 'platform.tenants.view', phase: 1 },
+  { label: 'Features', path: '/platform/features', icon: ToggleRight, permission: 'platform.tenants.view', phase: 1 },
+  { label: 'System', path: '/platform/system', icon: Server, permission: 'platform.tenants.view', phase: 1 },
   { label: 'Platform audit', path: '/platform/audit', icon: History, permission: 'platform.audit.view', phase: 1 },
 ]
 

@@ -2,7 +2,7 @@ import { type CreateTenantRequest, type PagedResult, type PictureView, type Plan
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, Search } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { EmptyState, PageHeader, Pagination, QueryState } from '@/components/common'
 import { Alert } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -29,10 +29,13 @@ export function TenantStatusBadge({ status }: { status: TenantStatus }) {
 export function TenantsPage() {
   const { has } = useCan()
   const [search, setSearch] = useState('')
-  const [status, setStatus] = useState('')
+  // The dashboard links here with ?status=pending and so on.
+  const [searchParams] = useSearchParams()
+  const [status, setStatus] = useState(() => searchParams.get('status') ?? '')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(25)
-  const [creating, setCreating] = useState(false)
+  // The dashboard's New business button opens the form at once (?new=1).
+  const [creating, setCreating] = useState(() => searchParams.get('new') === '1')
 
   const params = { search: search.trim() || undefined, status: status || undefined, page, pageSize }
   const tenants = useQuery({

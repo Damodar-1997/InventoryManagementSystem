@@ -22,3 +22,16 @@ export function formatDateTime(value: string | null | undefined): string {
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? value : dateTime.format(date)
 }
+
+/** "0 B", "12.4 KB", "3.1 MB", "1.2 GB" (1 KB = 1024 bytes). */
+export function formatBytes(bytes: number | null | undefined): string {
+  if (bytes === null || bytes === undefined) return '—'
+  const units = ['B', 'KB', 'MB', 'GB', 'TB']
+  let value = bytes
+  let unit = 0
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024
+    unit++
+  }
+  return unit === 0 ? `${value} B` : `${value.toFixed(value < 10 ? 1 : 0)} ${units[unit]}`
+}

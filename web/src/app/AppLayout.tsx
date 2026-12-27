@@ -17,7 +17,7 @@ function NavList({ items, onNavigate }: { items: readonly NavItem[]; onNavigate:
         <li key={item.path}>
           <NavLink
             to={item.path}
-            end={item.path === '/'}
+            end={item.path === '/' || item.path === '/platform'}
             onClick={onNavigate}
             className={({ isActive }) =>
               cn(
