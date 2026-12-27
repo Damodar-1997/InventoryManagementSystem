@@ -379,7 +379,7 @@ All stock details of one product.
 | **Expired stock** | Expired stock removed from the shelf. |
 | **Correction** | Fix a mistake. A plus number adds stock; a minus number (like -5) removes it. |
 
-**Boxes:** Type, Warehouse, Date, Reason (or Note), then products with Quantity, Unit, Cost per unit, and Batch and Expiry if used.
+**Boxes:** Type, Warehouse, Date, Reason (or Note), then products with Quantity, Unit, Cost per unit, and Batch and Expiry if used. When you search for a product, each one shows its **picture** (or its first letters if it has none), and so does each product line.
 
 - Saving a document changes stock at once.
 - To undo it, open it and click **Cancel document**. The stock goes back, and both stay on record.

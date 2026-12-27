@@ -183,7 +183,7 @@ Opening stock is the stock you have on the day you start using the app.
 Use this for goods that are not a sale or a purchase.
 
 1. Menu **Inventory** → **Record stock**.
-2. Choose the **Type**:
+2. Choose the **Type** (**Stock in** is already chosen):
    - **Stock in**: goods received without a purchase bill, like a gift.
    - **Stock out**: goods used or given away, like samples.
    - **Damage**: broken or spoiled goods.

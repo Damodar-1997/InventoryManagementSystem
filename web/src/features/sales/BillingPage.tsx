@@ -24,6 +24,7 @@ import { Checkbox, Field, Input, Select } from '@/components/ui/form'
 import { useMeContext } from '@/lib/access'
 import { api, errorMessage } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { ProductInitials } from '../products/ProductThumb'
 import { fieldErrors, formatMoney, parseAmount } from '../products/queries'
 import { useDebounced } from '../inventory/hooks'
 import { formatQty, inventoryKeys, shortages } from '../inventory/queries'
@@ -855,7 +856,7 @@ function ProductTile({ product, line, onAdd, onStep, onQuantity, onSettle }: {
       className={cn('flex flex-col overflow-hidden rounded-xl border bg-card shadow-xs transition', line && 'border-primary ring-1 ring-primary')}
     >
       <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-white">
-        {image ? <img src={image} alt="" className="absolute inset-0 size-full object-contain p-2" /> : <TilePlaceholder name={product.name} />}
+        {image ? <img src={image} alt="" className="absolute inset-0 size-full object-contain p-2" /> : <ProductInitials name={product.name} className="text-3xl" />}
         {out && <span className="absolute bottom-2 left-2 rounded bg-danger px-1.5 py-0.5 text-xs font-medium text-danger-foreground">Out of stock</span>}
       </div>
       <div className="flex flex-1 flex-col gap-1 p-3">
@@ -893,28 +894,6 @@ function ProductTile({ product, line, onAdd, onStep, onQuantity, onSettle }: {
       </div>
     </div>
   )
-}
-
-const tileColours = [
-  'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-200',
-  'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200',
-  'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200',
-  'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200',
-  'bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-200',
-  'bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-200',
-]
-
-/** No picture: the product's initials on a colour picked from its name, so tiles stay easy to tell apart. */
-function TilePlaceholder({ name }: { name: string }) {
-  const initials = name
-    .split(/\s+/)
-    .filter((word) => /\p{L}/u.test(word))
-    .slice(0, 2)
-    .map((word) => word[0]!.toUpperCase())
-    .join('')
-  let hash = 0
-  for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) | 0
-  return <div className={cn('flex size-full items-center justify-center text-3xl font-semibold', tileColours[Math.abs(hash) % tileColours.length])}>{initials || '•'}</div>
 }
 
 /** True once the element has come near the screen, so pictures load only for tiles that are seen. */

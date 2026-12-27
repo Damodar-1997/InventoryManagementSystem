@@ -398,6 +398,8 @@ export interface ProductLookupItem {
   /** Set when q was a barcode: the code, and the pack unit it belongs to (null = base unit). */
   matchedBarcode: string | null
   matchedUnitId: string | null
+  /** The product's picture (changes when the picture changes); null when there is none. */
+  imageId: string | null
 }
 
 export interface ProductUnitView {
@@ -440,6 +442,8 @@ export interface ProductDetail {
   trackExpiry: boolean
   status: ProductStatus
   hasImage: boolean
+  /** The picture's id (changes when the picture changes); null when there is none. */
+  imageId: string | null
   units: ProductUnitView[]
   barcodes: ProductBarcodeView[]
   /** Send back on update; a 409 concurrent_edit means someone else saved in between. */

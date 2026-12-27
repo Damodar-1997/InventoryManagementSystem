@@ -12,6 +12,7 @@ import { Field, Input, Select, Textarea } from '@/components/ui/form'
 import { Table, TBody, TD, TH, THead, TR } from '@/components/ui/table'
 import { useCan } from '@/lib/access'
 import { api, errorMessage } from '@/lib/api'
+import { ProductThumb } from '../products/ProductThumb'
 import { fieldErrors, parseAmount } from '../products/queries'
 import { adjustmentPermission, adjustmentTypeHints, adjustmentTypeLabels, formatQty, inventoryKeys, shortages, today, useWarehouses, warehouseLabel } from './queries'
 import { useDebounced } from './hooks'
@@ -42,7 +43,9 @@ export function NewAdjustmentPage() {
   const warehouses = useWarehouses()
   const allowed = (Object.keys(adjustmentTypeHints) as PostableType[]).filter((t) => can({ permission: adjustmentPermission[t] }))
   const requested = params.get('type') as PostableType | null
-  const [type, setType] = useState<PostableType>(requested && allowed.includes(requested) ? requested : (allowed[0] ?? 'opening'))
+  // Stock in is the everyday choice, so it comes first when the user may record it (a link can ask for another type).
+  const fallback: PostableType = allowed.includes('stock_in') ? 'stock_in' : (allowed[0] ?? 'opening')
+  const [type, setType] = useState<PostableType>(requested && allowed.includes(requested) ? requested : fallback)
   const [chosenWarehouse, setWarehouseId] = useState('')
   const warehouseId = chosenWarehouse || warehouses.data?.[0]?.id || ''
   // One id per form: pressing Post again after a timeout returns the document already posted instead of posting twice.
@@ -270,8 +273,13 @@ function LineRow({
   return (
     <TR>
       <TD>
-        <div className="font-medium">{line.product.name}</div>
-        <div className="font-mono text-xs text-muted-foreground">{line.product.sku}</div>
+        <div className="flex items-center gap-3">
+          <ProductThumb productId={line.product.id} imageId={line.product.imageId} name={line.product.name} />
+          <div>
+            <div className="font-medium">{line.product.name}</div>
+            <div className="font-mono text-xs text-muted-foreground">{line.product.sku}</div>
+          </div>
+        </div>
         {error('productId')}
       </TD>
       <TD>
@@ -396,9 +404,12 @@ export function ProductPicker({ onPick, label = 'Add a product' }: { onPick: (pr
         <ul role="listbox" aria-label="Matching products" className="absolute z-10 mt-1 max-h-72 w-full overflow-auto rounded-md border bg-card shadow-lg">
           {items.map((item) => (
             <li key={item.id} role="option" aria-selected={false}>
-              <button type="button" className="flex w-full justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-muted" onClick={() => void pick(item)}>
-                <span>
-                  {item.name} <span className="font-mono text-xs text-muted-foreground">{item.sku}</span>
+              <button type="button" className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-muted" onClick={() => void pick(item)}>
+                <span className="flex items-center gap-3">
+                  <ProductThumb productId={item.id} imageId={item.imageId} name={item.name} />
+                  <span>
+                    {item.name} <span className="font-mono text-xs text-muted-foreground">{item.sku}</span>
+                  </span>
                 </span>
                 <span className="text-xs text-muted-foreground">per {item.baseUnitCode}</span>
               </button>

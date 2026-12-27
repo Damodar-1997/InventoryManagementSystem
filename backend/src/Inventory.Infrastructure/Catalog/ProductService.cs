@@ -137,6 +137,7 @@ internal sealed class ProductService(
                 p.Mrp,
                 p.GstRate,
                 Barcode = p.Barcodes.Where(b => b.IsPrimary).Select(b => b.Code).FirstOrDefault(),
+                p.ImageFileId,
             })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
@@ -144,7 +145,7 @@ internal sealed class ProductService(
         {
             var isScanned = m.Id == scannedId;
             results.Add(new ProductLookupItem(m.Id, m.Sku, m.Name, m.UnitCode ?? "?", m.SellingPrice, m.Mrp, m.GstRate, m.Barcode,
-                isScanned ? scanned!.Code : null, isScanned ? scanned!.UnitId : null));
+                isScanned ? scanned!.Code : null, isScanned ? scanned!.UnitId : null, m.ImageFileId));
         }
 
         return results;
@@ -574,7 +575,7 @@ internal sealed class ProductService(
         return new ProductDetail(
             p.Id, p.Sku, p.Name, p.Description, p.CategoryId, p.BaseUnitId, codes.GetValueOrDefault(p.BaseUnitId, "?"),
             seesCost ? p.PurchasePrice : null, p.SellingPrice, p.MinSellingPrice, p.Mrp, p.PriceIncludesTax, p.GstRate, p.HsnCode,
-            p.MinStockLevel, p.MaxStockLevel, CatalogNames.Of(p.TrackingMode), p.TrackExpiry, CatalogNames.Of(p.Status), p.ImageFileId is not null,
+            p.MinStockLevel, p.MaxStockLevel, CatalogNames.Of(p.TrackingMode), p.TrackExpiry, CatalogNames.Of(p.Status), p.ImageFileId is not null, p.ImageFileId,
             p.Units.OrderBy(u => u.ConversionFactor)
                 .Select(u => new ProductUnitView(u.UnitId, codes.GetValueOrDefault(u.UnitId, "?"), u.ConversionFactor, u.SellingPrice, u.IsDefaultSale, u.IsDefaultPurchase))
                 .ToList(),

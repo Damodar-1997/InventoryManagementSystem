@@ -32,6 +32,7 @@ const product: ProductDetail = {
   trackExpiry: false,
   status: 'active',
   hasImage: false,
+  imageId: null,
   units: [],
   barcodes: [{ code: '8901030865275', symbology: 'ean13', unitId: null, isPrimary: true }],
   version: 7,

@@ -74,7 +74,8 @@ public sealed record ProductLookupItem(
     decimal GstRate,
     string? PrimaryBarcode,
     string? MatchedBarcode,
-    Guid? MatchedUnitId);
+    Guid? MatchedUnitId,
+    Guid? ImageId);
 
 public sealed record ProductUnitView(Guid UnitId, string UnitCode, decimal ConversionFactor, decimal? SellingPrice, bool IsDefaultSale, bool IsDefaultPurchase);
 
@@ -106,6 +107,7 @@ public sealed record ProductDetail(
     bool TrackExpiry,
     string Status,
     bool HasImage,
+    Guid? ImageId,
     IReadOnlyList<ProductUnitView> Units,
     IReadOnlyList<ProductBarcodeView> Barcodes,
     uint Version,

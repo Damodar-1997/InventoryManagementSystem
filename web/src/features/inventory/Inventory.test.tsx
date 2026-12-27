@@ -1,5 +1,5 @@
 import type { AdjustmentLineView, AdjustmentView, CountLinesPage, PagedResult, ProductDetail, StockRow, WarehouseView } from '@ims/shared'
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { json, meContext, mockApi, problem, renderApp, signIn } from '@/test/renderApp'
@@ -49,6 +49,7 @@ const soap: ProductDetail = {
   trackExpiry: false,
   status: 'active',
   hasImage: false,
+  imageId: null,
   units: [{ unitId: 'unit-box', unitCode: 'BOX', conversionFactor: 12, sellingPrice: null, isDefaultSale: false, isDefaultPurchase: false }],
   barcodes: [],
   version: 1,
@@ -109,7 +110,7 @@ describe('recording stock', () => {
     'GET /api/v1/me/context': () => json(inventoryUser(['inventory.opening_stock', 'inventory.stock_out', 'products.cost.view'])),
     'GET /api/v1/inventory/warehouses': () => json([warehouse]),
     'GET /api/v1/products/lookup': () =>
-      json([{ id: 'p-1', sku: 'SOAP-1', name: 'Bath Soap', baseUnitCode: 'PCS', sellingPrice: 30, mrp: 35, gstRate: 18, primaryBarcode: null, matchedBarcode: null, matchedUnitId: null }]),
+      json([{ id: 'p-1', sku: 'SOAP-1', name: 'Bath Soap', baseUnitCode: 'PCS', sellingPrice: 30, mrp: 35, gstRate: 18, primaryBarcode: null, matchedBarcode: null, matchedUnitId: null, imageId: null }]),
     'GET /api/v1/products/p-1': () => json(soap),
     'POST /api/v1/inventory/adjustments': ({ body }: { body: unknown }) => post(body),
   })
@@ -143,6 +144,45 @@ describe('recording stock', () => {
     expect(bodies[0]).toMatchObject({ type: 'opening', warehouseId: 'w-1', lines: [{ productId: 'p-1', unitId: 'unit-box', quantity: 2, unitCost: 240 }] })
     // A retry sends the same request id, so the server posts the document once.
     expect(bodies[1]!.requestId).toBe(bodies[0]!.requestId)
+  })
+
+  it('starts with Stock in when the user may record it', async () => {
+    mockApi({
+      ...handlers(() => json({})),
+      'GET /api/v1/me/context': () => json(inventoryUser(['inventory.opening_stock', 'inventory.stock_in', 'inventory.stock_out'])),
+    })
+    renderApp('/inventory/adjustments/new')
+    expect(await screen.findByLabelText('Type')).toHaveValue('stock_in')
+    expect(screen.getByRole('button', { name: 'Post stock in' })).toBeInTheDocument()
+  })
+
+  it('shows product pictures in the search list and on the lines', async () => {
+    const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0))
+    mockApi({
+      ...handlers(() => json({})),
+      'GET /api/v1/products/lookup': () =>
+        json([
+          { id: 'p-1', sku: 'SOAP-1', name: 'Bath Soap', baseUnitCode: 'PCS', sellingPrice: 30, mrp: 35, gstRate: 18, primaryBarcode: null, matchedBarcode: null, matchedUnitId: null, imageId: 'img-1' },
+          { id: 'p-2', sku: 'TEA-1', name: 'Green Tea', baseUnitCode: 'PKT', sellingPrice: 50, mrp: 60, gstRate: 5, primaryBarcode: null, matchedBarcode: null, matchedUnitId: null, imageId: null },
+        ]),
+      'GET /api/v1/products/p-1': () => json({ ...soap, hasImage: true, imageId: 'img-1' }),
+      'GET /api/v1/products/p-1/image': () => new Response(png, { headers: { 'content-type': 'image/png' } }),
+    })
+    renderApp('/inventory/adjustments/new')
+
+    await userEvent.type(await screen.findByLabelText('Add a product'), 'a')
+    const list = await screen.findByRole('listbox', { name: 'Matching products' })
+    const soapOption = within(list).getByRole('button', { name: /bath soap/i })
+    await waitFor(() => expect(soapOption.querySelector('img')).not.toBeNull())
+    // Without a picture, the product's initials show instead.
+    const tea = within(list).getByRole('button', { name: /green tea/i })
+    expect(tea.querySelector('img')).toBeNull()
+    expect(tea).toHaveTextContent('GT')
+
+    await userEvent.click(soapOption)
+    const quantity = await screen.findByLabelText('Quantity of Bath Soap')
+    const row = quantity.closest('tr')!
+    await waitFor(() => expect(row.querySelector('img')).not.toBeNull())
   })
 
   it('explains a shortage with the product and the stock available', async () => {
