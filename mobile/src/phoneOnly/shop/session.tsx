@@ -1,0 +1,83 @@
+import { isLanguage, languageStore, type MeContext } from '@ims/shared'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { chooseLanguage } from '../../i18n'
+import { localContext, savedSession, setUserLanguage, shopBusiness, signInLocal, signOutLocal, type ShopBusiness, type SignedInUser } from './identity'
+import { useLicence } from './licenceContext'
+import { ShopSessionContext, type ShopSessionValue } from './sessionContext'
+
+/**
+ * Who is signed in on the shop phone. What they may do is worked out again whenever the licence changes: new
+ * features, or the shop stopping (then only looking is allowed).
+ */
+export function ShopSessionProvider({ children }: { children: ReactNode }) {
+  const licence = useLicence()
+  const [loaded, setLoaded] = useState(false)
+  const [business, setBusiness] = useState<ShopBusiness | null>(null)
+  const [user, setUser] = useState<SignedInUser | null>(null)
+  const [computed, setComputed] = useState<MeContext | null>(null)
+
+  const reload = useCallback(async () => {
+    const [nextBusiness, nextUser] = await Promise.all([shopBusiness(), savedSession()])
+    setBusiness(nextBusiness)
+    setUser(nextUser)
+    setLoaded(true)
+  }, [])
+
+  useEffect(() => {
+    void (async () => {
+      await reload()
+    })()
+  }, [reload])
+
+  const features = licence.entry?.features
+  const stopped = licence.state.stopped !== null
+  useEffect(() => {
+    if (!user || !business) return
+    let current = true
+    void (async () => {
+      const next = await localContext(user.id, features ?? [], stopped)
+      if (current) setComputed(next)
+    })()
+    return () => {
+      current = false
+    }
+  }, [user, business, features, stopped])
+
+  // A context worked out for someone who has since signed out is never used.
+  const context = user && business && computed?.user.id === user.id ? computed : null
+
+  // The user's own language, as in server mode.
+  useEffect(() => {
+    if (isLanguage(user?.language)) languageStore.set(user.language)
+  }, [user])
+
+  const value = useMemo<ShopSessionValue>(
+    () => ({
+      status: !loaded ? 'starting' : !business ? 'setUp' : !user ? 'signedOut' : 'signedIn',
+      business,
+      user,
+      context,
+      signIn: async (userName, password) => {
+        setUser(await signInLocal(userName, password))
+      },
+      signOut: async () => {
+        if (user) await signOutLocal(user.id)
+        setUser(null)
+      },
+      reload,
+      can: ({ feature, permission }) =>
+        !!context && (!feature || context.enabledFeatures.includes(feature)) && (!permission || context.permissions.includes(permission)),
+      chooseLanguage: async (language) => {
+        if (!isLanguage(language)) return
+        await chooseLanguage(language, false)
+        if (user) {
+          await setUserLanguage(user.id, language)
+          setUser({ ...user, language })
+        }
+      },
+    }),
+    [loaded, business, user, context, reload],
+  )
+
+  return <ShopSessionContext.Provider value={value}>{children}</ShopSessionContext.Provider>
+}

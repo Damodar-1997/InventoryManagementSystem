@@ -1,0 +1,992 @@
+{
+  "features": [
+    {
+      "code": "PRODUCTS",
+      "name": "Product Management",
+      "module": "Catalog",
+      "description": "Products, categories, units and prices.",
+      "isCore": true,
+      "sortOrder": 10,
+      "requiresAll": []
+    },
+    {
+      "code": "BARCODE",
+      "name": "Barcode and QR Code",
+      "module": "Catalog",
+      "description": "Barcode scanning and label printing.",
+      "isCore": false,
+      "sortOrder": 20,
+      "requiresAll": [
+        [
+          "PRODUCTS"
+        ]
+      ]
+    },
+    {
+      "code": "INVENTORY",
+      "name": "Inventory Management",
+      "module": "Inventory",
+      "description": "Stock ledger, opening stock, adjustments and counts.",
+      "isCore": false,
+      "sortOrder": 30,
+      "requiresAll": [
+        [
+          "PRODUCTS"
+        ]
+      ]
+    },
+    {
+      "code": "BATCH_TRACKING",
+      "name": "Batch Tracking",
+      "module": "Inventory",
+      "description": "Track stock by batch or lot.",
+      "isCore": false,
+      "sortOrder": 40,
+      "requiresAll": [
+        [
+          "INVENTORY"
+        ]
+      ]
+    },
+    {
+      "code": "EXPIRY",
+      "name": "Expiry Management",
+      "module": "Inventory",
+      "description": "Expiry dates on batches and expiry alerts.",
+      "isCore": false,
+      "sortOrder": 50,
+      "requiresAll": [
+        [
+          "BATCH_TRACKING"
+        ]
+      ]
+    },
+    {
+      "code": "STOCK_TRANSFER",
+      "name": "Stock Transfers",
+      "module": "Inventory",
+      "description": "Move stock between warehouses or branches.",
+      "isCore": false,
+      "sortOrder": 60,
+      "requiresAll": [
+        [
+          "INVENTORY"
+        ],
+        [
+          "MULTI_WAREHOUSE",
+          "MULTI_BRANCH"
+        ]
+      ]
+    },
+    {
+      "code": "SUPPLIERS",
+      "name": "Supplier Management",
+      "module": "Purchasing",
+      "description": "Suppliers and supplier ledger.",
+      "isCore": false,
+      "sortOrder": 70,
+      "requiresAll": []
+    },
+    {
+      "code": "PURCHASES",
+      "name": "Purchase Management",
+      "module": "Purchasing",
+      "description": "Purchase orders, goods receipts, bills and payments.",
+      "isCore": false,
+      "sortOrder": 80,
+      "requiresAll": [
+        [
+          "PRODUCTS"
+        ],
+        [
+          "SUPPLIERS"
+        ]
+      ]
+    },
+    {
+      "code": "CUSTOMERS",
+      "name": "Customer Management",
+      "module": "Sales",
+      "description": "Customers, credit limits and customer ledger.",
+      "isCore": false,
+      "sortOrder": 90,
+      "requiresAll": []
+    },
+    {
+      "code": "SALES",
+      "name": "Sales and Billing",
+      "module": "Sales",
+      "description": "Billing, invoices, payments and returns.",
+      "isCore": false,
+      "sortOrder": 100,
+      "requiresAll": [
+        [
+          "PRODUCTS"
+        ]
+      ]
+    },
+    {
+      "code": "GST",
+      "name": "GST Billing",
+      "module": "Tax",
+      "description": "GST tax invoices and GST reports.",
+      "isCore": false,
+      "sortOrder": 110,
+      "requiresAll": [
+        [
+          "SALES",
+          "PURCHASES"
+        ]
+      ]
+    },
+    {
+      "code": "FINANCE",
+      "name": "Financial Management",
+      "module": "Finance",
+      "description": "Cash and bank accounts, cash sessions, receivables and payables.",
+      "isCore": false,
+      "sortOrder": 120,
+      "requiresAll": [
+        [
+          "SALES",
+          "PURCHASES"
+        ]
+      ]
+    },
+    {
+      "code": "EXPENSES",
+      "name": "Expense Management",
+      "module": "Finance",
+      "description": "Expenses and other income.",
+      "isCore": false,
+      "sortOrder": 130,
+      "requiresAll": []
+    },
+    {
+      "code": "MULTI_BRANCH",
+      "name": "Multiple Branches",
+      "module": "Organisation",
+      "description": "More than one branch.",
+      "isCore": false,
+      "sortOrder": 140,
+      "requiresAll": []
+    },
+    {
+      "code": "MULTI_WAREHOUSE",
+      "name": "Multiple Warehouses",
+      "module": "Organisation",
+      "description": "More than one warehouse per branch.",
+      "isCore": false,
+      "sortOrder": 150,
+      "requiresAll": [
+        [
+          "INVENTORY"
+        ]
+      ]
+    },
+    {
+      "code": "ADVANCED_REPORTS",
+      "name": "Advanced Reports",
+      "module": "Reports",
+      "description": "Analytical reports beyond the basic set.",
+      "isCore": false,
+      "sortOrder": 160,
+      "requiresAll": [
+        [
+          "INVENTORY",
+          "SALES"
+        ]
+      ]
+    },
+    {
+      "code": "NOTIFICATIONS",
+      "name": "Notifications",
+      "module": "System",
+      "description": "In-app notifications and alerts.",
+      "isCore": false,
+      "sortOrder": 170,
+      "requiresAll": []
+    },
+    {
+      "code": "AUDIT_LOGS",
+      "name": "Audit Logs",
+      "module": "System",
+      "description": "Audit log viewer. Audit recording itself is always on.",
+      "isCore": false,
+      "sortOrder": 180,
+      "requiresAll": []
+    },
+    {
+      "code": "TWO_FACTOR",
+      "name": "Two-Factor Sign-in",
+      "module": "System",
+      "description": "Users can add an authenticator app code to their sign-in. Turning it off stops new set-ups only: users who set it up keep entering a code.",
+      "isCore": false,
+      "sortOrder": 185,
+      "requiresAll": []
+    },
+    {
+      "code": "MOBILE_APP",
+      "name": "Mobile Application",
+      "module": "Mobile",
+      "description": "Use the Android/iOS app.",
+      "isCore": false,
+      "sortOrder": 190,
+      "requiresAll": [
+        [
+          "PRODUCTS"
+        ]
+      ]
+    },
+    {
+      "code": "OFFLINE_BILLING",
+      "name": "Offline Billing",
+      "module": "Mobile",
+      "description": "Bill on the mobile app without internet and sync later.",
+      "isCore": false,
+      "sortOrder": 200,
+      "requiresAll": [
+        [
+          "MOBILE_APP"
+        ],
+        [
+          "SALES"
+        ]
+      ]
+    }
+  ],
+  "permissions": [
+    {
+      "code": "dashboard.view",
+      "feature": null,
+      "description": "See the dashboard."
+    },
+    {
+      "code": "users.view",
+      "feature": null,
+      "description": "See users and their roles."
+    },
+    {
+      "code": "users.manage",
+      "feature": null,
+      "description": "Create users, assign roles and permissions, reset staff passwords, end sessions."
+    },
+    {
+      "code": "settings.view",
+      "feature": null,
+      "description": "See business settings."
+    },
+    {
+      "code": "settings.manage",
+      "feature": null,
+      "description": "Change business profile and settings."
+    },
+    {
+      "code": "org.view",
+      "feature": null,
+      "description": "See branches and warehouses."
+    },
+    {
+      "code": "org.manage",
+      "feature": null,
+      "description": "Create and change branches and warehouses."
+    },
+    {
+      "code": "reports.view",
+      "feature": null,
+      "description": "Open the basic reports allowed by enabled features."
+    },
+    {
+      "code": "reports.all_users",
+      "feature": null,
+      "description": "See the sales of all users in reports and on the dashboard. Without it, only the user\u0027s own sales."
+    },
+    {
+      "code": "inventory.all_branches",
+      "feature": null,
+      "description": "See and sell the stock of every branch and warehouse. Without it, only the branches given to the user."
+    },
+    {
+      "code": "products.view",
+      "feature": "PRODUCTS",
+      "description": "See products, categories and units."
+    },
+    {
+      "code": "products.manage",
+      "feature": "PRODUCTS",
+      "description": "Create, edit and archive products."
+    },
+    {
+      "code": "products.import",
+      "feature": "PRODUCTS",
+      "description": "Import products from CSV."
+    },
+    {
+      "code": "products.cost.view",
+      "feature": "PRODUCTS",
+      "description": "See purchase cost and margins."
+    },
+    {
+      "code": "products.export",
+      "feature": "PRODUCTS",
+      "description": "Export the product list to Excel."
+    },
+    {
+      "code": "categories.manage",
+      "feature": "PRODUCTS",
+      "description": "Manage categories."
+    },
+    {
+      "code": "units.manage",
+      "feature": "PRODUCTS",
+      "description": "Manage units and conversions."
+    },
+    {
+      "code": "barcodes.manage",
+      "feature": "BARCODE",
+      "description": "Assign and edit barcodes."
+    },
+    {
+      "code": "labels.print",
+      "feature": "BARCODE",
+      "description": "Print barcode and QR labels."
+    },
+    {
+      "code": "inventory.view",
+      "feature": "INVENTORY",
+      "description": "See stock levels."
+    },
+    {
+      "code": "inventory.ledger.view",
+      "feature": "INVENTORY",
+      "description": "See the stock ledger and stock card."
+    },
+    {
+      "code": "inventory.export",
+      "feature": "INVENTORY",
+      "description": "Export the stock list to Excel."
+    },
+    {
+      "code": "inventory.opening_stock",
+      "feature": "INVENTORY",
+      "description": "Enter opening stock."
+    },
+    {
+      "code": "inventory.stock_in",
+      "feature": "INVENTORY",
+      "description": "Record stock received outside purchases."
+    },
+    {
+      "code": "inventory.stock_out",
+      "feature": "INVENTORY",
+      "description": "Record stock issued outside sales."
+    },
+    {
+      "code": "inventory.adjust",
+      "feature": "INVENTORY",
+      "description": "Adjust stock for damage, expiry or correction."
+    },
+    {
+      "code": "inventory.count",
+      "feature": "INVENTORY",
+      "description": "Run and post physical stock counts."
+    },
+    {
+      "code": "inventory.batch.manage",
+      "feature": "BATCH_TRACKING",
+      "description": "Create and edit batches."
+    },
+    {
+      "code": "inventory.expiry.view",
+      "feature": "EXPIRY",
+      "description": "See expiry dates and near-expiry stock."
+    },
+    {
+      "code": "inventory.transfer",
+      "feature": "STOCK_TRANSFER",
+      "description": "Create and dispatch stock transfers."
+    },
+    {
+      "code": "inventory.transfer.receive",
+      "feature": "STOCK_TRANSFER",
+      "description": "Receive stock transfers."
+    },
+    {
+      "code": "suppliers.view",
+      "feature": "SUPPLIERS",
+      "description": "See suppliers and their ledger."
+    },
+    {
+      "code": "suppliers.manage",
+      "feature": "SUPPLIERS",
+      "description": "Create and edit suppliers."
+    },
+    {
+      "code": "purchases.view",
+      "feature": "PURCHASES",
+      "description": "See purchase documents."
+    },
+    {
+      "code": "purchases.order.create",
+      "feature": "PURCHASES",
+      "description": "Create purchase orders."
+    },
+    {
+      "code": "purchases.order.approve",
+      "feature": "PURCHASES",
+      "description": "Approve purchase orders."
+    },
+    {
+      "code": "purchases.receipt.create",
+      "feature": "PURCHASES",
+      "description": "Record goods receipts."
+    },
+    {
+      "code": "purchases.bill.create",
+      "feature": "PURCHASES",
+      "description": "Record supplier bills."
+    },
+    {
+      "code": "purchases.cancel",
+      "feature": "PURCHASES",
+      "description": "Cancel purchase documents."
+    },
+    {
+      "code": "purchases.return.create",
+      "feature": "PURCHASES",
+      "description": "Create purchase returns and debit notes."
+    },
+    {
+      "code": "purchases.payment.create",
+      "feature": "PURCHASES",
+      "description": "Record supplier payments."
+    },
+    {
+      "code": "customers.view",
+      "feature": "CUSTOMERS",
+      "description": "See customers and their ledger."
+    },
+    {
+      "code": "customers.manage",
+      "feature": "CUSTOMERS",
+      "description": "Create and edit customers."
+    },
+    {
+      "code": "customers.credit_limit.manage",
+      "feature": "CUSTOMERS",
+      "description": "Change customer credit limits."
+    },
+    {
+      "code": "sales.view",
+      "feature": "SALES",
+      "description": "See invoices, orders and returns."
+    },
+    {
+      "code": "sales.invoice.create",
+      "feature": "SALES",
+      "description": "Create sales invoices (billing)."
+    },
+    {
+      "code": "sales.invoice.cancel",
+      "feature": "SALES",
+      "description": "Cancel sales invoices."
+    },
+    {
+      "code": "sales.invoice.reprint",
+      "feature": "SALES",
+      "description": "Reprint invoices."
+    },
+    {
+      "code": "sales.price.override",
+      "feature": "SALES",
+      "description": "Change the selling price while billing."
+    },
+    {
+      "code": "sales.discount.above_limit",
+      "feature": "SALES",
+      "description": "Give a discount above the configured limit."
+    },
+    {
+      "code": "sales.payment.collect",
+      "feature": "SALES",
+      "description": "Collect customer payments."
+    },
+    {
+      "code": "sales.return.create",
+      "feature": "SALES",
+      "description": "Accept sales returns."
+    },
+    {
+      "code": "sales.credit_note.create",
+      "feature": "SALES",
+      "description": "Issue credit notes."
+    },
+    {
+      "code": "sales.quotation.manage",
+      "feature": "SALES",
+      "description": "Create quotations and proforma invoices."
+    },
+    {
+      "code": "sales.order.manage",
+      "feature": "SALES",
+      "description": "Create and manage sales orders."
+    },
+    {
+      "code": "gst.settings.manage",
+      "feature": "GST",
+      "description": "Change GST settings and tax rates."
+    },
+    {
+      "code": "reports.gst.view",
+      "feature": "GST",
+      "description": "See GST reports."
+    },
+    {
+      "code": "finance.view",
+      "feature": "FINANCE",
+      "description": "See accounts and money movements."
+    },
+    {
+      "code": "finance.accounts.manage",
+      "feature": "FINANCE",
+      "description": "Manage cash and bank accounts."
+    },
+    {
+      "code": "finance.payment_methods.manage",
+      "feature": "FINANCE",
+      "description": "Manage payment methods."
+    },
+    {
+      "code": "finance.cash.open",
+      "feature": "FINANCE",
+      "description": "Open a cash session."
+    },
+    {
+      "code": "finance.cash.close",
+      "feature": "FINANCE",
+      "description": "Close a cash session."
+    },
+    {
+      "code": "finance.receivables.view",
+      "feature": "FINANCE",
+      "description": "See customer receivables."
+    },
+    {
+      "code": "finance.payables.view",
+      "feature": "FINANCE",
+      "description": "See supplier payables."
+    },
+    {
+      "code": "reports.financial.view",
+      "feature": "FINANCE",
+      "description": "See profit and loss and financial reports."
+    },
+    {
+      "code": "finance.expense.view",
+      "feature": "EXPENSES",
+      "description": "See expenses."
+    },
+    {
+      "code": "finance.expense.manage",
+      "feature": "EXPENSES",
+      "description": "Record and edit expenses."
+    },
+    {
+      "code": "finance.income.manage",
+      "feature": "EXPENSES",
+      "description": "Record other income."
+    },
+    {
+      "code": "reports.advanced.view",
+      "feature": "ADVANCED_REPORTS",
+      "description": "See advanced reports."
+    },
+    {
+      "code": "reports.export",
+      "feature": "ADVANCED_REPORTS",
+      "description": "Export reports to Excel, Word or PDF."
+    },
+    {
+      "code": "notifications.view",
+      "feature": "NOTIFICATIONS",
+      "description": "See notifications."
+    },
+    {
+      "code": "notifications.settings.manage",
+      "feature": "NOTIFICATIONS",
+      "description": "Change notification settings."
+    },
+    {
+      "code": "audit.view",
+      "feature": "AUDIT_LOGS",
+      "description": "See the audit log."
+    },
+    {
+      "code": "mobile.use",
+      "feature": "MOBILE_APP",
+      "description": "Sign in to the mobile app."
+    },
+    {
+      "code": "devices.manage",
+      "feature": "MOBILE_APP",
+      "description": "Register and revoke mobile devices."
+    },
+    {
+      "code": "sales.offline.create",
+      "feature": "OFFLINE_BILLING",
+      "description": "Bill offline on the mobile app."
+    },
+    {
+      "code": "sync.conflicts.resolve",
+      "feature": "OFFLINE_BILLING",
+      "description": "Resolve offline sync conflicts."
+    }
+  ],
+  "roles": [
+    {
+      "code": "TENANT_ADMIN",
+      "name": "Owner (Tenant Admin)",
+      "description": "Full control of the business, including users and settings.",
+      "permissions": [
+        "dashboard.view",
+        "users.view",
+        "users.manage",
+        "settings.view",
+        "settings.manage",
+        "org.view",
+        "org.manage",
+        "reports.view",
+        "reports.all_users",
+        "inventory.all_branches",
+        "products.view",
+        "products.manage",
+        "products.import",
+        "products.cost.view",
+        "products.export",
+        "categories.manage",
+        "units.manage",
+        "barcodes.manage",
+        "labels.print",
+        "inventory.view",
+        "inventory.ledger.view",
+        "inventory.export",
+        "inventory.opening_stock",
+        "inventory.stock_in",
+        "inventory.stock_out",
+        "inventory.adjust",
+        "inventory.count",
+        "inventory.batch.manage",
+        "inventory.expiry.view",
+        "inventory.transfer",
+        "inventory.transfer.receive",
+        "suppliers.view",
+        "suppliers.manage",
+        "purchases.view",
+        "purchases.order.create",
+        "purchases.order.approve",
+        "purchases.receipt.create",
+        "purchases.bill.create",
+        "purchases.cancel",
+        "purchases.return.create",
+        "purchases.payment.create",
+        "customers.view",
+        "customers.manage",
+        "customers.credit_limit.manage",
+        "sales.view",
+        "sales.invoice.create",
+        "sales.invoice.cancel",
+        "sales.invoice.reprint",
+        "sales.price.override",
+        "sales.discount.above_limit",
+        "sales.payment.collect",
+        "sales.return.create",
+        "sales.credit_note.create",
+        "sales.quotation.manage",
+        "sales.order.manage",
+        "gst.settings.manage",
+        "reports.gst.view",
+        "finance.view",
+        "finance.accounts.manage",
+        "finance.payment_methods.manage",
+        "finance.cash.open",
+        "finance.cash.close",
+        "finance.receivables.view",
+        "finance.payables.view",
+        "reports.financial.view",
+        "finance.expense.view",
+        "finance.expense.manage",
+        "finance.income.manage",
+        "reports.advanced.view",
+        "reports.export",
+        "notifications.view",
+        "notifications.settings.manage",
+        "audit.view",
+        "mobile.use",
+        "devices.manage",
+        "sales.offline.create",
+        "sync.conflicts.resolve"
+      ]
+    },
+    {
+      "code": "MANAGER",
+      "name": "Manager",
+      "description": "Runs daily operations; cannot manage users, settings or the audit log.",
+      "permissions": [
+        "dashboard.view",
+        "users.view",
+        "settings.view",
+        "org.view",
+        "reports.view",
+        "reports.all_users",
+        "inventory.all_branches",
+        "products.view",
+        "products.manage",
+        "products.import",
+        "products.cost.view",
+        "products.export",
+        "categories.manage",
+        "units.manage",
+        "barcodes.manage",
+        "labels.print",
+        "inventory.view",
+        "inventory.ledger.view",
+        "inventory.export",
+        "inventory.opening_stock",
+        "inventory.stock_in",
+        "inventory.stock_out",
+        "inventory.adjust",
+        "inventory.count",
+        "inventory.batch.manage",
+        "inventory.expiry.view",
+        "inventory.transfer",
+        "inventory.transfer.receive",
+        "suppliers.view",
+        "suppliers.manage",
+        "purchases.view",
+        "purchases.order.create",
+        "purchases.order.approve",
+        "purchases.receipt.create",
+        "purchases.bill.create",
+        "purchases.cancel",
+        "purchases.return.create",
+        "purchases.payment.create",
+        "customers.view",
+        "customers.manage",
+        "customers.credit_limit.manage",
+        "sales.view",
+        "sales.invoice.create",
+        "sales.invoice.cancel",
+        "sales.invoice.reprint",
+        "sales.price.override",
+        "sales.discount.above_limit",
+        "sales.payment.collect",
+        "sales.return.create",
+        "sales.credit_note.create",
+        "sales.quotation.manage",
+        "sales.order.manage",
+        "reports.gst.view",
+        "finance.view",
+        "finance.accounts.manage",
+        "finance.payment_methods.manage",
+        "finance.cash.open",
+        "finance.cash.close",
+        "finance.receivables.view",
+        "finance.payables.view",
+        "reports.financial.view",
+        "finance.expense.view",
+        "finance.expense.manage",
+        "finance.income.manage",
+        "reports.advanced.view",
+        "reports.export",
+        "notifications.view",
+        "notifications.settings.manage",
+        "mobile.use",
+        "sales.offline.create",
+        "sync.conflicts.resolve"
+      ]
+    },
+    {
+      "code": "INVENTORY_MANAGER",
+      "name": "Inventory Manager",
+      "description": "Products, stock, transfers and purchase receiving.",
+      "permissions": [
+        "dashboard.view",
+        "org.view",
+        "reports.view",
+        "inventory.all_branches",
+        "products.view",
+        "products.manage",
+        "products.import",
+        "products.cost.view",
+        "products.export",
+        "categories.manage",
+        "units.manage",
+        "barcodes.manage",
+        "labels.print",
+        "inventory.view",
+        "inventory.ledger.view",
+        "inventory.export",
+        "inventory.opening_stock",
+        "inventory.stock_in",
+        "inventory.stock_out",
+        "inventory.adjust",
+        "inventory.count",
+        "inventory.batch.manage",
+        "inventory.expiry.view",
+        "inventory.transfer",
+        "inventory.transfer.receive",
+        "suppliers.view",
+        "purchases.view",
+        "purchases.order.create",
+        "purchases.receipt.create",
+        "notifications.view",
+        "mobile.use"
+      ]
+    },
+    {
+      "code": "BILLING_OPERATOR",
+      "name": "Billing Operator",
+      "description": "Billing counter: invoices, payments and the cash drawer.",
+      "permissions": [
+        "dashboard.view",
+        "reports.view",
+        "inventory.all_branches",
+        "products.view",
+        "labels.print",
+        "inventory.view",
+        "customers.view",
+        "customers.manage",
+        "sales.view",
+        "sales.invoice.create",
+        "sales.invoice.reprint",
+        "sales.payment.collect",
+        "sales.return.create",
+        "sales.quotation.manage",
+        "finance.cash.open",
+        "finance.cash.close",
+        "notifications.view",
+        "mobile.use",
+        "sales.offline.create"
+      ]
+    },
+    {
+      "code": "ACCOUNTANT",
+      "name": "Accountant",
+      "description": "Money: payments, expenses, receivables, payables and financial reports.",
+      "permissions": [
+        "dashboard.view",
+        "reports.view",
+        "reports.all_users",
+        "inventory.all_branches",
+        "products.view",
+        "suppliers.view",
+        "purchases.view",
+        "purchases.bill.create",
+        "purchases.payment.create",
+        "customers.view",
+        "sales.view",
+        "sales.payment.collect",
+        "sales.credit_note.create",
+        "reports.gst.view",
+        "finance.view",
+        "finance.accounts.manage",
+        "finance.cash.open",
+        "finance.cash.close",
+        "finance.receivables.view",
+        "finance.payables.view",
+        "reports.financial.view",
+        "finance.expense.view",
+        "finance.expense.manage",
+        "finance.income.manage",
+        "reports.advanced.view",
+        "reports.export",
+        "notifications.view"
+      ]
+    },
+    {
+      "code": "STAFF",
+      "name": "Staff",
+      "description": "Basic billing and product lookup.",
+      "permissions": [
+        "dashboard.view",
+        "reports.view",
+        "inventory.all_branches",
+        "products.view",
+        "inventory.view",
+        "customers.view",
+        "sales.invoice.create",
+        "notifications.view",
+        "mobile.use"
+      ]
+    }
+  ],
+  "plans": [
+    {
+      "code": "BASIC",
+      "name": "Basic",
+      "description": "Billing with stock for a single shop.",
+      "isDefault": false,
+      "features": [
+        "PRODUCTS",
+        "BARCODE",
+        "INVENTORY",
+        "CUSTOMERS",
+        "SALES",
+        "GST"
+      ]
+    },
+    {
+      "code": "STANDARD",
+      "name": "Standard",
+      "description": "Billing, stock, purchases and money for a growing shop.",
+      "isDefault": true,
+      "features": [
+        "PRODUCTS",
+        "BARCODE",
+        "INVENTORY",
+        "BATCH_TRACKING",
+        "EXPIRY",
+        "SUPPLIERS",
+        "PURCHASES",
+        "CUSTOMERS",
+        "SALES",
+        "GST",
+        "FINANCE",
+        "EXPENSES",
+        "NOTIFICATIONS",
+        "AUDIT_LOGS",
+        "TWO_FACTOR",
+        "MOBILE_APP"
+      ]
+    },
+    {
+      "code": "COMPLETE",
+      "name": "Complete",
+      "description": "Every feature, including branches, transfers and offline billing.",
+      "isDefault": false,
+      "features": [
+        "PRODUCTS",
+        "BARCODE",
+        "INVENTORY",
+        "BATCH_TRACKING",
+        "EXPIRY",
+        "STOCK_TRANSFER",
+        "SUPPLIERS",
+        "PURCHASES",
+        "CUSTOMERS",
+        "SALES",
+        "GST",
+        "FINANCE",
+        "EXPENSES",
+        "MULTI_BRANCH",
+        "MULTI_WAREHOUSE",
+        "ADVANCED_REPORTS",
+        "NOTIFICATIONS",
+        "AUDIT_LOGS",
+        "TWO_FACTOR",
+        "MOBILE_APP",
+        "OFFLINE_BILLING"
+      ]
+    }
+  ]
+}

@@ -6,6 +6,7 @@ import { codeOf, messageOf } from '../errors'
 import { colors, font, space } from '../theme'
 import { useT } from '../i18n'
 import { LanguageChooser } from '../LanguageChooser'
+import { useOptionalAppMode } from '../phoneOnly/modeContext'
 import { requestPasswordCode, resetPasswordWithCode } from '../session'
 import { Button, Card, ErrorBox, Field, Muted, Notice, Screen, Title } from '../ui'
 
@@ -24,6 +25,7 @@ export function SignInScreen() {
   const [forgot, setForgot] = useState(false)
   const [passwordReset, setPasswordReset] = useState(false)
   const reason = state.status === 'signedOut' ? state.reason : null
+  const appMode = useOptionalAppMode()
 
   async function submit() {
     if (!userName.trim() || !password) {
@@ -114,6 +116,11 @@ export function SignInScreen() {
             </Pressable>
           </Card>
         )}
+        {appMode && !forgot ? (
+          <Pressable accessibilityRole="button" onPress={() => void appMode.setMode('start')} style={styles.forgot} hitSlop={8}>
+            <Text style={styles.link}>{t('No server? Use on this phone only')}</Text>
+          </Pressable>
+        ) : null}
         <Text style={styles.server}>{t('Server: {url}', { url: apiBaseUrl })}</Text>
       </Screen>
     </KeyboardAvoidingView>

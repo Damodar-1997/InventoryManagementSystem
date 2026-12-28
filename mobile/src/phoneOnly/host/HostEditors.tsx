@@ -1,0 +1,383 @@
+import { withFeature, withoutFeature } from '@ims/shared'
+import { groupCode, phoneFeatures, shopFeatures } from '@ims/shared/licence'
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
+import { useEffect, useMemo, useState } from 'react'
+import { Alert, Switch } from 'react-native'
+import { useT } from '../../i18n'
+import { Button, Card, Chips, ErrorBox, Field, ListItem, Loading, Muted, Notice, Screen, Segmented, Title } from '../../ui'
+import { shareText } from '../platform'
+import { UseThisPhonesCode } from '../testOnly'
+import { CodeBox } from '../widgets'
+import type { HostNavigation, HostStackParams } from './HostApp'
+import {
+  appNotice,
+  DEFAULT_CHECK_IN_DAYS,
+  defaultCheckInDays,
+  getShop,
+  listPlans,
+  makeHostBackup,
+  newOwnerResetCode,
+  publishQuietly,
+  publishState,
+  removeShop,
+  saveAppNotice,
+  savePlan,
+  saveShop,
+  type HostPlan,
+  type HostShop,
+} from './store'
+
+type Published = 'yes' | 'no' | null
+
+function PublishedNote({ published }: { published: Published }) {
+  const t = useT()
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    if (published === 'no') void publishState().then((s) => setError(s.lastError))
+  }, [published])
+  if (published === 'yes') return <Notice tone="success" message={t('Published. The shop’s phone gets it at its next check-in.')} />
+  if (published === 'no') return <Notice tone="warning" message={t('Saved, but not published yet: {error} Tap Publish now on the Shops list.', { error: t(error ?? '') })} />
+  return null
+}
+
+/** Feature switches on top of a plan, with the same dependency rules as the web Plans page. */
+function FeatureSwitches({ selected, onChange }: { selected: readonly string[]; onChange: (next: string[]) => void }) {
+  const set = new Set(selected)
+  return (
+    <>
+      {phoneFeatures.map((f) => (
+        <ListItem
+          key={f.code}
+          title={f.name}
+          subtitle={f.description}
+          subtitleLines={2}
+          right={
+            <Switch
+              value={set.has(f.code)}
+              disabled={f.isCore}
+              onValueChange={(on) => onChange([...(on ? withFeature(phoneFeatures, set, f.code) : withoutFeature(phoneFeatures, set, f.code))])}
+            />
+          }
+        />
+      ))}
+    </>
+  )
+}
+
+const activationMessage = (shop: HostShop, t: ReturnType<typeof useT>) =>
+  t('Smart Inventory activation code for {shop}: {code}. Open the app, tap "Use on this phone only" and type this code.', { shop: shop.name, code: groupCode(shop.activationCode, 5) })
+
+export function ShopScreen() {
+  const t = useT()
+  const navigation = useNavigation<HostNavigation>()
+  const { params } = useRoute<RouteProp<HostStackParams, 'Shop'>>()
+  const [shop, setShop] = useState<HostShop | null>(null)
+  const [plans, setPlans] = useState<HostPlan[] | null>(null)
+  const [name, setName] = useState('')
+  const [contact, setContact] = useState('')
+  const [phoneCode, setPhoneCode] = useState('')
+  const [planCode, setPlanCode] = useState('')
+  const [checkInDays, setCheckInDays] = useState(String(DEFAULT_CHECK_IN_DAYS))
+  const [activeUntil, setActiveUntil] = useState('')
+  const [status, setStatus] = useState<'active' | 'inactive'>('active')
+  const [message, setMessage] = useState('')
+  const [features, setFeatures] = useState<string[] | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [published, setPublished] = useState<Published>(null)
+  const [resetCode, setResetCode] = useState<string | null>(null)
+
+  useEffect(() => {
+    void (async () => {
+      const list = await listPlans()
+      setPlans(list)
+      const existing = params.id ? await getShop(params.id) : null
+      if (existing) {
+        setShop(existing)
+        setName(existing.name)
+        setContact(existing.contact ?? '')
+        setPhoneCode(existing.phoneCode)
+        setPlanCode(existing.planCode)
+        setCheckInDays(String(existing.checkInDays))
+        setActiveUntil(existing.activeUntil ?? '')
+        setStatus(existing.status)
+        setMessage(existing.message ?? '')
+        setFeatures(shopFeatures(list.find((p) => p.code === existing.planCode)?.features ?? [], existing.featuresOn, existing.featuresOff))
+      } else {
+        const plan = list.find((p) => p.isDefault) ?? list[0]
+        setPlanCode(plan?.code ?? '')
+        setFeatures(plan ? shopFeatures(plan.features, [], []) : [])
+        setCheckInDays(String(await defaultCheckInDays()))
+      }
+    })()
+  }, [params.id])
+
+  const plan = useMemo(() => plans?.find((p) => p.code === planCode), [plans, planCode])
+  if (!plans || !features) return <Loading />
+
+  async function save(nextStatus = status) {
+    setBusy(true)
+    setError(null)
+    setPublished(null)
+    try {
+      const planFeatures = plan?.features ?? []
+      const chosen = new Set(features)
+      const saved = await saveShop(shop?.id ?? null, {
+        name,
+        contact: contact || null,
+        phoneCode,
+        status: nextStatus,
+        checkInDays: Number(checkInDays),
+        activeUntil: activeUntil.trim() || null,
+        planCode,
+        featuresOn: features!.filter((f) => !planFeatures.includes(f)),
+        featuresOff: planFeatures.filter((f) => !chosen.has(f)),
+        message: message || null,
+      })
+      setShop(saved)
+      setStatus(saved.status)
+      setPublished((await publishQuietly()) ? 'yes' : 'no')
+      if (!shop) navigation.setParams({ id: saved.id })
+    } catch (e) {
+      setError(e instanceof Error ? t(e.message) : String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+
+  const statusOptions = [
+    { value: 'active' as const, label: t('Active') },
+    { value: 'inactive' as const, label: t('Switched off') },
+  ]
+
+  return (
+    <Screen>
+      <Card>
+        <Title>{t('Shop')}</Title>
+        <Field label={t('Shop name')} value={name} onChangeText={setName} />
+        <Field label={t('Contact phone (optional)')} value={contact} onChangeText={setContact} keyboardType="phone-pad" />
+        <Field
+          label={t('Phone code')}
+          value={phoneCode}
+          onChangeText={setPhoneCode}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          maxLength={80}
+          hint={shop ? t('To move the shop to a new phone, type the new phone’s code. The old phone stops at its next check-in.') : t('The shop sees it on its phone under "Use on this phone only".')}
+        />
+        <UseThisPhonesCode onCode={setPhoneCode} />
+        {shop ? <Segmented options={statusOptions} value={status} onChange={(value) => void save(value)} /> : null}
+        <Field label={t('Check-in days')} value={checkInDays} onChangeText={setCheckInDays} keyboardType="number-pad" maxLength={2} hint={t('From 1 to 90. Past this many days without internet, the shop stops until it connects.')} />
+        <Field label={t('Active until (optional)')} value={activeUntil} onChangeText={setActiveUntil} placeholder="2027-03-31" autoCorrect={false} hint={t('Last day the shop may work, like 2027-03-31. Empty for no end date.')} />
+        <Field label={t('Message to the shop (optional)')} value={message} onChangeText={setMessage} multiline />
+      </Card>
+
+      <Card>
+        <Title>{t('Plan and features')}</Title>
+        <Chips
+          label={t('Plan')}
+          options={plans.map((p) => ({ value: p.code, label: p.name }))}
+          value={planCode}
+          onChange={(code) => {
+            setPlanCode(code)
+            setFeatures(shopFeatures(plans.find((p) => p.code === code)?.features ?? [], [], []))
+          }}
+        />
+        <Muted>{t('Switching a feature off hides its screens on the shop’s phone. Its data is never deleted.')}</Muted>
+        <FeatureSwitches selected={features} onChange={setFeatures} />
+      </Card>
+
+      <ErrorBox message={error} />
+      <PublishedNote published={published} />
+      <Button label={shop ? t('Save and publish') : t('Add shop')} busy={busy} onPress={() => void save()} />
+
+      {shop ? (
+        <>
+          <Card>
+            <CodeBox label={t('Activation code')} code={groupCode(shop.activationCode, 5)} shareMessage={activationMessage(shop, t)} />
+            <Muted>{t('Treat it like a password: it opens this shop’s licence.')}</Muted>
+          </Card>
+          <Card>
+            <Title>{t('Owner forgot the password')}</Title>
+            <Muted>{t('Makes a reset code for the shop owner. It works once, for 3 days, and the shop needs internet to use it.')}</Muted>
+            {resetCode ? (
+              <CodeBox
+                label={t('Reset code')}
+                code={resetCode}
+                shareMessage={t('Smart Inventory reset code for the shop owner: {code}. On the sign-in screen tap "Forgot password?", then "Code from app owner".', { code: resetCode })}
+              />
+            ) : null}
+            <Button
+              label={t('Make a reset code')}
+              variant="outline"
+              onPress={async () => {
+                try {
+                  setResetCode(await newOwnerResetCode(shop.id))
+                  setPublished((await publishQuietly()) ? 'yes' : 'no')
+                } catch (e) {
+                  setError(e instanceof Error ? t(e.message) : String(e))
+                }
+              }}
+            />
+          </Card>
+          <Button
+            label={t('Remove shop')}
+            variant="danger"
+            onPress={() =>
+              Alert.alert(t('Remove {name}?', { name: shop.name }), t('Its phone stops at its next check-in. You can add it again later with a new activation code.'), [
+                { text: t('Cancel'), style: 'cancel' },
+                {
+                  text: t('Remove'),
+                  style: 'destructive',
+                  onPress: async () => {
+                    await removeShop(shop.id)
+                    await publishQuietly()
+                    navigation.goBack()
+                  },
+                },
+              ])
+            }
+          />
+        </>
+      ) : null}
+    </Screen>
+  )
+}
+
+export function PlanScreen() {
+  const t = useT()
+  const navigation = useNavigation<HostNavigation>()
+  const { params } = useRoute<RouteProp<HostStackParams, 'Plan'>>()
+  const [plan, setPlan] = useState<HostPlan | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    void listPlans().then((list) => {
+      const found = params.code ? list.find((p) => p.code === params.code) : null
+      setPlan(found ?? { code: '', name: '', description: '', features: shopFeatures([], [], []), isDefault: false })
+    })
+  }, [params.code])
+
+  if (!plan) return <Loading />
+  return (
+    <Screen>
+      <Card>
+        <Field label={t('Name')} value={plan.name} onChangeText={(name) => setPlan({ ...plan, name })} />
+        <Field label={t('Description')} value={plan.description} onChangeText={(description) => setPlan({ ...plan, description })} />
+        <ListItem title={t('Default plan for new shops')} right={<Switch value={plan.isDefault} onValueChange={(isDefault) => setPlan({ ...plan, isDefault })} />} />
+      </Card>
+      <Card>
+        <Title>{t('Features')}</Title>
+        <Muted>{t('Changing a plan changes every shop on it at the next publish.')}</Muted>
+        <FeatureSwitches selected={plan.features} onChange={(features) => setPlan({ ...plan, features })} />
+      </Card>
+      <ErrorBox message={error} />
+      <Button
+        label={t('Save and publish')}
+        busy={busy}
+        onPress={async () => {
+          setBusy(true)
+          setError(null)
+          try {
+            await savePlan(plan)
+            await publishQuietly()
+            navigation.goBack()
+          } catch (e) {
+            setError(e instanceof Error ? t(e.message) : String(e))
+            setBusy(false)
+          }
+        }}
+      />
+    </Screen>
+  )
+}
+
+export function AppUpdateScreen() {
+  const t = useT()
+  const navigation = useNavigation<HostNavigation>()
+  const [latest, setLatest] = useState('')
+  const [minimum, setMinimum] = useState('')
+  const [url, setUrl] = useState('')
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    void appNotice().then((n) => {
+      setLatest(n?.latestVersion ?? '')
+      setMinimum(n?.minimumVersion ?? '')
+      setUrl(n?.downloadUrl ?? '')
+      setNote(n?.note ?? '')
+    })
+  }, [])
+
+  const version = /^\d+(\.\d+){0,3}$/
+  async function save(clear: boolean) {
+    if (!clear && !version.test(latest.trim())) return setError(t('Type the new version, like 0.2.0.'))
+    if (!clear && minimum.trim() && !version.test(minimum.trim())) return setError(t('Type the lowest allowed version, like 0.1.0, or leave it empty.'))
+    if (!clear && url.trim() && !/^https:\/\//.test(url.trim())) return setError(t('The download link must start with https://'))
+    setBusy(true)
+    setError(null)
+    await saveAppNotice(clear ? null : { latestVersion: latest.trim(), minimumVersion: minimum.trim() || null, downloadUrl: url.trim() || null, note: note.trim() || null })
+    await publishQuietly()
+    navigation.goBack()
+  }
+
+  return (
+    <Screen>
+      <Card>
+        <Muted>{t('Shops on an older version see "A new version is ready" with a Download button.')}</Muted>
+        <Field label={t('Newest version')} value={latest} onChangeText={setLatest} placeholder="0.2.0" autoCorrect={false} />
+        <Field label={t('Download link')} value={url} onChangeText={setUrl} autoCapitalize="none" autoCorrect={false} placeholder="https://" />
+        <Field label={t('Note (optional)')} value={note} onChangeText={setNote} multiline />
+        <Field label={t('Lowest allowed version (optional)')} value={minimum} onChangeText={setMinimum} autoCorrect={false} hint={t('Shops below this version stop (view and backup only) until they update.')} />
+        <ErrorBox message={error} />
+        <Button label={t('Save and publish')} busy={busy} onPress={() => void save(false)} />
+        <Button label={t('Remove the notice')} variant="outline" disabled={busy} onPress={() => void save(true)} />
+      </Card>
+    </Screen>
+  )
+}
+
+export function HostBackupScreen() {
+  const t = useT()
+  const [password, setPassword] = useState('')
+  const [again, setAgain] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [done, setDone] = useState(false)
+
+  return (
+    <Screen>
+      <Card>
+        <Muted>{t('The backup holds your signing key, your GitHub key, all shops with their activation codes, and the plans. Send it to yourself (WhatsApp, e-mail, Drive) and keep it safe.')}</Muted>
+        <Notice tone="warning" message={t('Choose a backup password and remember it. Without it the backup cannot be opened by anyone.')} />
+        <Field label={t('Backup password')} value={password} onChangeText={setPassword} secureTextEntry hint={t('At least {n} characters.', { n: 10 })} />
+        <Field label={t('Backup password again')} value={again} onChangeText={setAgain} secureTextEntry />
+        <ErrorBox message={error} />
+        {done ? <Notice tone="success" message={t('Backup made. Keep it somewhere safe.')} /> : null}
+        <Button
+          label={t('Make backup and share')}
+          busy={busy}
+          onPress={async () => {
+            if (password.length < 10) return setError(t('Use at least {n} characters.', { n: 10 }))
+            if (password !== again) return setError(t('The two passwords are not the same.'))
+            setBusy(true)
+            setError(null)
+            try {
+              const text = await makeHostBackup(password)
+              await shareText(text)
+              setDone(true)
+            } catch (e) {
+              setError(e instanceof Error ? t(e.message) : String(e))
+            } finally {
+              setBusy(false)
+            }
+          }}
+        />
+      </Card>
+    </Screen>
+  )
+}

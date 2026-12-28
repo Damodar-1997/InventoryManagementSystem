@@ -5,7 +5,8 @@
   "description": "TypeScript code shared by the web and mobile apps: API contracts, paging, and (later) money/GST helpers mirrored from the backend.",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./licence": "./src/licence/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -14,5 +15,10 @@
   "devDependencies": {
     "typescript": "~7.1.2",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@noble/ciphers": "^2.5.0",
+    "@noble/curves": "^2.5.2",
+    "@noble/hashes": "^2.5.1"
   }
 }

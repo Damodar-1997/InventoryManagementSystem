@@ -1,0 +1,280 @@
+# 10. Phone-only mode and the licence list
+
+**Status:** Draft, written 2026-12-28 from the owner's answers. Stage 1 is being built; later stages wait for review.
+**Decision record:** [ADR 0020](../adr/0020-phone-only-mode-and-licence.md).
+
+## 1. Why
+
+The owner wants an app that costs nothing to run. A server and a database cost money every month. So the phone app
+gets a second way of working:
+
+| | Server mode (today) | Phone-only mode (new) |
+|---|---|---|
+| Where the data lives | PostgreSQL on the server | SQLite on the shop's one phone |
+| Sign-in and permissions | Checked by the server | Checked by the phone |
+| Website, several phones | Yes | No |
+| Running cost | A server | Nothing |
+| Who switches it on or off | Super Admin, on the server | The app owner ("host"), through the licence list |
+
+One Android app holds both. The app owner decides which one a shop gets: a shop with an **activation code** runs
+phone-only; without a code the app signs in to a server as it does today. Server mode does not change.
+
+## 2. The three kinds of phone
+
+On first start the phone is "new". It then becomes one of:
+
+1. **Server phone:** signs in to the server. Exactly today's app.
+2. **Shop phone (phone-only):** one shop, its own data, its own users.
+3. **Host phone:** the app owner's own phone. It holds the shops, the plans and the signing key, and publishes the
+   licence list. It has no shop data.
+
+A phone stays what it became. Changing it needs a reinstall (shop data is moved with a backup).
+
+## 3. The licence list
+
+### 3.1 Where it lives
+
+A **secret GitHub gist** owned by the app owner, with one file, `licences.json`.
+
+- A secret gist is not listed or searchable. Anyone who has its link can read it, so the list is made safe to read:
+  every shop's part is **locked (encrypted)** with that shop's activation code, and the whole list is **signed**.
+- Shop phones read it with `GET https://api.github.com/gists/{id}` and no key. The API, not the cached raw link,
+  always gives the newest version. Without a key GitHub allows 60 reads per hour per internet connection, far more
+  than a phone needs.
+- The host phone writes it with `PATCH /gists/{id}` and the owner's GitHub key. The key may only edit gists, and it
+  stays in the host phone's secure storage. It is never in the shop app's code.
+- Cost: nothing. No server is run.
+
+### 3.2 What the app must know
+
+Two values are built into the app (`mobile/app.json` → `expo.extra.licence`):
+
+- `publicKey`: the host's public signing key (Ed25519, 32 bytes, hex). Only lists signed with the matching secret
+  key are accepted. The public key is not a secret.
+- `gistId`: which gist to read.
+
+The host phone makes both when it is set up (§5.1). Until they are in the app, phone-only mode shows "This app version
+is not ready for phone-only use." If the secret key is ever lost, a new key pair and a new app version are needed, so
+the host backup (§5.6) matters.
+
+### 3.3 Format
+
+```json
+{
+  "format": 1,
+  "sequence": 42,
+  "issuedAt": "2026-12-28T10:15:00Z",
+  "app": { "latestVersion": "0.2.0", "minimumVersion": "0.1.0", "downloadUrl": "https://…", "note": "…" },
+  "shops": { "<lookup id>": "<nonce + locked entry, base64url>" },
+  "signature": "<Ed25519 signature, base64url>"
+}
+```
+
+- **Signature:** over the list's canonical JSON without `signature` (keys sorted, no spaces). A changed byte makes the
+  signature fail, and the phone ignores the list.
+- **sequence:** goes up by one on every publish. A phone keeps the highest it has accepted and refuses a lower one, so
+  an old list (from when a shop was still active) cannot be replayed.
+- **Lookup id:** the first 16 bytes of `SHA-256("ims-licence-lookup:" + activation code)`, as hex. A shop finds its
+  part without the list showing who it is.
+- **Locked entry:** XChaCha20-Poly1305. The key is `HKDF-SHA256(activation code, salt "ims-licence-v1", info
+  "entry")`; the lookup id is the associated data, so an entry cannot be moved to another shop. A new random 24-byte
+  nonce on every publish.
+
+The entry, once opened:
+
+```json
+{
+  "shopName": "Sri Balaji Stores",
+  "status": "active",
+  "phoneCode": "7KQ2-M9XD",
+  "checkInDays": 7,
+  "activeUntil": "2027-03-31",
+  "plan": "STANDARD",
+  "features": ["PRODUCTS", "SALES", "…"],
+  "resetCodes": [{ "hash": "…", "expiresAt": "2026-12-31T10:00:00Z" }],
+  "message": null
+}
+```
+
+- `features` is the final list for the shop: the plan's features plus or minus the host's switches, with the core
+  features always in and the dependency rules kept (the same `FeatureCatalog` rules as the server).
+- `activeUntil` is optional (a trial or a paid year). The shop works to the end of that day.
+- `resetCodes` holds one-time Owner password reset codes (§4.6), as SHA-256 hashes, valid for 3 days.
+
+### 3.4 Codes
+
+All codes use Crockford base-32 (no I, L, O, U), so they can be read out on the phone.
+
+- **Phone code** (`XXXX-XXXX`, 40 bits): from `SHA-256` of a random id the shop phone makes once and keeps in secure
+  storage. Uninstalling the app forgets the id, so a reinstalled phone has a new code.
+- **Activation code** (`XXXXX-XXXXX-XXXXX-XXXXX`, 100 bits): made by the host phone for one shop. It is the key to the
+  shop's entry, so it is treated like a password.
+- **Recovery code** (`XXXX-XXXX-XXXX-XXXX`, 80 bits): shown once when a shop is set up (§4.6).
+- **Reset code** (`XXXXX-XXXXX`, 50 bits): made by the host for one Owner password reset.
+
+## 4. The shop phone
+
+### 4.1 Activating
+
+1. The shop installs the app and taps **Use on this phone only**. The phone shows its **phone code** and a
+   **Share** button (WhatsApp).
+2. The host adds the shop with that phone code (§5.2) and shares back the **activation code**.
+3. The shop types the code. The phone reads the list (internet needed this once), finds its entry, checks the phone
+   code, and goes on to set-up.
+
+### 4.2 Set-up
+
+On the phone, once: the business (name, legal name, GSTIN, GST scheme, state, address, phone), then the Owner's
+account (full name, user name, password), then the **recovery code** to write down. The phone makes the business, one
+branch and one warehouse, the six built-in roles and the Owner, with UUID v7 ids (§7).
+
+### 4.3 Sign-in and permissions
+
+- Users, roles and permissions live in the shop's own SQLite database (`ims-shop.db`). Passwords are saved only as a
+  **scrypt** hash (N = 2¹⁴, r = 8, p = 1, a random 16-byte salt). The settings are stored with each hash, so they can be
+  raised later. Five wrong passwords lock that user for 5 minutes.
+- Permissions are worked out on the phone with the same rules as the server (`EffectivePermissions`):
+  `(role permissions ∪ the user's grants) − the user's denials`, keeping only permissions whose feature is in the
+  licence's `features`. The catalogue of features, permissions, roles and plans is shared with the server through
+  `packages/shared/src/catalog.json`; a server test fails if they differ.
+- Server-only features and permissions are never given on a shop phone: mobile devices, offline billing and sync, two-
+  factor, several branches or warehouses and transfers. The phone **is** the shop.
+- The user stays signed in until they sign out, as in server mode.
+
+### 4.4 Checking in
+
+The phone reads the list in the **background**. It never makes the user wait, except when the check-in period has
+already run out.
+
+- When: on start, when the internet comes back, every 3 hours while the app is open, and on **Check now**.
+- A read counts as a check-in only when the list's signature is right, its sequence is not lower than the last one
+  accepted, and the shop's entry opens with the activation code.
+- The phone keeps: the last entry, the time of the last check-in, the highest sequence, and the latest time it has
+  ever seen on its clock.
+
+### 4.5 When the phone stops
+
+It works out its state each time it is opened and every minute while open:
+
+| Reason | When |
+|---|---|
+| Switched off | The entry says `inactive`. |
+| End date passed | Today is after `activeUntil`. |
+| Check-in needed | More than `checkInDays` since the last check-in. |
+| Moved to another phone | The entry's phone code is not this phone's. |
+| Clock moved back | The phone's time is more than 10 minutes before the latest time it has seen. |
+| Update required | The app is older than `minimumVersion`. |
+| Not found | The list has no entry for this code (removed by the host). |
+
+**Stopped** means view and backup only: the shop can open the app, see everything and save a backup; it cannot make
+bills or change stock, products, customers, users or settings. This is done in one place: a stopped phone keeps only
+the permissions that look (`*.view`, reports, dashboard). The local data layer also checks the state before every
+change. Nothing is ever deleted. The next good check-in starts it again by itself.
+
+Warnings, as a banner: the check-in deadline is within 2 days; the end date is within 7 days; a new version is ready.
+
+### 4.6 A forgotten password
+
+- **Staff:** the Owner sets a new temporary password on the Users page.
+- **Owner, with the recovery code:** works offline. The code allows one new password, and the phone shows a new
+  recovery code.
+- **Owner, without it:** the host makes a **reset code** (§5.2) and sends it on WhatsApp. The phone checks it against
+  the list, so it needs internet once. Each code works once and expires after 3 days.
+
+### 4.7 Backup (stage 5)
+
+**Back up now** writes all the shop's data into one file locked with the **backup password** (scrypt +
+XChaCha20-Poly1305), then opens the phone's share box (WhatsApp, Drive). A reminder appears after 3 days without a
+backup. Restoring needs the file, its password and an active licence for this phone. A lost backup password means the
+backup cannot be opened: the app says so plainly when the password is set.
+
+## 5. The host phone
+
+### 5.1 Setting up
+
+Hidden from shops: **App owner** under "Use on this phone only". The host:
+
+1. chooses the host password (scrypt, as above); the fingerprint can open the app after that;
+2. lets the phone make the signing key pair (Ed25519; the secret key goes to secure storage);
+3. pastes a GitHub key that may only edit gists (fine-grained token, account permission *Gists: read and write*);
+4. lets the phone make the secret gist with an empty signed list;
+5. copies the **public key** and **gist id** into the app (`mobile/app.json`) for the shops' app version.
+
+Anyone can set up a host phone, but its lists are worthless: shop apps accept only the owner's public key.
+
+### 5.2 Shops
+
+The list shows each shop's name, phone code, state and end date. On a shop:
+
+- **Add shop:** name, contact phone, the shop's phone code, plan, check-in days (default 7, from 1 to 90), optional end
+  date. Saving makes the activation code and offers **Share**.
+- **Activate / Deactivate**, **Check-in days**, **End date**, **Plan**, **Features** (on or off on top of the plan,
+  with the same dependency rules as the web Plans page; switching off hides the screens and never deletes data).
+- **Move to new phone:** type the new phone code. The old phone stops at its next check-in.
+- **Reset Owner password:** makes a reset code and offers **Share**.
+- **Share activation code** again.
+
+Every change is published at once (§5.4). If publishing fails (no internet), the shop is marked **Not published** and
+a **Publish now** button stays on the list.
+
+### 5.3 Plans
+
+The same idea as the web Plans page: a name, a description and the features (ticked with the shared `withFeature` /
+`withoutFeature` rules). Basic, Standard and Complete are made at set-up from `catalog.json`. Changing a plan updates
+every shop on it at the next publish. Server-only features cannot be ticked.
+
+### 5.4 Publishing
+
+1. Read the gist (to learn its current sequence; the host may have reinstalled).
+2. Build the list: every shop's entry, locked with its code; the app update notice; sequence = highest + 1.
+3. Sign it and `PATCH` the gist.
+
+### 5.5 App updates
+
+The host fills in the newest version, its download link, an optional note, and the minimum version. Shops see "A new
+version is ready" with **Download**. Below the minimum, the shop stops (view and backup) until it updates.
+
+### 5.6 Host backup
+
+**Back up host** writes the signing key, the GitHub key, the shops (with their activation codes) and the plans into
+one text locked with a backup password, and opens the share box. **Restore host** on a new phone takes it back. Losing
+it and the phone together means: a new key pair, a new app version, and new activation codes for every shop.
+
+## 6. Limits the owner accepted
+
+- A phone that never goes online cannot hear a change; it stops after its check-in days.
+- A skilled person can take the app apart. They can read the gist link, but not the shops' entries, and cannot make
+  a list the app accepts. They could change the app itself to skip the check; no app can prevent that without a
+  server.
+- Replaying a captured list over a fake network counts as a check-in; it cannot bring back an older list, because of
+  the sequence.
+- One phone per shop. Its data is only as safe as its backups.
+
+## 7. Keeping the move to a server possible
+
+Later, a shop may move to server mode with its data (not built now). So the phone's data follows the server's
+shapes: UUID v7 ids, the same codes for roles, permissions and features, one branch and one warehouse with ids, money
+as exact decimals, bill numbers in the server's format, stock changes only as ledger rows with history. An upload can
+then replay them through the server's normal services, like offline sync does today.
+
+## 8. Stages
+
+| Stage | What | Needs |
+|---|---|---|
+| 1 | Shared catalogue and licence code; host phone (set-up, shops, plans, features, publish, updates, host backup); shop phone (activation, set-up, sign-in, recovery and reset codes, check-in, stop, banners, Home and More) | this design |
+| 2 | Users and roles on the shop phone, like the web pages; business settings | stage 1 |
+| 3 | Products and stock on the phone (local engine with a stock ledger) | stage 2 |
+| 4 | Billing, customers and payments on the phone (the screens move to a data layer that is either the API or the local engine) | stage 3 |
+| 5 | Reports and dashboard on the phone; backup and restore of shop data; backup reminders | stage 4 |
+| Later | Move a shop to a server; encrypting the phone's database (SQLCipher, needs a development build) | |
+
+## 9. Dependencies
+
+All MIT, no other dependencies, audited, pure JavaScript (they run on Hermes):
+
+- `@noble/curves` (Ed25519 signatures)
+- `@noble/hashes` (SHA-256, HKDF, scrypt)
+- `@noble/ciphers` (XChaCha20-Poly1305)
+
+Random bytes come from `expo-crypto`, which the app already has. React Native's own `Share` opens the share box, so no
+new package is needed for that.

@@ -1,0 +1,77 @@
+import { useEffect, useState } from 'react'
+import { useT } from '../i18n'
+import { LanguageChooser } from '../LanguageChooser'
+import { Button, Card, ErrorBox, Field, Muted, Notice, Title } from '../ui'
+import { HostSetUpScreen } from './host/HostSetUp'
+import { hostIsSetUp } from './host/store'
+import { useAppMode } from './modeContext'
+import { licenceConfig } from './platform'
+import { activate, phoneCode } from './shop/licence'
+import { CodeBox, Page, TextLink } from './widgets'
+
+/**
+ * "Use on this phone only" (design 10 §4.1): the phone shows its code for the app owner, then takes the activation
+ * code the owner sends back. The app owner sets up their own phone from here too.
+ */
+export function StartScreen() {
+  const t = useT()
+  const { setMode } = useAppMode()
+  const [code, setCode] = useState('')
+  const [activation, setActivation] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [host, setHost] = useState(false)
+  const ready = licenceConfig() !== null
+
+  useEffect(() => {
+    void phoneCode().then(setCode)
+  }, [])
+
+  if (host) return <HostSetUpScreen onCancel={() => setHost(false)} />
+
+  return (
+    <Page title={t('Use on this phone only')} subtitle={t('No server needed. All your shop’s data stays on this phone.')}>
+      <LanguageChooser signedIn={false} />
+      {!ready ? <Notice tone="warning" message={t('This app version is not ready for phone-only use. Ask the app owner for the right app.')} /> : null}
+      <Card>
+        <Title>{t('1. Send this code to the app owner')}</Title>
+        {code ? <CodeBox label={t('This phone’s code')} code={code} shareMessage={t('Smart Inventory phone code: {code}', { code })} /> : null}
+        <Muted>{t('The app owner gives you an activation code for this phone.')}</Muted>
+      </Card>
+      <Card>
+        <Title>{t('2. Type the activation code')}</Title>
+        <Field
+          label={t('Activation code')}
+          value={activation}
+          onChangeText={setActivation}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          hint={t('20 letters and numbers, like ABCDE-23456-FGHJK-78901. Internet is needed this once.')}
+        />
+        <ErrorBox message={error} />
+        <Button
+          label={t('Activate')}
+          busy={busy}
+          disabled={!ready}
+          onPress={async () => {
+            setBusy(true)
+            setError(null)
+            try {
+              await activate(activation)
+              await setMode('shop')
+            } catch (e) {
+              setError(e instanceof Error ? t(e.message) : String(e))
+              setBusy(false)
+            }
+          }}
+        />
+      </Card>
+      <TextLink label={t('Sign in to a server instead')} onPress={() => void setMode('server')} />
+      <TextLink
+        label={t('I am the app owner')}
+        // Already set up on this phone (testing both sides on one phone): open it, never set it up again over the old keys.
+        onPress={async () => ((await hostIsSetUp()) ? void setMode('host') : setHost(true))}
+      />
+    </Page>
+  )
+}

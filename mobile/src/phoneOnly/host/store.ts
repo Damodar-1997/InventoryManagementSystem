@@ -1,0 +1,527 @@
+import {
+  catalog,
+  findPhoneCode,
+  hashSecret,
+  LicenceError,
+  lockWithPassword,
+  newActivationCode,
+  newResetCode,
+  normalizeCode,
+  normalizeFeatures,
+  publicKeyOf,
+  resetCodeHash,
+  sealEntry,
+  shopFeatures,
+  signList,
+  unlockWithPassword,
+  verifySecret,
+  type AppNotice,
+  type LicenceEntry,
+} from '@ims/shared/licence'
+import * as LocalAuthentication from 'expo-local-authentication'
+import * as SecureStore from 'expo-secure-store'
+import * as SQLite from 'expo-sqlite'
+import { uuidv7 } from '../../ids'
+import { createLicenceGist, GistError, readLicenceList, writeLicenceList } from '../gist'
+import { randomBytes } from '../platform'
+
+/**
+ * The app owner's phone (design 10 §5): the shops, the plans, the signing key and the GitHub key. Every change is
+ * published to the gist at once; when that fails the list is marked "not published" until Publish now works.
+ */
+
+const SECRET_KEY = 'ims.host.signingKey'
+const TOKEN_KEY = 'ims.host.githubToken'
+const PASSWORD_KEY = 'ims.host.password'
+const FINGERPRINT_KEY = 'ims.host.fingerprint'
+export const DEFAULT_CHECK_IN_DAYS = 7
+const RESET_CODE_DAYS = 3
+
+// ---- Database ----
+
+let opening: Promise<SQLite.SQLiteDatabase> | null = null
+const SCHEMA_VERSION = 1
+
+function hostDatabase(): Promise<SQLite.SQLiteDatabase> {
+  opening ??= (async () => {
+    const db = await SQLite.openDatabaseAsync('ims-host.db')
+    await db.execAsync('PRAGMA journal_mode = WAL;')
+    const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version')
+    if ((row?.user_version ?? 0) < SCHEMA_VERSION) {
+      await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS plans (
+          code TEXT PRIMARY KEY NOT NULL,
+          name TEXT NOT NULL,
+          description TEXT NOT NULL,
+          features TEXT NOT NULL,
+          is_default INTEGER NOT NULL DEFAULT 0,
+          updated_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS shops (
+          id TEXT PRIMARY KEY NOT NULL,
+          name TEXT NOT NULL,
+          contact TEXT,
+          phone_code TEXT NOT NULL,
+          activation_code TEXT NOT NULL UNIQUE,
+          status TEXT NOT NULL,
+          check_in_days INTEGER NOT NULL,
+          active_until TEXT,
+          plan_code TEXT NOT NULL,
+          features_on TEXT NOT NULL DEFAULT '[]',
+          features_off TEXT NOT NULL DEFAULT '[]',
+          reset_codes TEXT NOT NULL DEFAULT '[]',
+          message TEXT,
+          removed_at TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
+        PRAGMA user_version = ${SCHEMA_VERSION};
+      `)
+    }
+    return db
+  })()
+  return opening
+}
+
+async function getMeta<T>(key: string): Promise<T | null> {
+  const row = await (await hostDatabase()).getFirstAsync<{ value: string }>('SELECT value FROM meta WHERE key = ?', key)
+  return row ? (JSON.parse(row.value) as T) : null
+}
+
+async function setMeta(key: string, value: unknown, db?: SQLite.SQLiteDatabase): Promise<void> {
+  await (db ?? (await hostDatabase())).runAsync('INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', key, JSON.stringify(value))
+}
+
+// ---- Set-up and unlocking ----
+
+export class HostError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'HostError'
+  }
+}
+
+export async function hostIsSetUp(): Promise<boolean> {
+  return !!(await SecureStore.getItemAsync(SECRET_KEY)) && !!(await getMeta<string>('gistId'))
+}
+
+export interface HostKeys {
+  publicKey: string
+  gistId: string
+}
+
+export async function hostKeys(): Promise<HostKeys> {
+  const secret = await SecureStore.getItemAsync(SECRET_KEY)
+  const gistId = await getMeta<string>('gistId')
+  if (!secret || !gistId) throw new HostError('This phone is not set up as the app owner.')
+  return { publicKey: publicKeyOf(secret), gistId }
+}
+
+async function seedPlans(db: SQLite.SQLiteDatabase) {
+  const now = new Date().toISOString()
+  for (const plan of catalog.plans) {
+    await db.runAsync(
+      'INSERT OR IGNORE INTO plans (code, name, description, features, is_default, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+      plan.code, plan.name, plan.description, JSON.stringify(normalizeFeatures(plan.features)), plan.isDefault ? 1 : 0, now,
+    )
+  }
+}
+
+/**
+ * The first set-up: saves the host password, makes the secret gist with an empty signed list, then keeps the keys.
+ * Nothing is saved when GitHub refuses, so the set-up can simply be tried again.
+ */
+export async function setUpHost(password: string, githubToken: string, secretKey: string): Promise<HostKeys> {
+  const token = githubToken.trim()
+  const empty = signList({ format: 1, sequence: 0, issuedAt: new Date().toISOString(), app: null, shops: {} }, secretKey)
+  const gistId = await createLicenceGist(token, empty)
+  await SecureStore.setItemAsync(SECRET_KEY, secretKey)
+  await SecureStore.setItemAsync(TOKEN_KEY, token)
+  await SecureStore.setItemAsync(PASSWORD_KEY, await hashSecret(password, randomBytes))
+  const db = await hostDatabase()
+  await setMeta('gistId', gistId, db)
+  await setMeta('sequence', 0, db)
+  await setMeta('defaultCheckInDays', DEFAULT_CHECK_IN_DAYS, db)
+  await seedPlans(db)
+  return { publicKey: publicKeyOf(secretKey), gistId }
+}
+
+export async function unlockHost(password: string): Promise<boolean> {
+  const stored = await SecureStore.getItemAsync(PASSWORD_KEY)
+  return !!stored && (await verifySecret(password, stored))
+}
+
+export async function hostFingerprintOn(): Promise<boolean> {
+  return (await SecureStore.getItemAsync(FINGERPRINT_KEY)) === '1'
+}
+
+export async function setHostFingerprint(on: boolean): Promise<void> {
+  if (on) await SecureStore.setItemAsync(FINGERPRINT_KEY, '1')
+  else await SecureStore.deleteItemAsync(FINGERPRINT_KEY)
+}
+
+export async function fingerprintReady(): Promise<boolean> {
+  try {
+    return (await LocalAuthentication.hasHardwareAsync()) && (await LocalAuthentication.isEnrolledAsync())
+  } catch {
+    return false
+  }
+}
+
+export async function unlockHostWithFingerprint(): Promise<boolean> {
+  if (!(await hostFingerprintOn())) return false
+  const result = await LocalAuthentication.authenticateAsync({ promptMessage: 'Open app owner', cancelLabel: 'Use password', disableDeviceFallback: true })
+  return result.success
+}
+
+export async function changeHostPassword(current: string, next: string): Promise<void> {
+  if (!(await unlockHost(current))) throw new HostError('The current password is wrong.')
+  await SecureStore.setItemAsync(PASSWORD_KEY, await hashSecret(next, randomBytes))
+}
+
+export async function replaceGithubToken(token: string): Promise<void> {
+  await SecureStore.setItemAsync(TOKEN_KEY, token.trim())
+}
+
+// ---- Plans ----
+
+export interface HostPlan {
+  code: string
+  name: string
+  description: string
+  features: string[]
+  isDefault: boolean
+}
+
+interface PlanRow {
+  code: string
+  name: string
+  description: string
+  features: string
+  is_default: number
+}
+
+const toPlan = (r: PlanRow): HostPlan => ({ code: r.code, name: r.name, description: r.description, features: JSON.parse(r.features) as string[], isDefault: r.is_default === 1 })
+
+export async function listPlans(): Promise<HostPlan[]> {
+  const rows = await (await hostDatabase()).getAllAsync<PlanRow>('SELECT * FROM plans ORDER BY is_default DESC, name')
+  return rows.map(toPlan)
+}
+
+export async function savePlan(plan: HostPlan): Promise<void> {
+  const db = await hostDatabase()
+  const code = plan.code || plan.name.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 30)
+  if (!code || !plan.name.trim()) throw new HostError('Type the plan’s name.')
+  await db.withExclusiveTransactionAsync(async (txn) => {
+    if (plan.isDefault) await txn.runAsync('UPDATE plans SET is_default = 0')
+    await txn.runAsync(
+      `INSERT INTO plans (code, name, description, features, is_default, updated_at) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT (code) DO UPDATE SET name = excluded.name, description = excluded.description, features = excluded.features,
+         is_default = excluded.is_default, updated_at = excluded.updated_at`,
+      code, plan.name.trim(), plan.description.trim(), JSON.stringify(normalizeFeatures(plan.features)), plan.isDefault ? 1 : 0, new Date().toISOString(),
+    )
+  })
+  await markChanged()
+}
+
+// ---- Shops ----
+
+export interface HostShop {
+  id: string
+  name: string
+  contact: string | null
+  phoneCode: string
+  activationCode: string
+  status: 'active' | 'inactive'
+  checkInDays: number
+  activeUntil: string | null
+  planCode: string
+  featuresOn: string[]
+  featuresOff: string[]
+  resetCodes: { hash: string; expiresAt: string }[]
+  message: string | null
+  updatedAt: string
+}
+
+interface ShopRow {
+  id: string
+  name: string
+  contact: string | null
+  phone_code: string
+  activation_code: string
+  status: string
+  check_in_days: number
+  active_until: string | null
+  plan_code: string
+  features_on: string
+  features_off: string
+  reset_codes: string
+  message: string | null
+  updated_at: string
+}
+
+const toShop = (r: ShopRow): HostShop => ({
+  id: r.id,
+  name: r.name,
+  contact: r.contact,
+  phoneCode: r.phone_code,
+  activationCode: r.activation_code,
+  status: r.status === 'inactive' ? 'inactive' : 'active',
+  checkInDays: r.check_in_days,
+  activeUntil: r.active_until,
+  planCode: r.plan_code,
+  featuresOn: JSON.parse(r.features_on) as string[],
+  featuresOff: JSON.parse(r.features_off) as string[],
+  resetCodes: JSON.parse(r.reset_codes) as { hash: string; expiresAt: string }[],
+  message: r.message,
+  updatedAt: r.updated_at,
+})
+
+export async function listShops(): Promise<HostShop[]> {
+  const rows = await (await hostDatabase()).getAllAsync<ShopRow>('SELECT * FROM shops WHERE removed_at IS NULL ORDER BY name COLLATE NOCASE')
+  return rows.map(toShop)
+}
+
+export async function getShop(id: string): Promise<HostShop | null> {
+  const row = await (await hostDatabase()).getFirstAsync<ShopRow>('SELECT * FROM shops WHERE id = ?', id)
+  return row ? toShop(row) : null
+}
+
+export async function defaultCheckInDays(): Promise<number> {
+  return (await getMeta<number>('defaultCheckInDays')) ?? DEFAULT_CHECK_IN_DAYS
+}
+
+export async function setDefaultCheckInDays(days: number): Promise<void> {
+  await setMeta('defaultCheckInDays', Math.min(90, Math.max(1, Math.round(days))))
+}
+
+export type ShopInput = Omit<HostShop, 'id' | 'activationCode' | 'resetCodes' | 'updatedAt'>
+
+function checkShop(input: ShopInput): void {
+  if (!input.name.trim()) throw new HostError('Type the shop’s name.')
+  if (!findPhoneCode(input.phoneCode)) throw new HostError('A phone code has 8 letters and numbers, like 7KQ2-M9XD. The shop sees it on its phone.')
+  if (!Number.isInteger(input.checkInDays) || input.checkInDays < 1 || input.checkInDays > 90) throw new HostError('Check-in days must be from 1 to 90.')
+  if (input.activeUntil && (!/^\d{4}-\d{2}-\d{2}$/.test(input.activeUntil) || Number.isNaN(Date.parse(input.activeUntil)))) throw new HostError('Type the end date like 2027-03-31, or leave it empty.')
+}
+
+/** Saves a shop (a new one gets its activation code) and publishes. Returns the shop as saved. */
+export async function saveShop(id: string | null, input: ShopInput): Promise<HostShop> {
+  checkShop(input)
+  const db = await hostDatabase()
+  const now = new Date().toISOString()
+  const phone = findPhoneCode(input.phoneCode)!
+  const values = [
+    input.name.trim(), input.contact?.trim() || null, phone, input.status, input.checkInDays, input.activeUntil || null, input.planCode,
+    JSON.stringify(input.featuresOn), JSON.stringify(input.featuresOff), input.message?.trim() || null, now,
+  ] as const
+  let shopId = id
+  if (shopId) {
+    await db.runAsync(
+      `UPDATE shops SET name = ?, contact = ?, phone_code = ?, status = ?, check_in_days = ?, active_until = ?, plan_code = ?,
+         features_on = ?, features_off = ?, message = ?, updated_at = ? WHERE id = ?`,
+      ...values, shopId,
+    )
+  } else {
+    shopId = uuidv7()
+    await db.runAsync(
+      `INSERT INTO shops (name, contact, phone_code, status, check_in_days, active_until, plan_code, features_on, features_off, message, updated_at,
+         id, activation_code, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ...values, shopId, normalizeCode(newActivationCode(randomBytes)), now,
+    )
+  }
+  await markChanged()
+  return (await getShop(shopId))!
+}
+
+/** Removing a shop takes it out of the list: its phone stops at the next check-in. Its row is kept. */
+export async function removeShop(id: string): Promise<void> {
+  await (await hostDatabase()).runAsync('UPDATE shops SET removed_at = ?, updated_at = ? WHERE id = ?', new Date().toISOString(), new Date().toISOString(), id)
+  await markChanged()
+}
+
+/** A one-time Owner password reset code, valid for 3 days. Returns the code to share. */
+export async function newOwnerResetCode(id: string): Promise<string> {
+  const shop = await getShop(id)
+  if (!shop) throw new HostError('Shop not found.')
+  const code = newResetCode(randomBytes)
+  const now = Date.now()
+  const codes = [...shop.resetCodes.filter((r) => Date.parse(r.expiresAt) > now), { hash: resetCodeHash(shop.activationCode, code), expiresAt: new Date(now + RESET_CODE_DAYS * 86_400_000).toISOString() }]
+  await (await hostDatabase()).runAsync('UPDATE shops SET reset_codes = ?, updated_at = ? WHERE id = ?', JSON.stringify(codes), new Date().toISOString(), id)
+  await markChanged()
+  return code
+}
+
+// ---- App update notice ----
+
+export async function appNotice(): Promise<AppNotice | null> {
+  return getMeta<AppNotice>('app')
+}
+
+export async function saveAppNotice(notice: AppNotice | null): Promise<void> {
+  await setMeta('app', notice)
+  await markChanged()
+}
+
+// ---- Publishing ----
+
+export interface PublishState {
+  /** Changes not yet in the gist. */
+  pending: boolean
+  lastPublishedAt: string | null
+  lastError: string | null
+}
+
+const publishListeners = new Set<() => void>()
+
+export function onPublishChange(listener: () => void): () => void {
+  publishListeners.add(listener)
+  return () => publishListeners.delete(listener)
+}
+
+async function markChanged(): Promise<void> {
+  await setMeta('pending', true)
+  publishListeners.forEach((l) => l())
+}
+
+export async function publishState(): Promise<PublishState> {
+  return {
+    pending: (await getMeta<boolean>('pending')) ?? false,
+    lastPublishedAt: await getMeta<string>('lastPublishedAt'),
+    lastError: await getMeta<string>('lastPublishError'),
+  }
+}
+
+function entryOf(shop: HostShop, plans: Map<string, HostPlan>): LicenceEntry {
+  const now = Date.now()
+  return {
+    shopName: shop.name,
+    status: shop.status,
+    phoneCode: shop.phoneCode,
+    checkInDays: shop.checkInDays,
+    activeUntil: shop.activeUntil,
+    plan: shop.planCode,
+    features: shopFeatures(plans.get(shop.planCode)?.features ?? [], shop.featuresOn, shop.featuresOff),
+    resetCodes: shop.resetCodes.filter((r) => Date.parse(r.expiresAt) > now),
+    message: shop.message,
+  }
+}
+
+let publishing: Promise<void> | null = null
+
+/** Builds, signs and writes the whole list (design 10 §5.4). Throws when it could not be written. */
+export function publishNow(): Promise<void> {
+  publishing ??= (async () => {
+    try {
+      const secret = await SecureStore.getItemAsync(SECRET_KEY)
+      const token = await SecureStore.getItemAsync(TOKEN_KEY)
+      const gistId = await getMeta<string>('gistId')
+      if (!secret || !token || !gistId) throw new HostError('This phone is not set up as the app owner.')
+
+      // The gist's own sequence counts too: this phone may have been restored from an older backup.
+      let current = -1
+      try {
+        current = (await readLicenceList(gistId, publicKeyOf(secret), token)).sequence
+      } catch (error) {
+        if (!(error instanceof LicenceError) && !(error instanceof GistError && error.kind === 'not_found')) throw error
+      }
+      const sequence = Math.max(current, (await getMeta<number>('sequence')) ?? 0) + 1
+
+      const plans = new Map((await listPlans()).map((p) => [p.code, p]))
+      const shops: Record<string, string> = {}
+      for (const shop of await listShops()) {
+        const { lookupId, sealed } = sealEntry(shop.activationCode, entryOf(shop, plans), randomBytes)
+        shops[lookupId] = sealed
+      }
+      const list = signList({ format: 1, sequence, issuedAt: new Date().toISOString(), app: await appNotice(), shops }, secret)
+      await writeLicenceList(gistId, token, list)
+
+      await setMeta('sequence', sequence)
+      await setMeta('lastPublishedAt', list.issuedAt)
+      await setMeta('lastPublishError', null)
+      await setMeta('pending', false)
+    } catch (error) {
+      await setMeta('lastPublishError', error instanceof Error ? error.message : String(error))
+      throw error
+    } finally {
+      publishing = null
+      publishListeners.forEach((l) => l())
+    }
+  })()
+  return publishing
+}
+
+/** Publishes after a change; a failure is kept and shown on the Shops list, never thrown at the person saving. */
+export async function publishQuietly(): Promise<boolean> {
+  try {
+    await publishNow()
+    return true
+  } catch {
+    return false
+  }
+}
+
+// ---- Host backup (design 10 §5.6) ----
+
+interface HostBackup {
+  kind: 'ims-host-backup'
+  version: 1
+  madeAt: string
+  secretKey: string
+  githubToken: string
+  meta: Record<string, unknown>
+  plans: PlanRow[]
+  shops: BackupShopRow[]
+}
+
+type BackupShopRow = ShopRow & { removed_at: string | null; created_at: string }
+
+/** Everything the host needs on a new phone, locked with a backup password, as text to share. */
+export async function makeHostBackup(password: string): Promise<string> {
+  const db = await hostDatabase()
+  const backup: HostBackup = {
+    kind: 'ims-host-backup',
+    version: 1,
+    madeAt: new Date().toISOString(),
+    secretKey: (await SecureStore.getItemAsync(SECRET_KEY)) ?? '',
+    githubToken: (await SecureStore.getItemAsync(TOKEN_KEY)) ?? '',
+    meta: Object.fromEntries((await db.getAllAsync<{ key: string; value: string }>('SELECT key, value FROM meta')).map((m) => [m.key, JSON.parse(m.value) as unknown])),
+    plans: await db.getAllAsync<PlanRow>('SELECT * FROM plans'),
+    shops: await db.getAllAsync<BackupShopRow>('SELECT * FROM shops'),
+  }
+  await setMeta('lastBackupAt', backup.madeAt)
+  return lockWithPassword(JSON.stringify(backup), password, randomBytes)
+}
+
+export async function lastHostBackupAt(): Promise<string | null> {
+  return getMeta<string>('lastBackupAt')
+}
+
+/** A new host phone from a backup. The host chooses a new password for this phone. */
+export async function restoreHostBackup(locked: string, backupPassword: string, newPassword: string): Promise<HostKeys> {
+  const text = await unlockWithPassword(locked, backupPassword)
+  const backup = JSON.parse(text) as HostBackup
+  if (backup.kind !== 'ims-host-backup' || !/^[0-9a-f]{64}$/.test(backup.secretKey)) throw new HostError('This is not an app owner backup.')
+  const db = await hostDatabase()
+  await db.withExclusiveTransactionAsync(async (txn) => {
+    await txn.runAsync('DELETE FROM meta')
+    await txn.runAsync('DELETE FROM plans')
+    await txn.runAsync('DELETE FROM shops')
+    for (const [key, value] of Object.entries(backup.meta)) await setMeta(key, value, txn)
+    for (const p of backup.plans) {
+      await txn.runAsync('INSERT INTO plans (code, name, description, features, is_default, updated_at) VALUES (?, ?, ?, ?, ?, ?)', p.code, p.name, p.description, p.features, p.is_default, new Date().toISOString())
+    }
+    for (const s of backup.shops) {
+      await txn.runAsync(
+        `INSERT INTO shops (id, name, contact, phone_code, activation_code, status, check_in_days, active_until, plan_code, features_on, features_off,
+           reset_codes, message, removed_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        s.id, s.name, s.contact, s.phone_code, s.activation_code, s.status, s.check_in_days, s.active_until, s.plan_code, s.features_on, s.features_off,
+        s.reset_codes, s.message, s.removed_at, s.created_at, s.updated_at,
+      )
+    }
+  })
+  await SecureStore.setItemAsync(SECRET_KEY, backup.secretKey)
+  await SecureStore.setItemAsync(TOKEN_KEY, backup.githubToken)
+  await SecureStore.setItemAsync(PASSWORD_KEY, await hashSecret(newPassword, randomBytes))
+  return hostKeys()
+}

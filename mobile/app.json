@@ -4,6 +4,12 @@
     "slug": "inventory-management-system",
     "version": "0.1.0",
     "orientation": "portrait",
+    "extra": {
+      "licence": {
+        "publicKey": "",
+        "gistId": ""
+      }
+    },
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {

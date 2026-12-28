@@ -8,6 +8,12 @@ import { BillProvider } from './src/bill'
 import { codeOf, messageOf } from './src/errors'
 import { RootNavigator } from './src/RootNavigator'
 import { endSession } from './src/session'
+import { HostApp } from './src/phoneOnly/host/HostApp'
+import { AppModeProvider } from './src/phoneOnly/mode'
+import { useAppMode } from './src/phoneOnly/modeContext'
+import { ShopApp } from './src/phoneOnly/shop/ShopApp'
+import { StartScreen } from './src/phoneOnly/StartScreen'
+import { Loading } from './src/ui'
 
 /** When the server says this user may no longer use the app (mobile app switched off, business suspended), sign out. */
 function endIfBlocked(error: unknown) {
@@ -28,20 +34,36 @@ const queryClient = new QueryClient({
 /**
  * The mobile app (Phase 9): works online against the same /api/v1 as the web app, and bills without internet from a
  * copy saved on the phone, sending the work when the internet is back (docs/design/05-offline-sync.md).
+ *
+ * The same app also runs without a server (ADR 0020): as a phone-only shop, or as the app owner's phone that switches
+ * shops on and off. AppModeProvider decides which; a phone that never chose stays a server phone, as before.
  */
 export default function App() {
   return (
     <SafeAreaProvider>
-      <QueryClientProvider client={queryClient}>
-        <AuthProvider>
-          <BillProvider>
-            <NavigationContainer>
-              <RootNavigator />
-            </NavigationContainer>
-          </BillProvider>
-        </AuthProvider>
-      </QueryClientProvider>
+      <AppModeProvider>
+        <ModeGate />
+      </AppModeProvider>
       <StatusBar style="dark" />
     </SafeAreaProvider>
+  )
+}
+
+function ModeGate() {
+  const { mode } = useAppMode()
+  if (mode === null) return <Loading />
+  if (mode === 'shop') return <ShopApp />
+  if (mode === 'host') return <HostApp />
+  if (mode === 'start') return <StartScreen />
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <BillProvider>
+          <NavigationContainer>
+            <RootNavigator />
+          </NavigationContainer>
+        </BillProvider>
+      </AuthProvider>
+    </QueryClientProvider>
   )
 }

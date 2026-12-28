@@ -82,6 +82,14 @@
 43. [Open the app without internet](#43-open-the-app-without-internet)
 44. [Check bills made without internet](#44-check-bills-made-without-internet)
 
+**Part I2: Phone-only shops (no server)**
+44a. [Start a phone-only shop (shop)](#44a-start-a-phone-only-shop-shop)
+44b. [Keep the app working (shop)](#44b-keep-the-app-working-shop)
+44c. [The owner forgot the password (shop)](#44c-the-owner-forgot-the-password-shop)
+44d. [Become the app owner (app owner, once)](#44d-become-the-app-owner-app-owner-once)
+44e. [Add a shop, switch it on or off (app owner)](#44e-add-a-shop-switch-it-on-or-off-app-owner)
+44f. [Back up the app owner phone (app owner)](#44f-back-up-the-app-owner-phone-app-owner)
+
 **Part J: Help**
 45. [Problems and solutions](#45-problems-and-solutions)
 46. [Good habits](#46-good-habits)
@@ -842,6 +850,88 @@ When the internet comes back, the bill is sent **by itself**. You do not need to
 1. Menu **Offline sync** → **Phones**.
 2. Click **Switch off** next to the phone, then **Switch off** again.
 3. Change the user's password too ([step 23](#23-reset-a-users-password)).
+
+---
+
+# Part I2: Phone-only shops (no server)
+
+A **phone-only shop** uses the app on **one phone**, with **no server**. All the shop's data stays on that phone.
+The **app owner** (the person who gives the app to shops) switches each shop on or off.
+
+> **Being built.** Today a phone-only shop can be activated, set up, and signed in to. Products, stock, billing and
+> customers come in the next updates.
+
+## 44a. Start a phone-only shop (shop)
+
+1. Open the app. On the sign-in screen tap **No server? Use on this phone only**.
+2. You see **This phone's code**, like **7KQ2-M9XD**. Tap **Share** and send it to the app owner on WhatsApp.
+3. The app owner sends you an **activation code**, like **ABCDE-23456-FGHJK-78901**.
+4. Type it in **Activation code**. Tap **Activate**. (Internet is needed this once.)
+5. Fill in **Your shop**: the shop name, GST, and the state. Tap **Next**.
+6. Fill in **Your account**: your name, a user name and a password. Tap **Finish**.
+7. You see your **recovery code**. **Write it on paper** and keep it safe. Tap **I have written it down**.
+
+## 44b. Keep the app working (shop)
+
+- The app checks the licence by itself when the phone has internet.
+- If the phone has **no internet for many days** (the app owner chooses how many, usually 7), the app stops.
+- Before that, a yellow message tells you to connect.
+- When the app has stopped:
+  - you can still see your data and save a backup;
+  - you cannot make bills or change anything;
+  - connect to the internet, then tap **Check now**. It starts again by itself.
+- The app also stops if the app owner switches your shop off, or your licence date ends. Call the app owner.
+- If the phone's date is wrong, set the right date and time, then tap **Check now**.
+
+## 44c. The owner forgot the password (shop)
+
+1. On the sign-in screen tap **Forgot password?**.
+2. Choose one:
+   - **Recovery code**: type the code you wrote down. This works without internet.
+   - **Code from app owner**: ask the app owner for a **reset code**. It works once, for 3 days, and needs internet.
+3. Type a **New password** two times. Tap **Set new password**.
+4. With the recovery code, you get a **new recovery code**. Write it down. The old one no longer works.
+
+## 44d. Become the app owner (app owner, once)
+
+You need a free GitHub account.
+
+1. On github.com make a key: **Settings** → **Developer settings** → **Personal access tokens** →
+   **Fine-grained tokens** → **Generate new token**. Under **Account permissions**, set **Gists** to
+   **Read and write**. Copy the key.
+2. In the app: **No server? Use on this phone only** → **I am the app owner** → **New set-up**.
+3. Paste the **GitHub key**. Choose a password for this phone (at least 10 characters). Tap **Set up**.
+4. You see **Values for the shops' app**. Tap **Share** and send them to the person who builds the app.
+   The shops' app needs them before shops can be activated.
+5. Tap **Continue**. Then make a backup at once ([step 44f](#44f-back-up-the-app-owner-phone-app-owner)).
+
+## 44e. Add a shop, switch it on or off (app owner)
+
+**Add a shop:**
+1. Ask the shop for its **phone code**.
+2. Tab **Shops** → **Add shop**.
+3. Type the **Shop name** and the **Phone code**. Choose the **Plan**. Change **Check-in days** if you want.
+4. Tap **Add shop**. You see the **Activation code**. Tap **Share** and send it to the shop.
+
+**Switch a shop off or on:** open the shop, tap **Switched off** or **Active**. It is sent at once.
+
+**Other things on the shop's page:**
+- **Active until**: the last day the shop may work, like 2027-03-31. Empty means no end.
+- **Features**: switch single features on or off. Nothing is deleted.
+- **Phone code**: type a new phone's code to move the shop to a new phone.
+- **Make a reset code**: for a shop owner who forgot the password.
+- **Remove shop**: the shop's phone stops at its next check.
+
+If you see **Some changes are not published yet**, connect to the internet and tap **Publish now**.
+
+## 44f. Back up the app owner phone (app owner)
+
+1. Tab **More** → **Back up host**.
+2. Choose a **Backup password** (at least 10 characters). Type it two times.
+3. Tap **Make backup and share**. Send it to yourself (WhatsApp, e-mail or Drive).
+
+> **Very important.** If you lose this phone **and** the backup, every shop needs a new app and a new activation code.
+> On a new phone: **I am the app owner** → **From a host backup**.
 
 ---
 
