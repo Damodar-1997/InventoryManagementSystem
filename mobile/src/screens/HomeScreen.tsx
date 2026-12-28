@@ -8,12 +8,14 @@ import { loadErrorOf } from '../errors'
 import { api } from '../session'
 import { colors, font, space } from '../theme'
 import { Badge, Button, Card, ErrorBox, ListItem, Loading, Muted, Screen, Segmented, Title } from '../ui'
+import { useT } from '../i18n'
 
 /**
  * The dashboard: the same figures as the web dashboard, cut down to what fits a phone. Sales figures are everybody's or
  * only the user's own bills; the server allows everybody's only with reports.all_users.
  */
 export function HomeScreen() {
+  const t = useT()
   const me = useMe()
   const { can } = useAuth()
   const navigation = useNavigation()
@@ -27,17 +29,17 @@ export function HomeScreen() {
 
   if (dashboard.isPending) return <Loading />
 
-  const bills = (n: number) => `${n} ${n === 1 ? 'bill' : 'bills'}`
+  const bills = (n: number) => t(n === 1 ? '{n} bill' : '{n} bills', { n })
 
   return (
     <Screen refreshing={dashboard.isRefetching} onRefresh={() => void dashboard.refetch()}>
       <View>
-        <Title>Hello, {me.user.fullName.split(' ')[0]}</Title>
+        <Title>{t('Hello, {name}', { name: me.user.fullName.split(' ')[0] ?? '' })}</Title>
         <Muted>{me.tenant?.displayName}</Muted>
       </View>
       <ErrorBox message={loadErrorOf(dashboard.error)} />
 
-      {can({ feature: 'SALES', permission: 'sales.invoice.create' }) && <Button label="New bill" onPress={() => navigation.navigate('Tabs', { screen: 'Bill' })} />}
+      {can({ feature: 'SALES', permission: 'sales.invoice.create' }) && <Button label={t('New bill')} onPress={() => navigation.navigate('Tabs', { screen: 'Bill' })} />}
 
       {data && (
         <>
@@ -45,40 +47,40 @@ export function HomeScreen() {
             (data.canSeeEveryone ? (
               <Segmented
                 options={[
-                  { value: 'all', label: 'Everyone' },
-                  { value: 'mine', label: 'Only mine' },
+                  { value: 'all', label: t('Everyone') },
+                  { value: 'mine', label: t('Only mine') },
                 ]}
                 value={who}
                 onChange={setWho}
               />
             ) : (
-              <Muted>Sales: your own bills only</Muted>
+              <Muted>{t('Sales: your own bills only')}</Muted>
             ))}
 
           <View style={styles.grid}>
-            {data.todaySales && <Figure label="Today's sales" value={formatMoney(data.todaySales.amount)} detail={bills(data.todaySales.bills)} />}
-            {data.weekSales && <Figure label="This week" value={formatMoney(data.weekSales.amount)} detail={bills(data.weekSales.bills)} />}
-            {data.monthSales && <Figure label="This month" value={formatMoney(data.monthSales.amount)} detail={bills(data.monthSales.bills)} />}
+            {data.todaySales && <Figure label={t("Today's sales")} value={formatMoney(data.todaySales.amount)} detail={bills(data.todaySales.bills)} />}
+            {data.weekSales && <Figure label={t('This week')} value={formatMoney(data.weekSales.amount)} detail={bills(data.weekSales.bills)} />}
+            {data.monthSales && <Figure label={t('This month')} value={formatMoney(data.monthSales.amount)} detail={bills(data.monthSales.bills)} />}
             {data.customerDues !== null && (
-              <Figure label="Customers owe" value={formatMoney(data.customerDues)} detail={`${data.customersWithDues ?? 0} customers`} tone={data.customerDues > 0 ? 'warning' : undefined} />
+              <Figure label={t('Customers owe')} value={formatMoney(data.customerDues)} detail={t('{n} customers', { n: data.customersWithDues ?? 0 })} tone={data.customerDues > 0 ? 'warning' : undefined} />
             )}
-            {data.lowStock !== null && <Figure label="Low stock" value={String(data.lowStock)} detail="products" tone={data.lowStock > 0 ? 'warning' : undefined} />}
-            {data.outOfStock !== null && <Figure label="Out of stock" value={String(data.outOfStock)} detail="products" tone={data.outOfStock > 0 ? 'danger' : undefined} />}
-            {data.stockValue !== null && <Figure label="Stock value" value={formatMoney(data.stockValue)} detail="at average cost" />}
+            {data.lowStock !== null && <Figure label={t('Low stock')} value={String(data.lowStock)} detail={t('products')} tone={data.lowStock > 0 ? 'warning' : undefined} />}
+            {data.outOfStock !== null && <Figure label={t('Out of stock')} value={String(data.outOfStock)} detail={t('products')} tone={data.outOfStock > 0 ? 'danger' : undefined} />}
+            {data.stockValue !== null && <Figure label={t('Stock value')} value={formatMoney(data.stockValue)} detail={t('at average cost')} />}
             {data.monthGrossProfit !== null && (
-              <Figure label="Profit this month" value={formatMoney(data.monthGrossProfit)} detail={data.monthMargin !== null ? `${data.monthMargin.toFixed(1)}% margin` : ''} />
+              <Figure label={t('Profit this month')} value={formatMoney(data.monthGrossProfit)} detail={data.monthMargin !== null ? t('{n}% margin', { n: data.monthMargin.toFixed(1) }) : ''} />
             )}
           </View>
 
           {data.stockAlerts && data.stockAlerts.length > 0 && (
             <Card>
-              <Title>Stock alerts</Title>
+              <Title>{t('Stock alerts')}</Title>
               {data.stockAlerts.slice(0, 8).map((alert) => (
                 <ListItem
                   key={alert.productId}
                   title={alert.name}
                   subtitle={`${alert.available} ${alert.unitCode} left${alert.minStock !== null ? ` · minimum ${alert.minStock}` : ''}`}
-                  right={<Badge label={alert.level === 'out' ? 'Out' : 'Low'} tone={alert.level === 'out' ? 'danger' : 'warning'} />}
+                  right={<Badge label={alert.level === 'out' ? t('Out') : t('Low')} tone={alert.level === 'out' ? 'danger' : 'warning'} />}
                   onPress={() => navigation.navigate('Product', { productId: alert.productId, name: alert.name })}
                 />
               ))}
@@ -87,12 +89,12 @@ export function HomeScreen() {
 
           {data.topProducts && data.topProducts.length > 0 && (
             <Card>
-              <Title>Best sellers this month</Title>
+              <Title>{t('Best sellers this month')}</Title>
               {data.topProducts.slice(0, 5).map((p) => (
                 <ListItem
                   key={p.productId}
                   title={p.name}
-                  subtitle={`${p.quantity} ${p.unitCode} sold`}
+                  subtitle={t('{qty} {unit} sold', { qty: p.quantity, unit: p.unitCode })}
                   right={formatMoney(p.amount)}
                   onPress={() => navigation.navigate('Product', { productId: p.productId, name: p.name })}
                 />

@@ -5,9 +5,12 @@ import { useAuth, useMe, useOfflineSession } from '../authContext'
 import { apiBaseUrl } from '../config'
 import { useSyncState } from '../offline/sync'
 import { Button, Card, ListItem, Muted, Row, Screen, Title } from '../ui'
+import { useT } from '../i18n'
+import { LanguageChooser } from '../LanguageChooser'
 
 /** The signed-in person and business, recent bills, and signing out. */
 export function MoreScreen() {
+  const t = useT()
   const me = useMe()
   const { can, signOut, reloadContext } = useAuth()
   const navigation = useNavigation()
@@ -21,22 +24,33 @@ export function MoreScreen() {
       <Card>
         <Title>{me.user.fullName}</Title>
         <Muted>{me.user.userName}</Muted>
-        {me.tenant && <Row label="Business" value={me.tenant.displayName} />}
-        {me.tenant?.code && <Row label="Business code" value={me.tenant.code} />}
+        {me.tenant && <Row label={t('Business')} value={me.tenant.displayName} />}
+        {me.tenant?.code && <Row label={t('Business code')} value={me.tenant.code} />}
+      </Card>
+
+      <Card>
+        <LanguageChooser signedIn />
+        <Muted>{t('The language of the screens, for you only. It is the same on the website and the phone app.')}</Muted>
       </Card>
 
       {me.user.isPlatformAdmin && (
         <Card>
-          <ListItem title="Plans" subtitle="Which features each plan gives" right="›" onPress={() => navigation.navigate('Plans')} />
-          <ListItem title="System" subtitle="Server, database and messages" right="›" onPress={() => navigation.navigate('System')} />
+          <ListItem title={t('Plans')} subtitle={t('Which features each plan gives')} right="›" onPress={() => navigation.navigate('Plans')} />
+          <ListItem title={t('System')} subtitle={t('Server, database and messages')} right="›" onPress={() => navigation.navigate('System')} />
         </Card>
       )}
 
       {can({ feature: 'MOBILE_APP' }) && (
         <Card>
           <ListItem
-            title="Sync and offline billing"
-            subtitle={waiting > 0 ? `${waiting} waiting to send` : sync.counts.conflict > 0 ? `${sync.counts.conflict} for a manager to check` : 'Bills made without internet, and your PIN'}
+            title={t('Sync and offline billing')}
+            subtitle={
+              waiting > 0
+                ? t('{n} waiting to send', { n: waiting })
+                : sync.counts.conflict > 0
+                  ? t('{n} for a manager to check', { n: sync.counts.conflict })
+                  : t('Bills made without internet, and your PIN')
+            }
             right="›"
             onPress={() => navigation.navigate('Sync')}
           />
@@ -45,19 +59,19 @@ export function MoreScreen() {
 
       {can({ feature: 'SALES', permission: 'sales.view' }) && (
         <Card>
-          <ListItem title="Recent bills" subtitle="Find a bill, see it again, send it" right="›" onPress={() => navigation.navigate('Invoices')} />
+          <ListItem title={t('Recent bills')} subtitle={t('Find a bill, see it again, send it')} right="›" onPress={() => navigation.navigate('Invoices')} />
         </Card>
       )}
 
       <Card>
         <Muted>
           {me.user.isPlatformAdmin
-            ? 'The business profile, logo changes and the audit log are on the website.'
-            : 'Reports, settings and users are on the web app.'}
+            ? t('The business profile, logo changes and the audit log are on the website.')
+            : t('Reports, settings and users are on the web app.')}
         </Muted>
-        {offline && <Muted>Opened without internet with your PIN. Your access is checked again when the internet is back.</Muted>}
+        {offline && <Muted>{t('Opened without internet with your PIN. Your access is checked again when the internet is back.')}</Muted>}
         <Button
-          label="Refresh my access"
+          label={t('Refresh my access')}
           variant="outline"
           busy={busy}
           onPress={async () => {
@@ -67,23 +81,23 @@ export function MoreScreen() {
           }}
         />
         <Button
-          label="Sign out"
+          label={t('Sign out')}
           variant="danger"
           onPress={() =>
             Alert.alert(
-              'Sign out?',
+              t('Sign out?'),
               waiting > 0
-                ? `${waiting} made offline are not sent yet. They stay on this phone and are sent when you sign in again. You will need your password and the internet.`
-                : 'You will need your password to sign in again.', [
-              { text: 'Stay', style: 'cancel' },
-              { text: 'Sign out', style: 'destructive', onPress: () => void signOut() },
+                ? t('{n} bills made offline are not sent yet. They stay on this phone and are sent when you sign in again. You will need your password and the internet.', { n: waiting })
+                : t('You will need your password to sign in again.'), [
+              { text: t('Stay'), style: 'cancel' },
+              { text: t('Sign out'), style: 'destructive', onPress: () => void signOut() },
             ])
           }
         />
       </Card>
 
       <Muted>
-        Server: {apiBaseUrl}
+        {t('Server: {url}', { url: apiBaseUrl })}
       </Muted>
     </Screen>
   )

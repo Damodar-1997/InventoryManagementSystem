@@ -217,7 +217,7 @@ describe('menus and pages follow the business features and user permissions', ()
     })
     renderApp('/')
     await screen.findByRole('heading', { name: 'Dashboard' })
-    expect(navLabels()).toEqual(['Dashboard', 'Products', 'User Management', 'Audit Logs'])
+    expect(navLabels()).toEqual(['Dashboard', 'Products', 'User Management', 'Roles', 'Audit Logs'])
     expect(screen.getByTestId('context-label')).toHaveTextContent('Sharma Stores · Main branch')
   })
 

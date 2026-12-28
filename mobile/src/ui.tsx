@@ -14,6 +14,7 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from 'react-native'
+import { useT } from './i18n'
 import { KeyboardReveal, useKeyboardReveal } from './keyboard'
 import { colors, font, radius, space } from './theme'
 
@@ -135,6 +136,7 @@ export function Button({
  * A labelled text box. A secret box (password, PIN) gets a Show / Hide button, so people can check what they typed.
  */
 export function Field({ label, error, hint, secureTextEntry, ...input }: TextInputProps & { label: string; error?: string | null; hint?: string }) {
+  const t = useT()
   const [shown, setShown] = useState(false)
   const reveal = useKeyboardReveal()
   return (
@@ -157,12 +159,12 @@ export function Field({ label, error, hint, secureTextEntry, ...input }: TextInp
         {secureTextEntry ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={shown ? `Hide ${label}` : `Show ${label}`}
+            accessibilityLabel={`${shown ? t('Hide') : t('Show')} ${label}`}
             onPress={() => setShown((s) => !s)}
             hitSlop={8}
             style={styles.reveal}
           >
-            <Text style={styles.revealText}>{shown ? 'Hide' : 'Show'}</Text>
+            <Text style={styles.revealText}>{shown ? t('Hide') : t('Show')}</Text>
           </Pressable>
         ) : null}
       </View>

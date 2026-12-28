@@ -15,6 +15,7 @@ import { setScanHandler } from '../scan'
 import { useOfflineSession } from '../authContext'
 import { useOnline } from '../offline/network'
 import { useSyncState } from '../offline/sync'
+import { useT } from '../i18n'
 
 const gap = space.sm
 
@@ -23,6 +24,7 @@ const gap = space.sm
  * pictures to tap. The bar at the bottom opens the bill (customer, discount, payment).
  */
 export function BillScreen() {
+  const t = useT()
   const navigation = useNavigation()
   const setup = useBillingSetup()
   const bill = useBill()
@@ -64,10 +66,10 @@ export function BillScreen() {
 
   function addProduct(product: SaleProduct, unitId?: string | null) {
     if (product.trackingMode === 'serial' && offline) {
-      setMessage(`${product.name} needs its serial numbers chosen, which needs the internet.`)
+      setMessage(t('{name} needs its serial numbers chosen, which needs the internet.', { name: product.name }))
       return
     }
-    setMessage(product.available <= 0 ? `${product.name} shows no stock. It is added; the server checks the stock when you save.` : null)
+    setMessage(product.available <= 0 ? t('{name} shows no stock. It is added; the server checks the stock when you save.', { name: product.name }) : null)
     bill.add(product, unitId)
   }
 
@@ -81,7 +83,7 @@ export function BillScreen() {
         if (exact) addProduct(exact, exact.matchedUnitId)
         else {
           setText(code)
-          setMessage(found.length === 0 ? `No product has the barcode ${code}.` : 'More than one product matches. Tap the right one.')
+          setMessage(found.length === 0 ? t('No product has the barcode {code}.', { code }) : t('More than one product matches. Tap the right one.'))
         }
       } catch (error) {
         setMessage(messageOf(error))
@@ -106,8 +108,8 @@ export function BillScreen() {
           tone="warning"
           message={
             sync.offlineReady
-              ? 'No internet: prices and stock are from the copy saved on this phone. Bills are saved here and sent later.'
-              : 'No internet, and this phone has no saved products yet. Connect once to bill offline.'
+              ? t('No internet: prices and stock are from the copy saved on this phone. Bills are saved here and sent later.')
+              : t('No internet, and this phone has no saved products yet. Connect once to bill offline.')
           }
         />
       )}
@@ -117,36 +119,36 @@ export function BillScreen() {
       <View style={styles.searchRow}>
         <View style={styles.flex}>
           <TextInput
-            accessibilityLabel="Search a product"
+            accessibilityLabel={t('Search a product')}
             value={text}
             onChangeText={(value) => {
               setText(value)
               setMessage(null)
             }}
-            placeholder="Search by name, SKU, brand, model…"
+            placeholder={t('Search by name, SKU, brand, model…')}
             placeholderTextColor={colors.muted}
             autoCorrect={false}
             returnKeyType="search"
             style={styles.search}
           />
           {text !== '' && (
-            <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setText('')} style={styles.clearSearch} hitSlop={8}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('Clear search')} onPress={() => setText('')} style={styles.clearSearch} hitSlop={8}>
               <Text style={styles.clearSearchText}>✕</Text>
             </Pressable>
           )}
         </View>
-        <Button label="Scan" onPress={scan} style={styles.scan} />
+        <Button label={t('Scan')} onPress={scan} style={styles.scan} />
       </View>
       {message && <Notice tone="warning" message={message} />}
       {categories.length > 0 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
-          <Chip label="All" active={!searching && category === null} onPress={() => { setCategory(null); setText('') }} />
+          <Chip label={t('All')} active={!searching && category === null} onPress={() => { setCategory(null); setText('') }} />
           {categories.map((c) => (
             <Chip key={c.id} label={`${c.name} ${c.productCount}`} active={!searching && category === c.id} onPress={() => { setCategory(c.id); setText('') }} />
           ))}
         </ScrollView>
       )}
-      {searching && <Muted>Results for “{q}”</Muted>}
+      {searching && <Muted>{t('Results for “{text}”', { text: q })}</Muted>}
     </View>
   )
 
@@ -165,11 +167,11 @@ export function BillScreen() {
         style={products.isPlaceholderData && styles.faded}
         ListEmptyComponent={
           products.isPending ? (
-            <Muted>Loading products…</Muted>
+            <Muted>{t('Loading products…')}</Muted>
           ) : products.error ? (
             <ErrorBox message={loadErrorOf(products.error)} />
           ) : (
-            <Empty message={searching ? 'No product matches.' : 'No active products here yet. Add them on the web under Products.'} />
+            <Empty message={searching ? t('No product matches.') : t('No active products here yet. Add them on the web under Products.')} />
           )
         }
         renderItem={({ item }) => {
@@ -188,17 +190,15 @@ export function BillScreen() {
       {count > 0 && (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`View bill, ${count} ${count === 1 ? 'item' : 'items'}${result ? `, ${formatMoney(result.grandTotal)}` : ''}`}
+          accessibilityLabel={`${t('View bill')}, ${t(count === 1 ? '{n} item' : '{n} items', { n: count })}${result ? `, ${formatMoney(result.grandTotal)}` : ''}`}
           onPress={() => navigation.navigate('Cart')}
           style={({ pressed }) => [styles.bar, pressed && styles.pressed]}
         >
           <View style={styles.flex}>
-            <Text style={styles.barCount}>
-              {count} {count === 1 ? 'item' : 'items'}
-            </Text>
+            <Text style={styles.barCount}>{t(count === 1 ? '{n} item' : '{n} items', { n: count })}</Text>
             <Text style={styles.barTotal}>{result ? formatMoney(result.grandTotal) : '…'}</Text>
           </View>
-          <Text style={styles.barAction}>View bill ›</Text>
+          <Text style={styles.barAction}>{t('View bill')} ›</Text>
         </Pressable>
       )}
     </ListScreen>
@@ -221,6 +221,7 @@ function ProductTile({ product, width, line, onAdd, onQuantity }: {
   onAdd: () => void
   onQuantity: (quantity: number) => void
 }) {
+  const t = useT()
   const unit = product.units.find((u) => u.isDefault) ?? product.units[0]
   const lineUnit = line ? product.units.find((u) => u.unitId === line.unitId) : undefined
   const decimals = (lineUnit ?? unit)?.decimals ?? 0
@@ -228,12 +229,12 @@ function ProductTile({ product, width, line, onAdd, onQuantity }: {
   const out = product.available <= 0
 
   return (
-    <View style={[styles.tile, { width }, line && styles.tileOnBill]} accessibilityLabel={`${product.name}, ${formatMoney(unit?.price ?? 0)} per ${unit?.code ?? ''}`}>
+    <View style={[styles.tile, { width }, line && styles.tileOnBill]} accessibilityLabel={t('{name}, {price} per {unit}', { name: product.name, price: formatMoney(unit?.price ?? 0), unit: unit?.code ?? '' })}>
       {/* The picture only shows the product: quantities change with + Add and the − / + row below, never by tapping it. */}
       <View>
         <View>
           <ProductPicture productId={product.id} imageId={product.imageId} name={product.name} style={styles.picture} />
-          {out && <Text style={styles.out}>Out of stock</Text>}
+          {out && <Text style={styles.out}>{t('Out of stock')}</Text>}
           {line && <Text style={styles.onBill}>{line.quantity}</Text>}
         </View>
         <View style={styles.tileBody}>
@@ -248,7 +249,7 @@ function ProductTile({ product, width, line, onAdd, onQuantity }: {
           <Text style={styles.price}>
             {formatMoney(unit?.price ?? 0)} <Text style={styles.perUnit}>/ {unit?.code}</Text>
           </Text>
-          {!out && <Text style={styles.stock}>{product.available} in stock</Text>}
+          {!out && <Text style={styles.stock}>{t('{qty} in stock', { qty: product.available })}</Text>}
         </View>
       </View>
       <View style={styles.tileFoot}>
@@ -259,8 +260,8 @@ function ProductTile({ product, width, line, onAdd, onQuantity }: {
             <QtyButton label="+" name={product.name} onPress={() => onQuantity(fix(line.quantity + 1))} />
           </View>
         ) : (
-          <Pressable accessibilityRole="button" accessibilityLabel={`Add ${product.name} to the bill`} onPress={onAdd} style={({ pressed }) => [styles.add, pressed && styles.pressed]}>
-            <Text style={styles.addText}>+ Add</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('Add {name} to the bill', { name: product.name })} onPress={onAdd} style={({ pressed }) => [styles.add, pressed && styles.pressed]}>
+            <Text style={styles.addText}>+ {t('Add')}</Text>
           </Pressable>
         )}
       </View>
@@ -270,6 +271,7 @@ function ProductTile({ product, width, line, onAdd, onQuantity }: {
 
 /** The bill being made: its items, the customer, the discount and the totals, then payment. */
 export function CartScreen() {
+  const t = useT()
   const navigation = useNavigation()
   const setup = useBillingSetup()
   const bill = useBill()
@@ -280,8 +282,8 @@ export function CartScreen() {
   if (bill.lines.length === 0)
     return (
       <Screen>
-        <Empty message="The bill is empty." />
-        <Button label="Add products" onPress={() => navigation.goBack()} />
+        <Empty message={t('The bill is empty.')} />
+        <Button label={t('Add products')} onPress={() => navigation.goBack()} />
       </Screen>
     )
 
@@ -289,17 +291,17 @@ export function CartScreen() {
     <Screen>
       <Card>
         <View style={styles.headRow}>
-          <Title>Items</Title>
+          <Title>{t('Items')}</Title>
           <Pressable
             accessibilityRole="button"
             onPress={() =>
-              Alert.alert('Clear the bill?', 'All items on this bill will be removed.', [
-                { text: 'Keep', style: 'cancel' },
-                { text: 'Clear', style: 'destructive', onPress: bill.clear },
+              Alert.alert(t('Clear the bill?'), t('All items on this bill will be removed.'), [
+                { text: t('Keep'), style: 'cancel' },
+                { text: t('Clear'), style: 'destructive', onPress: bill.clear },
               ])
             }
           >
-            <Text style={styles.link}>Clear</Text>
+            <Text style={styles.link}>{t('Clear')}</Text>
           </Pressable>
         </View>
         {bill.lines.map((line, index) => {
@@ -314,7 +316,7 @@ export function CartScreen() {
                 </Text>
                 <Muted>
                   {formatMoney(unit?.price ?? 0)} / {unit?.code}
-                  {line.discountPercent > 0 ? ` · ${line.discountPercent}% off` : ''}
+                  {line.discountPercent > 0 ? ` · ${t('{n}% off', { n: line.discountPercent })}` : ''}
                 </Muted>
                 <View style={styles.lineFoot}>
                   <View style={styles.qty}>
@@ -329,35 +331,41 @@ export function CartScreen() {
           )
         })}
         <Pressable accessibilityRole="button" onPress={() => navigation.goBack()} style={styles.more}>
-          <Text style={styles.link}>+ Add more products</Text>
+          <Text style={styles.link}>+ {t('Add more products')}</Text>
         </Pressable>
       </Card>
 
       <Card>
-        <Title>Customer</Title>
+        <Title>{t('Customer')}</Title>
         {bill.customer ? (
           <>
             <ListItem
               title={bill.customer.name}
-              subtitle={[bill.customer.phone, bill.customer.balance > 0 ? `owes ${formatMoney(bill.customer.balance)}` : null].filter(Boolean).join(' · ')}
-              right={<Text style={styles.link}>Change</Text>}
+              subtitle={[bill.customer.phone, bill.customer.balance > 0 ? t('owes {amount}', { amount: formatMoney(bill.customer.balance) }) : null].filter(Boolean).join(' · ')}
+              right={<Text style={styles.link}>{t('Change')}</Text>}
               onPress={() => navigation.navigate('PickCustomer')}
             />
-            <Button label="Walk-in customer instead" variant="outline" onPress={() => bill.setCustomer(null)} />
+            <Button label={t('Walk-in customer instead')} variant="outline" onPress={() => bill.setCustomer(null)} />
           </>
         ) : (
           <>
-            <Muted>Walk-in customer. Type a mobile number to send the bill on WhatsApp.</Muted>
-            <Field label="Name (optional)" value={bill.walkInName} onChangeText={(name) => bill.setWalkIn(name, bill.walkInPhone)} />
-            <Field label="Mobile / WhatsApp (optional)" value={bill.walkInPhone} onChangeText={(phone) => bill.setWalkIn(bill.walkInName, phone)} keyboardType="phone-pad" maxLength={14} />
-            <Button label="Choose a saved customer" variant="outline" onPress={() => navigation.navigate('PickCustomer')} />
+            <Muted>{t('Walk-in customer. Type a mobile number to send the bill on WhatsApp.')}</Muted>
+            <Field label={t('Name (optional)')} value={bill.walkInName} onChangeText={(name) => bill.setWalkIn(name, bill.walkInPhone)} />
+            <Field
+              label={t('Mobile / WhatsApp (optional)')}
+              value={bill.walkInPhone}
+              onChangeText={(phone) => bill.setWalkIn(bill.walkInName, phone)}
+              keyboardType="phone-pad"
+              maxLength={14}
+            />
+            <Button label={t('Choose a saved customer')} variant="outline" onPress={() => navigation.navigate('PickCustomer')} />
           </>
         )}
       </Card>
 
       <Card>
         <Field
-          label="Overall discount (₹)"
+          label={t('Overall discount (₹)')}
           value={bill.billDiscount ? String(bill.billDiscount) : ''}
           onChangeText={(value) => bill.setBillDiscount(Number(value.replace(/[^\d.]/g, '')) || 0)}
           keyboardType="decimal-pad"
@@ -366,23 +374,28 @@ export function CartScreen() {
         <ErrorBox message={totals.error} />
         {result && (
           <>
-            <Row label="Items total" value={formatMoney(result.subtotal)} />
-            {result.itemDiscountTotal + result.invoiceDiscount > 0 && <Row label="Discount" value={`− ${formatMoney(result.itemDiscountTotal + result.invoiceDiscount)}`} />}
+            <Row label={t('Items total')} value={formatMoney(result.subtotal)} />
+            {result.itemDiscountTotal + result.invoiceDiscount > 0 && <Row label={t('Discount')} value={`− ${formatMoney(result.itemDiscountTotal + result.invoiceDiscount)}`} />}
             {setup.data?.chargeTax &&
               (interstate ? <Row label="IGST" value={formatMoney(result.igst)} /> : <Row label="CGST + SGST" value={formatMoney(result.cgst + result.sgst)} />)}
-            {result.roundOff !== 0 && <Row label="Round off" value={formatMoney(result.roundOff)} />}
-            <Row label="Total" value={formatMoney(result.grandTotal)} strong />
+            {result.roundOff !== 0 && <Row label={t('Round off')} value={formatMoney(result.roundOff)} />}
+            <Row label={t('Total')} value={formatMoney(result.grandTotal)} strong />
           </>
         )}
       </Card>
 
-      <Button label={result ? `Take payment · ${formatMoney(result.grandTotal)}` : 'Take payment'} disabled={!result} onPress={() => navigation.navigate('Payment')} />
+      <Button
+        label={result ? `${t('Take payment')} · ${formatMoney(result.grandTotal)}` : t('Take payment')}
+        disabled={!result}
+        onPress={() => navigation.navigate('Payment')}
+      />
     </Screen>
   )
 }
 
 /** The quantity, typed (0.5 kg) or changed with − and +. Kept as typed until the person leaves the box; 0 removes the line. */
 function QtyInput({ value, decimals, name, wide, onChange }: { value: number; decimals: number; name: string; wide?: boolean; onChange: (quantity: number) => void }) {
+  const t = useT()
   const [text, setText] = useState<string | null>(null)
   const reveal = useKeyboardReveal()
   const commit = () => {
@@ -393,7 +406,7 @@ function QtyInput({ value, decimals, name, wide, onChange }: { value: number; de
   }
   return (
     <TextInput
-      accessibilityLabel={`Quantity of ${name}`}
+      accessibilityLabel={t('Quantity of {name}', { name })}
       value={text ?? String(value)}
       onChangeText={setText}
       onEndEditing={commit}
@@ -407,10 +420,11 @@ function QtyInput({ value, decimals, name, wide, onChange }: { value: number; de
 }
 
 function QtyButton({ label, name, onPress }: { label: string; name: string; onPress: () => void }) {
+  const t = useT()
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${label === '+' ? 'One more' : 'One less'} ${name}`}
+      accessibilityLabel={label === '+' ? t('One more {name}', { name }) : t('One less {name}', { name })}
       onPress={onPress}
       style={({ pressed }) => [styles.qtyButton, pressed && styles.pressed]}
     >

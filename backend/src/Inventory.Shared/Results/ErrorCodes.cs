@@ -47,6 +47,9 @@ public static class ErrorCodes
     public const string ExceedsOwnPermissions = "exceeds_own_permissions";
     public const string LastTenantAdmin = "last_tenant_admin";
     public const string CannotChangeSelf = "cannot_change_self";
+    public const string SystemRole = "system_role";
+    public const string DuplicateRole = "duplicate_role";
+    public const string RoleInUse = "role_in_use";
 
     // Concurrency: the row changed since the client read it (optimistic concurrency).
     public const string ConcurrentEdit = "concurrent_edit";

@@ -14,6 +14,7 @@ import { useSyncState } from '../offline/sync'
 import { newTransactionId } from '../session'
 import { space } from '../theme'
 import { Badge, Button, Card, Empty, ErrorBox, Field, ListItem, Loading, Muted, Notice, Row, Screen, Segmented, Title, ListScreen } from '../ui'
+import { useT } from '../i18n'
 
 function balanceText(balance: number): string {
   if (balance > 0) return `${formatMoney(balance)} due`
@@ -21,7 +22,10 @@ function balanceText(balance: number): string {
   return 'Settled'
 }
 
-const OfflineNote = () => <Notice tone="warning" message="No internet: showing the copy saved on this phone. Balances include what was done here." />
+function OfflineNote() {
+  const t = useT()
+  return <Notice tone="warning" message={t('No internet: showing the copy saved on this phone. Balances include what was done here.')} />
+}
 
 export function OfflineCustomersList() {
   const navigation = useNavigation()
@@ -128,6 +132,7 @@ export function OfflineCustomer({ customerId }: { customerId: string }) {
 
 /** Choosing the bill's customer offline, or adding a new one (name and mobile) that is created on the server later. */
 export function OfflinePickCustomer({ onPicked }: { onPicked: () => void }) {
+  const t = useT()
   const me = useMe()
   const bill = useBill()
   const setup = useBillingSetup()
@@ -156,30 +161,35 @@ export function OfflinePickCustomer({ onPicked }: { onPicked: () => void }) {
   return (
     <Screen>
       <OfflineNote />
-      <Field label="Search" value={text} onChangeText={setText} placeholder="Name or phone" autoCorrect={false} autoFocus />
+      <Field label={t('Search')} value={text} onChangeText={setText} placeholder={t('Name or phone')} autoCorrect={false} autoFocus />
       <Card>
         {found.isPending ? (
-          <Muted>Searching…</Muted>
+          <Muted>{t('Searching…')}</Muted>
         ) : found.data && found.data.length > 0 ? (
           found.data.map((c) => (
-            <ListItem key={c.id} title={c.name} subtitle={[c.phone, c.currentBalance > 0 ? `owes ${formatMoney(c.currentBalance)}` : null].filter(Boolean).join(' · ')} onPress={() => pick(toPick(c))} />
+            <ListItem
+              key={c.id}
+              title={c.name}
+              subtitle={[c.phone, c.currentBalance > 0 ? t('owes {amount}', { amount: formatMoney(c.currentBalance) }) : null].filter(Boolean).join(' · ')}
+              onPress={() => pick(toPick(c))}
+            />
           ))
         ) : (
-          <Muted>No customer found.</Muted>
+          <Muted>{t('No customer found.')}</Muted>
         )}
       </Card>
       {setup.data?.canManageCustomers &&
         (adding ? (
           <Card>
-            <Title>New customer</Title>
-            <Field label="Name" value={name} onChangeText={setName} />
-            <Field label="Mobile" value={phone} onChangeText={setPhone} keyboardType="phone-pad" maxLength={14} />
-            <Muted>A customer added offline pays the bill in full. Add a credit limit later on the web app.</Muted>
+            <Title>{t('New customer')}</Title>
+            <Field label={t('Name')} value={name} onChangeText={setName} />
+            <Field label={t('Mobile')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" maxLength={14} />
+            <Muted>{t('A customer added offline pays the bill in full. Add a credit limit later on the web app.')}</Muted>
             <ErrorBox message={error} />
-            <Button label="Add customer" onPress={() => void add()} disabled={!name.trim()} />
+            <Button label={t('Add customer')} onPress={() => void add()} disabled={!name.trim()} />
           </Card>
         ) : (
-          <Button label="New customer" variant="outline" onPress={() => setAdding(true)} />
+          <Button label={t('New customer')} variant="outline" onPress={() => setAdding(true)} />
         ))}
     </Screen>
   )

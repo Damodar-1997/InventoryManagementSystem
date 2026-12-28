@@ -2,6 +2,7 @@ import { totalPages } from '@ims/shared'
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Loader2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { errorMessage } from '@/lib/api'
+import { useT } from '@/lib/i18n'
 import { Alert } from './ui/alert'
 import { Button } from './ui/button'
 import { Select } from './ui/form'
@@ -19,10 +20,11 @@ export function PageHeader({ title, description, actions }: { title: string; des
   )
 }
 
-export function Spinner({ label = 'Loading…' }: { label?: string }) {
+export function Spinner({ label }: { label?: string }) {
+  const t = useT()
   return (
     <div role="status" className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
-      <Loader2 className="size-4 animate-spin" aria-hidden /> {label}
+      <Loader2 className="size-4 animate-spin" aria-hidden /> {label ?? t('Loading…')}
     </div>
   )
 }
@@ -51,19 +53,23 @@ export function Pagination({
   onPageChange: (page: number) => void
   onPageSizeChange?: (pageSize: number) => void
 }) {
+  const t = useT()
   const pages = totalPages({ pageSize, totalCount })
   const first = totalCount === 0 ? 0 : (page - 1) * pageSize + 1
   const last = Math.min(page * pageSize, totalCount)
   return (
-    <nav aria-label="Pagination" className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground print:hidden">
+    <nav aria-label={t('Pagination')} className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground print:hidden">
       <span>
-        {totalCount === 0 ? 'No records' : `Showing ${first}–${last} of ${totalCount} ${totalCount === 1 ? 'record' : 'records'}`} · page {page} of {pages}
+        {totalCount === 0
+          ? t('No records')
+          : t(totalCount === 1 ? 'Showing {first}–{last} of {total} record' : 'Showing {first}–{last} of {total} records', { first, last, total: totalCount })}{' '}
+        · {t('page {page} of {pages}', { page, pages })}
       </span>
       <div className="flex flex-wrap items-center gap-3">
         {onPageSizeChange && (
           <label className="flex items-center gap-2">
-            Rows per page
-            <Select aria-label="Rows per page" className="h-8 w-auto min-w-24 py-0" value={String(pageSize)} onChange={(e) => onPageSizeChange(Number(e.target.value))}>
+            {t('Rows per page')}
+            <Select aria-label={t('Rows per page')} className="h-8 w-auto min-w-24 py-0" value={String(pageSize)} onChange={(e) => onPageSizeChange(Number(e.target.value))}>
               {pageSizes.map((size) => (
                 <option key={size} value={size}>
                   {size}
@@ -73,10 +79,10 @@ export function Pagination({
           </label>
         )}
         <div className="flex items-center gap-1">
-          <Button variant="outline" size="sm" onClick={() => onPageChange(1)} disabled={page <= 1} aria-label="First page">
+          <Button variant="outline" size="sm" onClick={() => onPageChange(1)} disabled={page <= 1} aria-label={t('First page')}>
             <ChevronsLeft />
           </Button>
-          <Button variant="outline" size="sm" onClick={() => onPageChange(page - 1)} disabled={page <= 1} aria-label="Previous page">
+          <Button variant="outline" size="sm" onClick={() => onPageChange(page - 1)} disabled={page <= 1} aria-label={t('Previous page')}>
             <ChevronLeft />
           </Button>
           {pageWindow(page, pages).map((n, index) =>
@@ -91,17 +97,17 @@ export function Pagination({
                 size="sm"
                 className="min-w-8 tabular-nums"
                 onClick={() => onPageChange(n)}
-                aria-label={`Page ${n}`}
+                aria-label={t('Page {n}', { n })}
                 aria-current={n === page ? 'page' : undefined}
               >
                 {n}
               </Button>
             ),
           )}
-          <Button variant="outline" size="sm" onClick={() => onPageChange(page + 1)} disabled={page >= pages} aria-label="Next page">
+          <Button variant="outline" size="sm" onClick={() => onPageChange(page + 1)} disabled={page >= pages} aria-label={t('Next page')}>
             <ChevronRight />
           </Button>
-          <Button variant="outline" size="sm" onClick={() => onPageChange(pages)} disabled={page >= pages} aria-label="Last page">
+          <Button variant="outline" size="sm" onClick={() => onPageChange(pages)} disabled={page >= pages} aria-label={t('Last page')}>
             <ChevronsRight />
           </Button>
         </div>

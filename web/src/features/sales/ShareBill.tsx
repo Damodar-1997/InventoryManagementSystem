@@ -11,6 +11,7 @@ import { Field, Input } from '@/components/ui/form'
 import { useCan } from '@/lib/access'
 import { api, errorMessage } from '@/lib/api'
 import { formatDateTime } from '@/lib/format'
+import { useT } from '@/lib/i18n'
 import { fieldErrors } from '../products/queries'
 import { useMessaging, useWhatsAppSettings } from './queries'
 import { billMessage, formatMobile, whatsAppNumber, whatsAppUrl } from './share'
@@ -25,6 +26,7 @@ const statusVariant = { pending: 'warning', sent: 'success', failed: 'danger' } 
  * when there is one. With WhatsApp connected, screens send through the server instead and nothing opens.
  */
 export function WhatsAppLinkButton({ phone, text, label = 'WhatsApp', size }: { phone: string | null | undefined; text: string; label?: string; size?: 'sm' }) {
+  const t = useT()
   const number = whatsAppNumber(phone)
   return (
     <a
@@ -32,7 +34,7 @@ export function WhatsAppLinkButton({ phone, text, label = 'WhatsApp', size }: { 
       target="_blank"
       rel="noopener noreferrer"
       className={buttonVariants({ variant: 'outline', size })}
-      title={number ? `Opens WhatsApp with the message for ${phone}` : 'Opens WhatsApp: choose who to send it to'}
+      title={number ? t('Opens WhatsApp with the message for {phone}', { phone: phone ?? '' }) : t('Opens WhatsApp: choose who to send it to')}
     >
       <MessageCircle aria-hidden /> {label}
     </a>
@@ -46,6 +48,7 @@ export function ShareBillButtons({ invoice, settings, messaging: known, size }: 
   messaging?: MessagingStatus | null
   size?: 'sm'
 }) {
+  const t = useT()
   const { can } = useCan()
   const canEmail = can({ feature: 'SALES', permission: 'sales.view' })
   const options = useWhatsAppSettings(settings)
@@ -65,7 +68,7 @@ export function ShareBillButtons({ invoice, settings, messaging: known, size }: 
       )}
       {canEmail && (
         <Button variant="outline" size={size} onClick={() => setSending('email')}>
-          <Mail aria-hidden /> Email
+          <Mail aria-hidden /> {t('Email')}
         </Button>
       )}
       {sending === 'email' && <EmailBillDialog invoice={invoice} onClose={() => setSending(null)} />}
@@ -75,6 +78,7 @@ export function ShareBillButtons({ invoice, settings, messaging: known, size }: 
 }
 
 function WhatsAppBillDialog({ invoice, onClose }: { invoice: InvoiceView; onClose: () => void }) {
+  const t = useT()
   const queryClient = useQueryClient()
   const send = useMutation({
     mutationFn: (to: string) => api.send<WhatsAppStatusView>('POST', `/api/v1/sales/invoices/${invoice.id}/whatsapp`, { to: to || null }),
@@ -86,24 +90,24 @@ function WhatsAppBillDialog({ invoice, onClose }: { invoice: InvoiceView; onClos
     send.mutate(String(new FormData(event.currentTarget).get('to') ?? '').trim())
   }
   return (
-    <Dialog open onClose={onClose} title={`WhatsApp ${invoice.invoiceNo}`} description="Sent from your WhatsApp Business number. Nothing opens on this screen.">
+    <Dialog open onClose={onClose} title={`WhatsApp ${invoice.invoiceNo}`} description={t('Sent from your WhatsApp Business number. Nothing opens on this screen.')}>
       {send.isSuccess ? (
         <div className="space-y-3">
-          <Alert variant="success">The bill is on its way to {formatMobile(send.data.toNumber)} on WhatsApp.</Alert>
-          <Button onClick={onClose}>Close</Button>
+          <Alert variant="success">{t('The bill is on its way to {mobile} on WhatsApp.', { mobile: formatMobile(send.data.toNumber) })}</Alert>
+          <Button onClick={onClose}>{t('Close')}</Button>
         </div>
       ) : (
         <form onSubmit={submit} className="space-y-3" noValidate>
-          <Field label="WhatsApp number" error={errors.to}>
+          <Field label={t('WhatsApp number')} error={errors.to}>
             {(props) => <Input {...props} name="to" inputMode="tel" autoComplete="off" autoFocus defaultValue={invoice.customerPhone ?? ''} placeholder="98765 43210" />}
           </Field>
           {send.error && !errors.to && <Alert variant="error">{errorMessage(send.error)}</Alert>}
           <div className="flex gap-2">
             <Button type="submit" disabled={send.isPending}>
-              <MessageCircle aria-hidden /> {send.isPending ? 'Sending…' : 'Send'}
+              <MessageCircle aria-hidden /> {send.isPending ? t('Sending…') : t('Send')}
             </Button>
             <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
+              {t('Cancel')}
             </Button>
           </div>
         </form>
@@ -113,6 +117,7 @@ function WhatsAppBillDialog({ invoice, onClose }: { invoice: InvoiceView; onClos
 }
 
 function EmailBillDialog({ invoice, onClose }: { invoice: InvoiceView; onClose: () => void }) {
+  const t = useT()
   const queryClient = useQueryClient()
   const send = useMutation({
     mutationFn: (to: string) => api.send<EmailStatusView>('POST', `/api/v1/sales/invoices/${invoice.id}/email`, { to: to || null }),
@@ -124,24 +129,29 @@ function EmailBillDialog({ invoice, onClose }: { invoice: InvoiceView; onClose: 
     send.mutate(String(new FormData(event.currentTarget).get('to') ?? '').trim())
   }
   return (
-    <Dialog open onClose={onClose} title={`Email ${invoice.invoiceNo}`} description="The bill goes from your business mailbox (Business Settings → E-mail).">
+    <Dialog
+      open
+      onClose={onClose}
+      title={t('Email {number}', { number: invoice.invoiceNo })}
+      description={t('The bill goes from your business mailbox (Business Settings → E-mail).')}
+    >
       {send.isSuccess ? (
         <div className="space-y-3">
-          <Alert variant="success">The bill is on its way to {send.data.toAddress}.</Alert>
-          <Button onClick={onClose}>Close</Button>
+          <Alert variant="success">{t('The bill is on its way to {email}.', { email: send.data.toAddress })}</Alert>
+          <Button onClick={onClose}>{t('Close')}</Button>
         </div>
       ) : (
         <form onSubmit={submit} className="space-y-3" noValidate>
-          <Field label="Customer e-mail" hint="Leave empty to use the e-mail saved for the customer." error={errors.to}>
+          <Field label={t('Customer e-mail')} hint={t('Leave empty to use the e-mail saved for the customer.')} error={errors.to}>
             {(props) => <Input {...props} name="to" type="email" autoComplete="off" autoFocus placeholder="customer@example.com" />}
           </Field>
           {send.error && !errors.to && <Alert variant="error">{errorMessage(send.error)}</Alert>}
           <div className="flex gap-2">
             <Button type="submit" disabled={send.isPending}>
-              <Mail aria-hidden /> {send.isPending ? 'Sending…' : 'Send'}
+              <Mail aria-hidden /> {send.isPending ? t('Sending…') : t('Send')}
             </Button>
             <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
+              {t('Cancel')}
             </Button>
           </div>
         </form>
@@ -161,6 +171,7 @@ interface MessageRow {
 
 /** What was sent to the customer for this bill (WhatsApp and e-mail), refreshed while something is still being sent. */
 export function InvoiceMessages({ invoiceId }: { invoiceId: string }) {
+  const t = useT()
   const refetchInterval = (query: { state: { data?: { status: string }[] } }) => (query.state.data?.some((m) => m.status === 'pending') ? 5_000 : false)
   const emails = useQuery({
     queryKey: emailsKey(invoiceId),
@@ -178,13 +189,13 @@ export function InvoiceMessages({ invoiceId }: { invoiceId: string }) {
   ].sort((a, b) => b.at.localeCompare(a.at))
   if (rows.length === 0) return null
   return (
-    <section aria-label="Sent to the customer" className="space-y-1 text-sm">
-      <h3 className="font-medium">Sent to the customer</h3>
+    <section aria-label={t('Sent to the customer')} className="space-y-1 text-sm">
+      <h3 className="font-medium">{t('Sent to the customer')}</h3>
       <ul className="space-y-1">
         {rows.map((m) => (
           <li key={m.id} className="flex flex-wrap items-center gap-2 text-muted-foreground">
-            <Badge variant={statusVariant[m.status]}>{statusText[m.status]}</Badge>
-            <span>{m.channel}</span>
+            <Badge variant={statusVariant[m.status]}>{t(statusText[m.status])}</Badge>
+            <span>{t(m.channel)}</span>
             <span className="text-foreground">{m.to}</span>
             <span>{formatDateTime(m.at)}</span>
             {m.lastError && <span className="text-danger">· {m.lastError}</span>}

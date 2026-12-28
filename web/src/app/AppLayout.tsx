@@ -1,16 +1,19 @@
 import { LogOut, Menu, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
+import { LanguagePicker } from '@/components/LanguagePicker'
 import { Avatar } from '@/components/pictures'
 import { Button } from '@/components/ui/button'
 import { allows, useMeContext } from '@/lib/access'
 import { auth } from '@/lib/auth'
+import { useServerLanguage, useT } from '@/lib/i18n'
 import { NotificationBell } from '@/features/notifications/NotificationBell'
 import { usePicture } from '@/lib/pictures'
 import { cn } from '@/lib/utils'
 import { brandIcon as BrandIcon, type NavItem, navigation, platformNavigation } from './navigation'
 
 function NavList({ items, onNavigate }: { items: readonly NavItem[]; onNavigate: () => void }) {
+  const t = useT()
   return (
     <ul className="space-y-1">
       {items.map((item) => (
@@ -27,7 +30,7 @@ function NavList({ items, onNavigate }: { items: readonly NavItem[]; onNavigate:
             }
           >
             <item.icon className="size-5 shrink-0" aria-hidden />
-            {item.label}
+            {t(item.label)}
           </NavLink>
         </li>
       ))}
@@ -40,6 +43,9 @@ export function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const navigate = useNavigate()
   const { data: me } = useMeContext()
+  const t = useT()
+  // The signed-in user's own language, the same on every device.
+  useServerLanguage(me?.user.language)
 
   // Menus follow /me/context: the business's enabled features AND the user's permissions (docs/design/06 §2).
   const tenantItems = me?.tenant ? navigation.filter((item) => allows(me, item)) : []
@@ -60,21 +66,21 @@ export function AppLayout() {
           'fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r bg-card transition-transform lg:static lg:translate-x-0',
           mobileOpen ? 'translate-x-0' : '-translate-x-full',
         )}
-        aria-label="Sidebar"
+        aria-label={t('Sidebar')}
       >
         <div className="flex h-16 items-center gap-2 border-b px-6">
           <BusinessMark logoId={me?.tenant?.logoId} />
           <span className="min-w-0 truncate font-heading leading-tight font-semibold" data-testid="business-name">
-            {me?.tenant?.displayName ?? 'Platform administration'}
+            {me?.tenant?.displayName ?? t('Platform administration')}
           </span>
-          <Button variant="ghost" size="icon" className="ml-auto lg:hidden" onClick={close} aria-label="Close menu">
+          <Button variant="ghost" size="icon" className="ml-auto lg:hidden" onClick={close} aria-label={t('Close menu')}>
             <X />
           </Button>
         </div>
-        <nav className="flex-1 space-y-4 overflow-y-auto p-4" aria-label="Main navigation">
+        <nav className="flex-1 space-y-4 overflow-y-auto p-4" aria-label={t('Main navigation')}>
           {platformItems.length > 0 && (
             <div className="space-y-1">
-              <p className="px-3 pt-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">Platform</p>
+              <p className="px-3 pt-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">{t('Platform')}</p>
               <NavList items={platformItems} onNavigate={close} />
             </div>
           )}
@@ -88,12 +94,12 @@ export function AppLayout() {
           >
             <Avatar path="/api/v1/me/photo" pictureId={me?.user.photoId} name={me?.user.fullName} />
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-medium">{me?.user.fullName ?? 'My account'}</span>
+              <span className="block truncate font-medium">{me?.user.fullName ?? t('My account')}</span>
               <span className="block truncate text-xs text-muted-foreground">{me?.user.userName}</span>
             </span>
           </NavLink>
           <Button variant="ghost" className="w-full justify-start gap-3 text-muted-foreground" onClick={() => void logout()}>
-            <LogOut aria-hidden /> Logout
+            <LogOut aria-hidden /> {t('Logout')}
           </Button>
         </div>
       </aside>
@@ -102,7 +108,7 @@ export function AppLayout() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-16 shrink-0 items-center gap-3 border-b bg-card px-4 lg:px-6">
-          <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open menu">
+          <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMobileOpen(true)} aria-label={t('Open menu')}>
             <Menu />
           </Button>
           <p className="min-w-0 truncate text-sm text-muted-foreground" data-testid="context-label">
@@ -112,10 +118,11 @@ export function AppLayout() {
                 {branch && <> · {branch.name}</>}
               </>
             ) : (
-              <span className="font-medium text-foreground">Platform administration</span>
+              <span className="font-medium text-foreground">{t('Platform administration')}</span>
             )}
           </p>
           <div className="ml-auto flex items-center gap-2">
+            <LanguagePicker />
             {me?.tenant && <NotificationBell />}
           </div>
           <Link to="/account" className="hidden text-sm text-muted-foreground hover:text-foreground sm:block">

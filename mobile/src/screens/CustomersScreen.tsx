@@ -28,6 +28,7 @@ import { useOfflineMode } from '../offline/mode'
 import { OfflineCustomer, OfflineCustomersList, OfflinePickCustomer } from './OfflineCustomers'
 import { space } from '../theme'
 import { Badge, Button, Card, Empty, ErrorBox, Field, ListItem, Loading, Muted, Notice, Row, Screen, Segmented, Title, ListScreen } from '../ui'
+import { useT } from '../i18n'
 
 /** "₹1,200.00 due" / "₹300.00 advance" / "Settled". */
 function balanceText(balance: number): string {
@@ -252,6 +253,7 @@ export function PickCustomerScreen({ navigation }: RootScreenProps<'PickCustomer
 }
 
 function OnlinePickCustomer({ navigation }: { navigation: RootScreenProps<'PickCustomer'>['navigation'] }) {
+  const t = useT()
   const bill = useBill()
   const setup = useBillingSetup()
   const queryClient = useQueryClient()
@@ -279,30 +281,35 @@ function OnlinePickCustomer({ navigation }: { navigation: RootScreenProps<'PickC
 
   return (
     <Screen>
-      <Field label="Search" value={text} onChangeText={setText} placeholder="Name, phone or GSTIN" autoCorrect={false} autoFocus />
+      <Field label={t('Search')} value={text} onChangeText={setText} placeholder={t('Name, phone or GSTIN')} autoCorrect={false} autoFocus />
       <Card>
         {found.isPending ? (
-          <Muted>Searching…</Muted>
+          <Muted>{t('Searching…')}</Muted>
         ) : found.data && found.data.length > 0 ? (
           found.data.map((c) => (
-            <ListItem key={c.id} title={c.name} subtitle={[c.phone, c.balance > 0 ? `owes ${formatMoney(c.balance)}` : null].filter(Boolean).join(' · ')} onPress={() => pick(c)} />
+            <ListItem
+              key={c.id}
+              title={c.name}
+              subtitle={[c.phone, c.balance > 0 ? t('owes {amount}', { amount: formatMoney(c.balance) }) : null].filter(Boolean).join(' · ')}
+              onPress={() => pick(c)}
+            />
           ))
         ) : (
-          <Muted>No customer found.</Muted>
+          <Muted>{t('No customer found.')}</Muted>
         )}
       </Card>
       {setup.data?.canManageCustomers &&
         (adding ? (
           <Card>
-            <Title>New customer</Title>
-            <Field label="Name" value={name} onChangeText={setName} />
-            <Field label="Mobile" value={phone} onChangeText={setPhone} keyboardType="phone-pad" maxLength={14} />
-            <Muted>Add the credit limit, GSTIN and address on the web app.</Muted>
+            <Title>{t('New customer')}</Title>
+            <Field label={t('Name')} value={name} onChangeText={setName} />
+            <Field label={t('Mobile')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" maxLength={14} />
+            <Muted>{t('Add the credit limit, GSTIN and address on the web app.')}</Muted>
             <ErrorBox message={create.error ? messageOf(create.error) : null} />
-            <Button label="Add customer" onPress={() => create.mutate()} busy={create.isPending} disabled={!name.trim()} />
+            <Button label={t('Add customer')} onPress={() => create.mutate()} busy={create.isPending} disabled={!name.trim()} />
           </Card>
         ) : (
-          <Button label="New customer" variant="outline" onPress={() => setAdding(true)} />
+          <Button label={t('New customer')} variant="outline" onPress={() => setAdding(true)} />
         ))}
     </Screen>
   )

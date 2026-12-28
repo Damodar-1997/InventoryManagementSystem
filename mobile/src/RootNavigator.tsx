@@ -21,6 +21,7 @@ import { OfflineBillScreen, SyncBadge, SyncScreen } from './screens/SyncScreen'
 import { UnlockScreen } from './screens/UnlockScreen'
 import { ChangePasswordScreen, SignInScreen } from './screens/SignInScreen'
 import { colors } from './theme'
+import { useServerLanguage, useT } from './i18n'
 import { Loading } from './ui'
 
 const Stack = createNativeStackNavigator<RootStackParamList>()
@@ -32,46 +33,51 @@ function TabIcon({ symbol, color }: { symbol: string; color: string }) {
 }
 
 function Tabs() {
+  const t = useT()
   const { can } = useAuth()
   return (
     <Tab.Navigator
       screenOptions={{ tabBarActiveTintColor: colors.primary, tabBarInactiveTintColor: colors.muted, headerTitleStyle: { fontWeight: '700' }, headerRight: () => <SyncBadge /> }}
     >
       {can({ permission: 'dashboard.view' }) && (
-        <Tab.Screen name="Home" component={HomeScreen} options={{ title: 'Dashboard', tabBarLabel: 'Home', tabBarIcon: ({ color }) => <TabIcon symbol="⌂" color={color} /> }} />
+        <Tab.Screen name="Home" component={HomeScreen} options={{ title: t('Dashboard'), tabBarLabel: t('Home'), tabBarIcon: ({ color }) => <TabIcon symbol="⌂" color={color} /> }} />
       )}
       {can({ feature: 'SALES', permission: 'sales.invoice.create' }) && (
-        <Tab.Screen name="Bill" component={BillScreen} options={{ title: 'New bill', tabBarLabel: 'Bill', tabBarIcon: ({ color }) => <TabIcon symbol="₹" color={color} /> }} />
+        <Tab.Screen name="Bill" component={BillScreen} options={{ title: t('New bill'), tabBarLabel: t('Bill'), tabBarIcon: ({ color }) => <TabIcon symbol="₹" color={color} /> }} />
       )}
       {can({ feature: 'PRODUCTS', permission: 'products.view' }) && (
-        <Tab.Screen name="Products" component={ProductsScreen} options={{ title: 'Products & stock', tabBarLabel: 'Stock', tabBarIcon: ({ color }) => <TabIcon symbol="▦" color={color} /> }} />
+        <Tab.Screen name="Products" component={ProductsScreen} options={{ title: t('Products & stock'), tabBarLabel: t('Stock'), tabBarIcon: ({ color }) => <TabIcon symbol="▦" color={color} /> }} />
       )}
       {can({ feature: 'CUSTOMERS', permission: 'customers.view' }) && (
-        <Tab.Screen name="Customers" component={CustomersScreen} options={{ tabBarIcon: ({ color }) => <TabIcon symbol="☺" color={color} /> }} />
+        <Tab.Screen name="Customers" component={CustomersScreen} options={{ title: t('Customers'), tabBarIcon: ({ color }) => <TabIcon symbol="☺" color={color} /> }} />
       )}
-      <Tab.Screen name="More" component={MoreScreen} options={{ tabBarIcon: ({ color }) => <TabIcon symbol="≡" color={color} /> }} />
+      <Tab.Screen name="More" component={MoreScreen} options={{ title: t('More'), tabBarIcon: ({ color }) => <TabIcon symbol="≡" color={color} /> }} />
     </Tab.Navigator>
   )
 }
 
 /** The app owner's tabs: no business, so none of the business tabs. */
 function PlatformTabs() {
+  const t = useT()
   const { can } = useAuth()
   return (
     <Tab.Navigator screenOptions={{ tabBarActiveTintColor: colors.primary, tabBarInactiveTintColor: colors.muted, headerTitleStyle: { fontWeight: '700' } }}>
       {can({ permission: 'platform.tenants.view' }) && (
         <>
-          <Tab.Screen name="Platform" component={PlatformHomeScreen} options={{ title: 'Platform', tabBarLabel: 'Home', tabBarIcon: ({ color }) => <TabIcon symbol="⌂" color={color} /> }} />
-          <Tab.Screen name="Businesses" component={BusinessesScreen} options={{ tabBarIcon: ({ color }) => <TabIcon symbol="▦" color={color} /> }} />
+          <Tab.Screen name="Platform" component={PlatformHomeScreen} options={{ title: t('Platform'), tabBarLabel: t('Home'), tabBarIcon: ({ color }) => <TabIcon symbol="⌂" color={color} /> }} />
+          <Tab.Screen name="Businesses" component={BusinessesScreen} options={{ title: t('Businesses'), tabBarIcon: ({ color }) => <TabIcon symbol="▦" color={color} /> }} />
         </>
       )}
-      <Tab.Screen name="More" component={MoreScreen} options={{ tabBarIcon: ({ color }) => <TabIcon symbol="≡" color={color} /> }} />
+      <Tab.Screen name="More" component={MoreScreen} options={{ title: t('More'), tabBarIcon: ({ color }) => <TabIcon symbol="≡" color={color} /> }} />
     </Tab.Navigator>
   )
 }
 
 export function RootNavigator() {
+  const t = useT()
   const { state } = useAuth()
+  // The signed-in user's own language, the same on the website.
+  useServerLanguage(state.status === 'signedIn' ? state.context.user.language : undefined)
   const queryClient = useQueryClient()
   const { clear } = useBill()
 
@@ -97,24 +103,24 @@ export function RootNavigator() {
         <>
           <Stack.Screen name="Tabs" component={state.context.user.isPlatformAdmin ? PlatformTabs : Tabs} options={{ headerShown: false }} />
           <Stack.Screen name="Product" component={ProductScreen} options={({ route }) => ({ title: route.params.name })} />
-          <Stack.Screen name="AddProduct" component={AddProductScreen} options={{ title: 'Add product' }} />
-          <Stack.Screen name="RecordStock" component={RecordStockScreen} options={{ title: 'Record stock' }} />
+          <Stack.Screen name="AddProduct" component={AddProductScreen} options={{ title: t('Add product') }} />
+          <Stack.Screen name="RecordStock" component={RecordStockScreen} options={{ title: t('Record stock') }} />
           <Stack.Screen name="Customer" component={CustomerScreen} options={({ route }) => ({ title: route.params.name })} />
-          <Stack.Screen name="PickCustomer" component={PickCustomerScreen} options={{ title: 'Choose customer', presentation: 'modal' }} />
-          <Stack.Screen name="Cart" component={CartScreen} options={{ title: 'Bill' }} />
-          <Stack.Screen name="Payment" component={PaymentScreen} options={{ title: 'Payment' }} />
-          <Stack.Screen name="Invoice" component={InvoiceScreen} options={{ title: 'Bill' }} />
-          <Stack.Screen name="Invoices" component={InvoicesScreen} options={{ title: 'Recent bills' }} />
+          <Stack.Screen name="PickCustomer" component={PickCustomerScreen} options={{ title: t('Choose customer'), presentation: 'modal' }} />
+          <Stack.Screen name="Cart" component={CartScreen} options={{ title: t('Bill') }} />
+          <Stack.Screen name="Payment" component={PaymentScreen} options={{ title: t('Payment') }} />
+          <Stack.Screen name="Invoice" component={InvoiceScreen} options={{ title: t('Bill') }} />
+          <Stack.Screen name="Invoices" component={InvoicesScreen} options={{ title: t('Recent bills') }} />
           <Stack.Screen name="Scan" component={ScanScreen} options={{ headerShown: false, presentation: 'fullScreenModal' }} />
-          <Stack.Screen name="OfflineBill" component={OfflineBillScreen} options={{ title: 'Bill saved', headerBackVisible: false }} />
-          <Stack.Screen name="Sync" component={SyncScreen} options={{ title: 'Sync' }} />
+          <Stack.Screen name="OfflineBill" component={OfflineBillScreen} options={{ title: t('Bill saved'), headerBackVisible: false }} />
+          <Stack.Screen name="Sync" component={SyncScreen} options={{ title: t('Sync') }} />
           <Stack.Screen name="Business" component={BusinessScreen} options={({ route }) => ({ title: route.params.name })} />
           <Stack.Screen name="BusinessFeatures" component={BusinessFeaturesScreen} options={({ route }) => ({ title: `Features · ${route.params.name}` })} />
           <Stack.Screen name="BusinessUsers" component={BusinessUsersScreen} options={({ route }) => ({ title: `Users · ${route.params.name}` })} />
-          <Stack.Screen name="Plans" component={PlansScreen} options={{ title: 'Plans' }} />
-          <Stack.Screen name="System" component={SystemScreen} options={{ title: 'System' }} />
-          <Stack.Screen name="NewBusiness" component={NewBusinessScreen} options={{ title: 'New business' }} />
-          <Stack.Screen name="PlanEditor" component={PlanEditorScreen} options={({ route }) => ({ title: route.params?.code ? 'Edit plan' : 'New plan' })} />
+          <Stack.Screen name="Plans" component={PlansScreen} options={{ title: t('Plans') }} />
+          <Stack.Screen name="System" component={SystemScreen} options={{ title: t('System') }} />
+          <Stack.Screen name="NewBusiness" component={NewBusinessScreen} options={{ title: t('New business') }} />
+          <Stack.Screen name="PlanEditor" component={PlanEditorScreen} options={({ route }) => ({ title: route.params?.code ? t('Edit plan') : t('New plan') })} />
         </>
       )}
     </Stack.Navigator>

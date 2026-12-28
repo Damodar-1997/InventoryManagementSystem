@@ -22,6 +22,7 @@ internal static class IdentityModel
             b.Property(x => x.Email).HasMaxLength(256);
             b.Property(x => x.NormalizedEmail).HasMaxLength(256);
             b.Property(x => x.PhoneNumber).HasMaxLength(20);
+            b.Property(x => x.Language).HasMaxLength(5);
 
             // Identity's default non-unique email index becomes the design's partial unique index.
             var emailIndex = b.Metadata.GetIndexes().Single(i => i.Properties.Single().Name == nameof(AppUser.NormalizedEmail));
@@ -46,6 +47,7 @@ internal static class IdentityModel
             b.Property(x => x.Code).HasMaxLength(50);
             b.Property(x => x.Name).HasMaxLength(100).IsRequired();
             b.Property(x => x.NormalizedName).HasMaxLength(150).IsRequired();
+            b.Property(x => x.Description).HasMaxLength(300);
 
             // Every tenant has a "MANAGER" role, so role names are unique per tenant, not globally.
             var nameIndex = b.Metadata.GetIndexes().Single(i => i.Properties.Single().Name == nameof(AppRole.NormalizedName));

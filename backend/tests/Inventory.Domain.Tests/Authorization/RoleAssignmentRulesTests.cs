@@ -67,4 +67,24 @@ public sealed class RoleAssignmentRulesTests
         RoleAssignmentRules.CanRemoveTenantAdmin(0).ShouldBe(RoleAssignmentViolation.LastTenantAdmin);
         RoleAssignmentRules.CanRemoveTenantAdmin(1).ShouldBe(RoleAssignmentViolation.None);
     }
+
+    [Fact]
+    public void A_business_role_is_checked_permission_by_permission()
+    {
+        var manager = Holding(AllFeatures, SystemRoles.Manager);
+
+        RoleAssignmentRules.CanGrantAll([ProductsView, SalesInvoiceCreate], manager, AllFeatures).ShouldBe(RoleAssignmentViolation.None);
+        RoleAssignmentRules.CanGrantAll([ProductsView, UsersManage], manager, AllFeatures).ShouldBe(RoleAssignmentViolation.ExceedsOwnPermissions);
+        RoleAssignmentRules.CanGrantAll([PlatformTenantsManage], manager, AllFeatures).ShouldBe(RoleAssignmentViolation.PlatformScope);
+        RoleAssignmentRules.CanGrantAll(["no.such.permission"], manager, AllFeatures).ShouldBe(RoleAssignmentViolation.UnknownPermission);
+    }
+
+    [Fact]
+    public void Permissions_of_a_turned_off_feature_grant_nothing_so_they_do_not_count()
+    {
+        var noExpenses = FeatureCatalog.Graph.Effective(FeatureCatalog.All.Select(f => f.Code).Where(c => c != FeatureCodes.Expenses));
+        var staff = Holding(noExpenses, SystemRoles.Staff);
+
+        RoleAssignmentRules.CanGrantAll([ProductsView, FinanceExpenseManage], staff, noExpenses).ShouldBe(RoleAssignmentViolation.None);
+    }
 }

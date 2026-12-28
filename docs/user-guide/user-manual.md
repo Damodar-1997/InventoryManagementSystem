@@ -46,6 +46,7 @@
 23. [Reset a user's password](#23-reset-a-users-password)
 24. [Stop a user from signing in](#24-stop-a-user-from-signing-in)
 25. [Change what one user may do](#25-change-what-one-user-may-do)
+25a. [Make your own role](#25a-make-your-own-role)
 26. [Connect WhatsApp](#26-connect-whatsapp)
 27. [Connect e-mail](#27-connect-e-mail)
 28. [Choose your notifications](#28-choose-your-notifications)
@@ -53,6 +54,7 @@
 **Part G: My account**
 29. [Change your password](#29-change-your-password)
 30. [Change your picture or colours](#30-change-your-picture-or-colours)
+30a. [Change the language (Telugu, Hindi)](#30a-change-the-language-telugu-hindi)
 31. [Turn on two-factor sign-in](#31-turn-on-two-factor-sign-in)
 31a. [Make backup codes](#31a-make-backup-codes)
 31b. [Sign in when your phone is lost](#31b-sign-in-when-your-phone-is-lost)
@@ -458,6 +460,34 @@ Now this person sees and sells only the stock of that branch. To share all stock
 
 Owner, Manager and Accountant have it at the start. Without it, a person sees only the bills they made.
 
+## 25a. Make your own role
+
+The app has six ready roles (Owner, Manager, Billing Operator and more). You can also make your own, for example **Packer** or **Counter boy**.
+
+1. Menu **Roles** → **New role**.
+2. Type the **Role name**. You can also write what it is for.
+3. You see the **departments** of your business: Products, Inventory, Sales and more. Only the parts your business uses are shown.
+4. For each department choose:
+   - **No access** – the person cannot see it.
+   - **View only** – the person can look, but not change anything.
+   - **Full access** – the person can do everything there.
+5. Want to choose one by one? Click **Choose exactly** and tick the things they may do.
+6. Click **Create role**.
+
+Now give the role to people: **User Management** → open the user → **Roles & permissions** → tick your role → save. When you add a new user, your role is in the list too.
+
+**Start from a ready role:** next to it click **Copy**. Change what you need and click **Create role**.
+
+**Change a role:** click **Edit**, change it, click **Save role**. Everyone with this role gets the change at once.
+
+**Delete a role:** click **Delete**. You can delete a role only when nobody has it. First give those people another role.
+
+> The ready roles cannot be changed or deleted. Copy them instead.
+>
+> You cannot give a role more than you may do yourself.
+>
+> If the app owner turns a part of the app off for your business, the role keeps its settings for that part. They work again when the part is turned on.
+
 ## 26. Connect WhatsApp
 
 So bills go to customers by themselves. Meta charges a small amount per message (about ₹0.12 in India).
@@ -509,6 +539,32 @@ You are signed out on your other devices.
 1. Click your name at the bottom left → **My account**.
 2. **Profile picture:** click **Change** to choose a photo file, or **Take photo** to use the camera. The first time, the browser asks to use the camera: click **Allow**. Press **Take photo**, then **Use photo** (or **Take again**).
 3. **Theme:** choose Classic Blue, Emerald or Midnight. For more, click **More options** (Saffron, Royal Purple, Graphite).
+
+## 30a. Change the language (Telugu, Hindi)
+
+The app can show **English**, **తెలుగు (Telugu)** or **हिन्दी (Hindi)**. Each person chooses their own language.
+
+**On the website**
+
+1. At the top of the page, click the language box (next to the bell).
+2. Choose **తెలుగు** or **हिन्दी**.
+
+You can also do it on **My account** → **Language**. On the sign-in page the language box is at the top right.
+
+**On the phone**
+
+1. Tap **More** at the bottom.
+2. Under **Language**, tap **తెలుగు** or **हिन्दी**.
+
+On the sign-in screen the language buttons are under the app name.
+
+> Your choice is saved for you. When you sign in on another computer or phone, the app shows your language there too.
+>
+> Some screens are still in English. They are being translated step by step. Messages from the server (for example "Wrong password") are still in English.
+>
+> Translated now: sign-in, the menus, My account, the phone's Home and More, and **billing** (the bill, the payment and the saved bill), on the website and the phone.
+>
+> The printed bill and the bill message on WhatsApp or e-mail stay in English. They go to your customer, not to you.
 
 ## 31. Turn on two-factor sign-in
 

@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
 import { type ReactNode, useEffect, useId, useRef } from 'react'
+import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { Button } from './button'
 
@@ -18,6 +19,7 @@ export interface DialogProps {
  * the element that opened it.
  */
 export function Dialog({ open, onClose, title, description, children, footer, className }: DialogProps) {
+  const t = useT()
   const panel = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const descriptionId = useId()
@@ -89,7 +91,7 @@ export function Dialog({ open, onClose, title, description, children, footer, cl
               </div>
             )}
           </div>
-          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close" data-dialog-close="">
+          <Button variant="ghost" size="icon" onClick={onClose} aria-label={t('Close')} data-dialog-close="">
             <X />
           </Button>
         </div>

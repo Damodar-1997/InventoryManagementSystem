@@ -1,4 +1,4 @@
-import type { BillingSetup, CreateInvoiceRequest, InvoiceView, SaleProduct } from '@ims/shared'
+import { languageStore, type BillingSetup, type CreateInvoiceRequest, type InvoiceView, type SaleProduct } from '@ims/shared'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -391,6 +391,24 @@ describe('billing counter', () => {
     expect(within(payment).queryByLabelText('UPI')).not.toBeInTheDocument()
     await userEvent.type(within(payment).getByLabelText('Cash given'), '17.5')
     expect(within(payment).getByTestId('upi-qr')).toHaveAttribute('data-link', expect.stringContaining('am=12.50'))
+  })
+
+  it("shows the counter, the payment and the saved bill in the cashier's language", async () => {
+    languageStore.set('te')
+    counterApi()
+    renderApp('/billing')
+
+    expect(await screen.findByRole('heading', { name: 'బిల్లింగ్' })).toBeInTheDocument()
+    expect(await screen.findByRole('group', { name: 'Bath Soap, ఒక్కో PCSకి ₹30.00' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Bath Soap జోడించు' }))
+    expect(screen.getByLabelText('Bath Soap పరిమాణం')).toHaveValue('1')
+    expect(screen.getByText('ఉప మొత్తం (1 వస్తువు)')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: /^చెల్లించు/ }))
+    const payment = await screen.findByRole('dialog', { name: 'చెల్లింపు' })
+    expect(within(payment).getByLabelText('ఇచ్చిన నగదు')).toBeInTheDocument()
+    await userEvent.click(within(payment).getByRole('button', { name: /సేవ్ & ప్రింట్/ }))
+    expect(await screen.findByRole('dialog', { name: 'INV/26-27/0001 సేవ్ అయింది' })).toBeInTheDocument()
   })
 
   it('keeps people who cannot bill away', async () => {

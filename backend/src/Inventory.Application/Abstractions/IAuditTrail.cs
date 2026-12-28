@@ -57,6 +57,9 @@ public static class AuditActions
     public const string UserDeactivated = "user.deactivated";
     public const string UserActivated = "user.activated";
     public const string UserRolesChanged = "user.roles_changed";
+    public const string RoleCreated = "role.created";
+    public const string RoleUpdated = "role.updated";
+    public const string RoleDeleted = "role.deleted";
     public const string UserPermissionsChanged = "user.permissions_changed";
 
     public const string CategoryCreated = "category.created";

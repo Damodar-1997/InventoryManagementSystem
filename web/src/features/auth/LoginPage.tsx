@@ -6,9 +6,11 @@ import { Button } from '@/components/ui/button'
 import { Field, Input, PasswordInput } from '@/components/ui/form'
 import { errorCode, errorMessage } from '@/lib/api'
 import { auth, returnPath } from '@/lib/auth'
+import { useT } from '@/lib/i18n'
 import { AuthLayout } from './AuthLayout'
 
 export function LoginPage() {
+  const t = useT()
   const navigate = useNavigate()
   const location = useLocation()
   const [needsCode, setNeedsCode] = useState(false)
@@ -46,40 +48,40 @@ export function LoginPage() {
 
   return (
     <AuthLayout
-      title="Sign in"
-      description="Use the user name and password your administrator gave you."
+      title={t('Sign in')}
+      description={t('Use the user name and password your administrator gave you.')}
       footer={
         <>
-          New business? <Link to="/register" className="font-medium text-primary hover:underline">Register</Link>
+          {t('New business?')} <Link to="/register" className="font-medium text-primary hover:underline">{t('Register')}</Link>
         </>
       }
     >
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
-        {passwordReset && !login.error && <Alert variant="success">Your password is changed. Sign in with your new password.</Alert>}
+        {passwordReset && !login.error && <Alert variant="success">{t('Your password is changed. Sign in with your new password.')}</Alert>}
         {login.error && <Alert variant={promptOnly ? 'info' : 'error'}>{errorMessage(login.error)}</Alert>}
-        <Field label="User name">{(props) => <Input {...props} name="userName" autoComplete="username" required autoFocus={!userName} value={userName} onChange={(e) => setUserName(e.target.value)} />}</Field>
-        <Field label="Password">{(props) => <PasswordInput {...props} name="password" autoComplete="current-password" required autoFocus={!!userName} />}</Field>
+        <Field label={t('User name')}>{(props) => <Input {...props} name="userName" autoComplete="username" required autoFocus={!userName} value={userName} onChange={(e) => setUserName(e.target.value)} />}</Field>
+        <Field label={t('Password')}>{(props) => <PasswordInput {...props} name="password" autoComplete="current-password" required autoFocus={!!userName} />}</Field>
         {needsCode && !useBackup && (
-          <Field label="Authenticator code" hint="The 6-digit code from your authenticator app.">
+          <Field label={t('Authenticator code')} hint={t('The 6-digit code from your authenticator app.')}>
             {(props) => <Input {...props} name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={8} required autoFocus />}
           </Field>
         )}
         {needsCode && useBackup && (
-          <Field label="Backup code" hint="One of the codes you saved, like ABCDE-23456. Each code works only once.">
+          <Field label={t('Backup code')} hint={t('One of the codes you saved, like ABCDE-23456. Each code works only once.')}>
             {(props) => <Input {...props} name="backupCode" autoComplete="off" autoCapitalize="characters" maxLength={20} required autoFocus />}
           </Field>
         )}
         {needsCode && (
           <button type="button" className="text-sm font-medium text-primary hover:underline" onClick={() => setUseBackup((value) => !value)}>
-            {useBackup ? 'Use the authenticator code instead' : 'Lost your phone? Use a backup code'}
+            {useBackup ? t('Use the authenticator code instead') : t('Lost your phone? Use a backup code')}
           </button>
         )}
         <Button type="submit" className="w-full" disabled={login.isPending}>
-          {login.isPending ? 'Signing in…' : 'Sign in'}
+          {login.isPending ? t('Signing in…') : t('Sign in')}
         </Button>
         <p className="text-center text-sm">
           <Link to="/forgot-password" state={{ userName: userName.trim() }} className="font-medium text-primary hover:underline">
-            Forgot password?
+            {t('Forgot password?')}
           </Link>
         </p>
       </form>

@@ -653,6 +653,24 @@ Give Full name, User name, Email, Mobile, a **temporary password**, the **Role**
 | **Accountant** | Payments, money due, financial and GST reports. |
 | **Staff** | Basic billing and product lookup. Reports of their own sales. |
 
+These six are **built-in**: they cannot be changed or deleted, but you can **Copy** them.
+
+### Your own roles
+
+Menu: **Roles**. The list shows every role, whether it is **Built-in** or **Your role**, how many **Users** have it and how many **Permissions** it gives.
+
+| Button | What it does |
+|---|---|
+| **New role** | Make a role: a name, what it is for, and for each department **No access**, **View only** or **Full access**. **Choose exactly** shows each permission to tick. |
+| **Copy** | A new role that starts with the permissions of this one. |
+| **Edit** | Change your own role. Everyone with it gets the change at once. |
+| **Delete** | Only when no user has the role. The audit log keeps its history. |
+
+- **Departments** are the parts of the app: General, Products, Inventory, Sales, Purchasing, GST, Finance, Branches, Reports, System and Mobile. Only the parts your business uses are shown.
+- You cannot give a role more than you may do yourself.
+- A part the app owner turns off keeps its settings in the role. Nothing is lost.
+- Making, changing and deleting roles is written in the audit log.
+
 ### Shared stock and own sales
 
 Two permissions decide what a person sees. You find them on the **Roles & permissions** tab of a user.
@@ -716,6 +734,7 @@ Click your name at the bottom left.
 | Section | What it does |
 |---|---|
 | **Profile picture** | Add or change your photo: **Upload / Change** picks a file, **Take photo** uses the camera. |
+| **Language** | English, తెలుగు (Telugu) or हिन्दी (Hindi). For you only, saved for your user, so the website and the phone show the same language. The same box is at the top of every page and on the sign-in page. Screens that are not translated yet show English. |
 | **Password** | Change your password. You are signed out on your other devices. |
 | **Two-factor sign-in** | A **switch** turns it on or off. **On:** a code from an authenticator app on your phone is asked at every sign-in, and **Backup codes** and **Move to a new phone** show below. **Off:** those are hidden; switching on shows the set-up. Turning off asks your password and a code. Business users: only if your business has this feature. The Super Admin can turn it on or off; when it is off, the Super Admin dashboard reminds you. |
 | **Backup codes** | When two-factor is on: shows how many of the 10 one-time codes are left. **Make backup codes** asks your password and shows 10 new codes once, with **Copy**, **Download** and **Print**. Old codes stop working. |

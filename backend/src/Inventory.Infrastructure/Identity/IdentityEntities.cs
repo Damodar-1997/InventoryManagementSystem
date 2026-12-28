@@ -25,6 +25,9 @@ public sealed class AppUser : IdentityUser<Guid>
     /// <summary>The user's profile picture (a file of the user's tenant); null for none.</summary>
     public Guid? PhotoFileId { get; set; }
 
+    /// <summary>The language the user chose for the screens: en, te (Telugu) or hi (Hindi). Null = English.</summary>
+    public string? Language { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public Guid? CreatedBy { get; set; }
@@ -45,6 +48,15 @@ public sealed class AppRole : IdentityRole<Guid>
     public string Code { get; set; } = null!;
 
     public bool IsSystem { get; set; }
+
+    /// <summary>What the role is for. Built-in roles take theirs from <c>SystemRoles</c>; a business's own roles keep it here.</summary>
+    public string? Description { get; set; }
+
+    /// <summary>
+    /// Set when a business's own role is deleted. The row stays (audit entries name it), but the role is hidden and can
+    /// no longer be given. Only a role no user has can be deleted.
+    /// </summary>
+    public DateTimeOffset? ArchivedAt { get; set; }
 }
 
 /// <summary>A permission code (identity.permissions), synced from the domain catalogue at startup.</summary>

@@ -24,6 +24,30 @@ internal sealed class MeService(
     /// <summary>Owners and managers work in every branch; everybody else too with inventory.all_branches, else only in their assigned ones.</summary>
     private static readonly string[] AllBranchRoles = Stock.BranchAccessRules.AllBranchRoles;
 
+    public async Task<Result> SetLanguageAsync(string? language, CancellationToken cancellationToken)
+    {
+        if (context.UserId is not { } userId)
+        {
+            return new Error(ErrorCodes.Unauthenticated, "Sign in first.", ErrorType.Unauthorized);
+        }
+
+        var code = (language ?? string.Empty).Trim().ToLowerInvariant();
+        if (!Languages.All.Contains(code))
+        {
+            return Error.Validation("Choose English (en), Telugu (te) or Hindi (hi).", new Dictionary<string, object?> { ["field"] = "language" });
+        }
+
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId, cancellationToken).ConfigureAwait(false);
+        if (user is null)
+        {
+            return Error.NotFound("User");
+        }
+
+        user.Language = code == "en" ? null : code;
+        await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        return Result.Success();
+    }
+
     public async Task<Result<MeContext>> GetContextAsync(CancellationToken cancellationToken)
     {
         if (context.UserId is not { } userId)
@@ -44,7 +68,7 @@ internal sealed class MeService(
                 .Select(t => t.Value).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false)
             : null;
         var me = new MeUser(user.Id, user.FullName, user.UserName!, user.Email, user.TenantId is null, user.TwoFactorEnabled, user.PhotoFileId,
-            Identity.BackupCodes.CountStored(backupCodes));
+            Identity.BackupCodes.CountStored(backupCodes), user.Language ?? "en");
         if (context.TenantId is not { } tenantId)
         {
             return new MeContext(me, null, [], null, [], effectivePermissions.Order(StringComparer.Ordinal).ToList(), 0);

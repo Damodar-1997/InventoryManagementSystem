@@ -46,7 +46,14 @@ export function UsersPage() {
     <div className="mx-auto max-w-6xl space-y-4">
       <PageHeader
         title="User Management"
-        description="People who can sign in to your business, their roles and what they may do."
+        description={
+          <>
+            People who can sign in to your business, their roles and what they may do.{' '}
+            <Link to="/roles" className="text-primary underline">
+              Make your own roles
+            </Link>
+          </>
+        }
         actions={
           has('users.manage') && (
             <Button onClick={() => setCreating(true)}>

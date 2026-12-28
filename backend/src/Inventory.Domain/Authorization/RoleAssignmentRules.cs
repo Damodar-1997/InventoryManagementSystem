@@ -42,16 +42,41 @@ public static class RoleAssignmentRules
             return RoleAssignmentViolation.UnknownRole;
         }
 
-        if (role.IsPlatform)
-        {
-            return RoleAssignmentViolation.PlatformScope;
-        }
+        return role.IsPlatform ? RoleAssignmentViolation.PlatformScope : CanGrantAll(role.Permissions, actorPermissions, effectiveFeatures);
+    }
 
-        var usable = role.Permissions.Where(code =>
+    /// <summary>
+    /// Checks that an actor may give a set of permissions at once: a business's own role (when it is assigned, created
+    /// or changed). Unknown and platform permissions are refused; permissions of features that are off are ignored,
+    /// as for the built-in roles; every other one must be held by the actor.
+    /// </summary>
+    public static RoleAssignmentViolation CanGrantAll(
+        IEnumerable<string> permissions,
+        IReadOnlySet<string> actorPermissions,
+        IReadOnlySet<string> effectiveFeatures)
+    {
+        ArgumentNullException.ThrowIfNull(permissions);
+        ArgumentNullException.ThrowIfNull(actorPermissions);
+        ArgumentNullException.ThrowIfNull(effectiveFeatures);
+        var usable = new List<string>();
+        foreach (var code in permissions)
         {
-            var feature = PermissionCatalog.Get(code).FeatureCode;
-            return feature is null || effectiveFeatures.Contains(feature);
-        });
+            if (!PermissionCatalog.Contains(code))
+            {
+                return RoleAssignmentViolation.UnknownPermission;
+            }
+
+            var definition = PermissionCatalog.Get(code);
+            if (definition.IsPlatform)
+            {
+                return RoleAssignmentViolation.PlatformScope;
+            }
+
+            if (definition.FeatureCode is null || effectiveFeatures.Contains(definition.FeatureCode))
+            {
+                usable.Add(code);
+            }
+        }
 
         return usable.All(actorPermissions.Contains)
             ? RoleAssignmentViolation.None

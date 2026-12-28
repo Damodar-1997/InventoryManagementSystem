@@ -19,7 +19,7 @@ namespace Inventory.Infrastructure.Administration;
 /// Works on the current tenant only: the account query filter hides other tenants' users, and every lookup also names
 /// the tenant explicitly. A Super Admin reaches it through <see cref="ITenantContext.BeginTenantScope"/>.
 /// </remarks>
-internal sealed class UserAdminService(
+internal sealed partial class UserAdminService(
     InventoryDbContext db,
     ITenantContext context,
     UserManager<AppUser> users,
@@ -415,17 +415,22 @@ internal sealed class UserAdminService(
     public async Task<IReadOnlyList<RoleView>> ListRolesAsync(CancellationToken cancellationToken)
     {
         var tenantId = RequireTenant();
-        var roles = await db.Roles.AsNoTracking().Where(r => r.TenantId == tenantId).OrderBy(r => r.Name).ToListAsync(cancellationToken).ConfigureAwait(false);
+        var roles = await db.Roles.AsNoTracking().Where(r => r.TenantId == tenantId && r.ArchivedAt == null)
+            .OrderByDescending(r => r.IsSystem).ThenBy(r => r.Name).ToListAsync(cancellationToken).ConfigureAwait(false);
         var roleIds = roles.Select(r => r.Id).ToList();
         var grants = await db.RolePermissions.AsNoTracking().Where(rp => roleIds.Contains(rp.RoleId))
             .Join(db.Permissions, rp => rp.PermissionId, p => p.Id, (rp, p) => new { rp.RoleId, p.Code })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
+        var holders = await db.UserRoles.AsNoTracking().Where(ur => roleIds.Contains(ur.RoleId))
+            .GroupBy(ur => ur.RoleId).Select(g => new { RoleId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(g => g.RoleId, g => g.Count, cancellationToken).ConfigureAwait(false);
         return roles.Select(r => new RoleView(
                 r.Code,
                 r.Name!,
-                SystemRoles.TenantRoles.FirstOrDefault(d => d.Code == r.Code)?.Description,
+                r.IsSystem ? SystemRoles.TenantRoles.FirstOrDefault(d => d.Code == r.Code)?.Description : r.Description,
                 r.IsSystem,
-                grants.Where(g => g.RoleId == r.Id).Select(g => g.Code).Order(StringComparer.Ordinal).ToList()))
+                grants.Where(g => g.RoleId == r.Id).Select(g => g.Code).Order(StringComparer.Ordinal).ToList(),
+                holders.GetValueOrDefault(r.Id)))
             .ToList();
     }
 
@@ -433,7 +438,9 @@ internal sealed class UserAdminService(
     {
         var effective = await features.GetEffectiveAsync(RequireTenant(), cancellationToken).ConfigureAwait(false);
         return PermissionCatalog.All.Where(p => !p.IsPlatform)
-            .Select(p => new PermissionView(p.Code, p.FeatureCode, p.Description, p.FeatureCode is null || effective.Contains(p.FeatureCode)))
+            .Select(p => new PermissionView(
+                p.Code, p.FeatureCode, p.Description, p.FeatureCode is null || effective.Contains(p.FeatureCode), DepartmentOf(p),
+                p.Code.EndsWith(".view", StringComparison.Ordinal)))
             .ToList();
     }
 
@@ -467,17 +474,25 @@ internal sealed class UserAdminService(
     /// <summary>Every role must exist in this tenant and be within what the actor may grant.</summary>
     private async Task<Result<Dictionary<string, Guid>>> CheckRolesAsync(IReadOnlyCollection<string> roleCodes, CancellationToken ct)
     {
-        var tenantRoles = await TenantRoleIdsAsync(ct).ConfigureAwait(false);
+        var tenantId = RequireTenant();
         var actor = await permissions.GetEffectiveAsync(ct).ConfigureAwait(false);
-        var effectiveFeatures = await features.GetEffectiveAsync(RequireTenant(), ct).ConfigureAwait(false);
+        var effectiveFeatures = await features.GetEffectiveAsync(tenantId, ct).ConfigureAwait(false);
+
+        // The business's copy of each role decides, built-in or its own: what the role gives today is what counts.
+        var codes = roleCodes.ToList();
+        var tenantRoles = await db.Roles.AsNoTracking().Where(r => r.TenantId == tenantId && r.ArchivedAt == null && codes.Contains(r.Code))
+            .ToDictionaryAsync(r => r.Code, r => r.Id, StringComparer.Ordinal, ct).ConfigureAwait(false);
+        var roleIds = tenantRoles.Values.ToList();
+        var grants = (await db.RolePermissions.AsNoTracking().Where(rp => roleIds.Contains(rp.RoleId))
+                .Join(db.Permissions, rp => rp.PermissionId, p => p.Id, (rp, p) => new { rp.RoleId, p.Code })
+                .ToListAsync(ct).ConfigureAwait(false))
+            .ToLookup(g => g.RoleId, g => g.Code);
         var chosen = new Dictionary<string, Guid>(StringComparer.Ordinal);
         foreach (var code in roleCodes)
         {
-            var violation = RoleAssignmentRules.CanAssignRole(code, actor, effectiveFeatures);
-            if (violation == RoleAssignmentViolation.None && !tenantRoles.ContainsKey(code))
-            {
-                violation = RoleAssignmentViolation.UnknownRole;
-            }
+            var violation = tenantRoles.TryGetValue(code, out var roleId)
+                ? RoleAssignmentRules.CanGrantAll(grants[roleId], actor, effectiveFeatures)
+                : SystemRoles.All.Any(r => r.Code == code && r.IsPlatform) ? RoleAssignmentViolation.PlatformScope : RoleAssignmentViolation.UnknownRole;
 
             if (violation != RoleAssignmentViolation.None)
             {

@@ -10,6 +10,7 @@ import {
   type MessagingStatus,
   type SaleCategory,
   type SaleProduct,
+  type Translate,
 } from '@ims/shared'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronDown, Minus, Plus, Printer, Search, ShoppingBag, Trash2, UserPlus, UserRound, X } from 'lucide-react'
@@ -23,6 +24,7 @@ import { Dialog } from '@/components/ui/dialog'
 import { Checkbox, Field, Input, Select } from '@/components/ui/form'
 import { useMeContext } from '@/lib/access'
 import { api, errorMessage } from '@/lib/api'
+import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import { ProductInitials } from '../products/ProductThumb'
 import { fieldErrors, formatMoney, parseAmount } from '../products/queries'
@@ -46,6 +48,7 @@ import {
 } from './queries'
 
 export function BillingPage() {
+  const t = useT()
   const setup = useBillingSetup()
   return (
     <div className="mx-auto max-w-[100rem]">
@@ -53,8 +56,8 @@ export function BillingPage() {
         {(data) =>
           data.warehouses.length === 0 ? (
             <>
-              <PageHeader title="Billing" />
-              <EmptyState>You are not assigned to any branch, so you cannot bill yet. Ask the owner to assign you a branch in User Management.</EmptyState>
+              <PageHeader title={t('Billing')} />
+              <EmptyState>{t('You are not assigned to any branch, so you cannot bill yet. Ask the owner to assign you a branch in User Management.')}</EmptyState>
             </>
           ) : (
             <Counter setup={data} />
@@ -91,6 +94,7 @@ const defaultUnit = (product: SaleProduct) => product.units.find((u) => u.isDefa
 const shortcuts = 'Add products from the tiles, or: F2 search/scan · Enter add · +/− quantity · F4 customer · F6 discount · F8 pay · F12 save · Esc clear'
 
 function Counter({ setup }: { setup: BillingSetup }) {
+  const t = useT()
   const queryClient = useQueryClient()
   const searchRef = useRef<HTMLInputElement>(null)
   const customerRef = useRef<HTMLInputElement>(null)
@@ -143,15 +147,15 @@ function Counter({ setup }: { setup: BillingSetup }) {
       }
       let discount = number(billDiscount)
       if (discountMode === 'percent') {
-        if (discount < 0 || discount > 100) return { result: null, error: 'The overall discount must be between 0 and 100%.', discount: 0 }
+        if (discount < 0 || discount > 100) return { result: null, error: t('The overall discount must be between 0 and 100%.'), discount: 0 }
         const before = calculateBill({ ...input, invoiceDiscount: 0 })
         discount = Math.round((before.subtotal - before.itemDiscountTotal) * discount) / 100
       }
       return { result: calculateBill({ ...input, invoiceDiscount: discount }), error: null, discount }
     } catch (error) {
-      return { result: null, error: error instanceof BillError ? error.message : 'Check the quantities and prices.', discount: 0 }
+      return { result: null, error: error instanceof BillError ? error.message : t('Check the quantities and prices.'), discount: 0 }
     }
-  }, [lines, billDiscount, discountMode, interstate, setup.chargeTax, setup.settings.roundOff])
+  }, [lines, billDiscount, discountMode, interstate, setup.chargeTax, setup.settings.roundOff, t])
   const total = bill.result?.grandTotal ?? 0
 
   // ---- Payments: cash handed over may be more than the bill (change); other methods are taken as entered ----
@@ -178,11 +182,13 @@ function Counter({ setup }: { setup: BillingSetup }) {
   const due = round2(toPay - paid)
   const problem =
     bill.error ??
-    (lines.length > 0 && !customer && due > 0 ? `Collect ${formatMoney(due)} more, or choose a customer to sell on credit.` : null) ??
-    (!customer && nonCash > total ? 'UPI, card and bank payments are more than the bill.' : null) ??
-    (lines.length > 0 && customer && due > 0 && customer.creditAvailable === null ? `${customer.name} has no credit limit: collect ${formatMoney(due)} more.` : null) ??
+    (lines.length > 0 && !customer && due > 0 ? t('Collect {amount} more, or choose a customer to sell on credit.', { amount: formatMoney(due) }) : null) ??
+    (!customer && nonCash > total ? t('UPI, card and bank payments are more than the bill.') : null) ??
+    (lines.length > 0 && customer && due > 0 && customer.creditAvailable === null
+      ? t('{name} has no credit limit: collect {amount} more.', { name: customer.name, amount: formatMoney(due) })
+      : null) ??
     (lines.length > 0 && customer && customer.creditAvailable !== null && due > customer.creditAvailable
-      ? `Over ${customer.name}'s credit limit: only ${formatMoney(Math.max(0, customer.creditAvailable))} more can go on credit.`
+      ? t("Over {name}'s credit limit: only {amount} more can go on credit.", { name: customer.name, amount: formatMoney(Math.max(0, customer.creditAvailable)) })
       : null)
 
   const nextBill = () => {
@@ -278,13 +284,13 @@ function Counter({ setup }: { setup: BillingSetup }) {
         <div key={method.id} className="grid grid-cols-[7rem_1fr] items-start gap-2" data-testid="upi-left" data-amount={upi}>
           <span className="pt-2 text-sm font-medium">{method.name}</span>
           {upi <= 0 ? (
-            <p className="pt-2 text-sm text-muted-foreground">Nothing left to pay by UPI.</p>
+            <p className="pt-2 text-sm text-muted-foreground">{t('Nothing left to pay by UPI.')}</p>
           ) : setup.settings.upiId ? (
             <UpiQr upiId={setup.settings.upiId} payeeName={setup.settings.upiPayeeName || me?.tenant?.displayName || setup.settings.upiId} amount={upi} />
           ) : (
             <p className="pt-2 text-sm">
               <span className="font-semibold tabular-nums">{formatMoney(upi)}</span>
-              <span className="block text-xs text-muted-foreground">To show a UPI QR code here, add your UPI ID in Business Settings → Billing.</span>
+              <span className="block text-xs text-muted-foreground">{t('To show a UPI QR code here, add your UPI ID in Business Settings → Billing.')}</span>
             </p>
           )}
         </div>
@@ -294,7 +300,7 @@ function Counter({ setup }: { setup: BillingSetup }) {
       <div key={method.id} className="space-y-1.5">
         <div className="grid grid-cols-[7rem_1fr_auto] items-center gap-2">
           <label htmlFor={`pay-${method.id}`} className="text-sm font-medium">
-            {isCash ? 'Cash given' : method.name}
+            {isCash ? t('Cash given') : method.name}
           </label>
           <Input
             id={`pay-${method.id}`}
@@ -306,11 +312,11 @@ function Counter({ setup }: { setup: BillingSetup }) {
             onFocus={(e) => e.target.select()}
           />
           <Button variant="outline" onClick={() => set({ ...value, amount: rest > 0 ? String(rest) : '' })}>
-            {isCash ? 'Exact' : 'Rest'}
+            {isCash ? t('Exact') : t('Rest')}
           </Button>
         </div>
         {isCash && toPay > 0 && (
-          <div className="ml-[7.5rem] flex flex-wrap gap-1.5" aria-label="Notes given">
+          <div className="ml-[7.5rem] flex flex-wrap gap-1.5" aria-label={t('Notes given')}>
             {cashNotes(rest).map((note) => (
               <Button key={note} variant="outline" size="sm" onClick={() => set({ ...value, amount: String(note) })}>
                 {formatMoney(note).replace('.00', '')}
@@ -330,15 +336,15 @@ function Counter({ setup }: { setup: BillingSetup }) {
             </div>
           ) : (
             <p className="ml-[7.5rem] text-xs text-muted-foreground">
-              To show a UPI QR code here, add your UPI ID in Business Settings → Billing.
+              {t('To show a UPI QR code here, add your UPI ID in Business Settings → Billing.')}
             </p>
           ))}
         {/* Only methods that must have a reference (set under payment methods) ask for one. */}
         {!isCash && method.requiresReference && number(value.amount) > 0 && (
           <Input
-            aria-label={`${method.name} reference`}
+            aria-label={t('{method} reference', { method: method.name })}
             className="ml-[7.5rem] h-8 w-[calc(100%-7.5rem)]"
-            placeholder="Reference number (needed)"
+            placeholder={t('Reference number (needed)')}
             value={value.reference}
             onChange={(e) => set({ ...value, reference: e.target.value })}
           />
@@ -433,19 +439,19 @@ function Counter({ setup }: { setup: BillingSetup }) {
       openPayment()
     } else if (key === 'Escape' && lines.length > 0 && !(event.target instanceof HTMLInputElement && event.target.value)) {
       event.preventDefault()
-      if (window.confirm('Clear this bill?')) clear()
+      if (window.confirm(t('Clear this bill?'))) clear()
     }
   }
 
   return (
     <div onKeyDown={onKeyDown} className="space-y-3">
       <PageHeader
-        title="Billing"
-        description={shortcuts}
+        title={t('Billing')}
+        description={t(shortcuts)}
         actions={
           <>
             {setup.warehouses.length > 1 && (
-              <Select aria-label="Selling from" value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)} disabled={lines.length > 0}>
+              <Select aria-label={t('Selling from')} value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)} disabled={lines.length > 0}>
                 {setup.warehouses.map((w) => (
                   <option key={w.id} value={w.id}>
                     {w.branchName} · {w.name}
@@ -453,7 +459,7 @@ function Counter({ setup }: { setup: BillingSetup }) {
                 ))}
               </Select>
             )}
-            <Badge variant={setup.chargeTax ? 'success' : 'neutral'}>{setup.chargeTax ? 'GST tax invoice' : 'Bill of supply'}</Badge>
+            <Badge variant={setup.chargeTax ? 'success' : 'neutral'}>{setup.chargeTax ? t('GST tax invoice') : t('Bill of supply')}</Badge>
           </>
         }
       />
@@ -468,15 +474,15 @@ function Counter({ setup }: { setup: BillingSetup }) {
           hasLines={lines.length > 0}
         />
 
-        <aside aria-label="Order" className="flex flex-col rounded-xl border bg-card shadow-xs lg:sticky lg:top-0 lg:max-h-[calc(100vh-7.5rem)]">
+        <aside aria-label={t('Order')} className="flex flex-col rounded-xl border bg-card shadow-xs lg:sticky lg:top-0 lg:max-h-[calc(100vh-7.5rem)]">
           <div className="border-b p-3">
             <CustomerPicker inputRef={customerRef} setup={setup} customer={customer} walkIn={walkIn} onCustomer={setCustomer} />
           </div>
           <div className="flex items-center justify-between px-3 pt-3">
-            <h2 className="font-semibold">Order</h2>
+            <h2 className="font-semibold">{t('Order')}</h2>
             {lines.length > 0 && (
-              <Button variant="ghost" size="sm" onClick={() => window.confirm('Clear this bill?') && clear()}>
-                Clear
+              <Button variant="ghost" size="sm" onClick={() => window.confirm(t('Clear this bill?')) && clear()}>
+                {t('Clear')}
               </Button>
             )}
           </div>
@@ -493,21 +499,21 @@ function Counter({ setup }: { setup: BillingSetup }) {
             />
           </div>
           <div className="space-y-2 border-t p-3 text-sm">
-            <Row label={`Subtotal (${lines.length} ${lines.length === 1 ? 'item' : 'items'})`}>{formatMoney(bill.result?.subtotal ?? 0)}</Row>
-            {(bill.result?.itemDiscountTotal ?? 0) > 0 && <Row label="Item discounts">−{formatMoney(bill.result!.itemDiscountTotal)}</Row>}
+            <Row label={t(lines.length === 1 ? 'Subtotal ({n} item)' : 'Subtotal ({n} items)', { n: lines.length })}>{formatMoney(bill.result?.subtotal ?? 0)}</Row>
+            {(bill.result?.itemDiscountTotal ?? 0) > 0 && <Row label={t('Item discounts')}>−{formatMoney(bill.result!.itemDiscountTotal)}</Row>}
             <div className="flex items-center justify-between gap-2">
               <label htmlFor="bill-discount" className="text-muted-foreground">
-                Overall discount (F6)
+                {t('Overall discount (F6)')}
               </label>
               <div className="flex items-center gap-1.5">
-                <div role="radiogroup" aria-label="Overall discount in" className="flex h-8 overflow-hidden rounded-md border text-xs font-medium">
+                <div role="radiogroup" aria-label={t('Overall discount in')} className="flex h-8 overflow-hidden rounded-md border text-xs font-medium">
                   {(['amount', 'percent'] as const).map((mode) => (
                     <button
                       key={mode}
                       type="button"
                       role="radio"
                       aria-checked={discountMode === mode}
-                      aria-label={mode === 'amount' ? 'Rupees' : 'Percent'}
+                      aria-label={mode === 'amount' ? t('Rupees') : t('Percent')}
                       onClick={() => setDiscountMode(mode)}
                       className={cn(
                         'w-8 outline-none focus-visible:bg-muted',
@@ -530,23 +536,26 @@ function Counter({ setup }: { setup: BillingSetup }) {
                 />
               </div>
             </div>
-            {discountMode === 'percent' && bill.discount > 0 && <Row label="Overall discount">−{formatMoney(bill.discount)}</Row>}
+            {discountMode === 'percent' && bill.discount > 0 && <Row label={t('Overall discount')}>−{formatMoney(bill.discount)}</Row>}
             {errors.invoiceDiscount && <p className="text-xs text-danger">{errors.invoiceDiscount}</p>}
             {setup.chargeTax && bill.result && (
               <div className="text-xs text-muted-foreground">
-                {interstate ? `IGST ${formatMoney(bill.result.igst)}` : `CGST ${formatMoney(bill.result.cgst)} · SGST ${formatMoney(bill.result.sgst)}`} on taxable {formatMoney(bill.result.taxable)}
+                {t('{tax} on taxable {amount}', {
+                  tax: interstate ? `IGST ${formatMoney(bill.result.igst)}` : `CGST ${formatMoney(bill.result.cgst)} · SGST ${formatMoney(bill.result.sgst)}`,
+                  amount: formatMoney(bill.result.taxable),
+                })}
               </div>
             )}
             {!setup.chargeTax && bill.result && (
-              <p className="text-xs text-muted-foreground">No GST on this bill: the business is not on regular GST (Business Settings → GST registration).</p>
+              <p className="text-xs text-muted-foreground">{t('No GST on this bill: the business is not on regular GST (Business Settings → GST registration).')}</p>
             )}
-            {(bill.result?.roundOff ?? 0) !== 0 && <Row label="Round off">{formatMoney(bill.result!.roundOff)}</Row>}
+            {(bill.result?.roundOff ?? 0) !== 0 && <Row label={t('Round off')}>{formatMoney(bill.result!.roundOff)}</Row>}
             {bill.error && <Alert>{bill.error}</Alert>}
             <Button className="h-14 w-full text-lg" disabled={lines.length === 0 || !!bill.error} onClick={openPayment}>
-              Pay <span className="tabular-nums" aria-live="polite">{formatMoney(total)}</span>
+              {t('Pay')} <span className="tabular-nums" aria-live="polite">{formatMoney(total)}</span>
               <span className="text-sm font-normal opacity-80">(F8)</span>
             </Button>
-            {save.error && !paying && <Alert variant="error">{saveError(save.error, lines)}</Alert>}
+            {save.error && !paying && <Alert variant="error">{saveError(save.error, lines, t)}</Alert>}
           </div>
         </aside>
       </div>
@@ -555,12 +564,12 @@ function Counter({ setup }: { setup: BillingSetup }) {
         <Dialog
           open
           onClose={() => setPaying(false)}
-          title="Payment"
+          title={t('Payment')}
           className="max-w-xl"
           footer={
             <>
               <Select
-                aria-label="Print on"
+                aria-label={t('Print on')}
                 className="mr-auto w-auto"
                 value={printFormat}
                 onChange={(e) => {
@@ -569,24 +578,32 @@ function Counter({ setup }: { setup: BillingSetup }) {
                   savePrintFormat(format)
                 }}
               >
-                <option value="thermal">Receipt printer (80 mm)</option>
-                <option value="a4">A4 paper</option>
+                <option value="thermal">{t('Receipt printer (80 mm)')}</option>
+                <option value="a4">{t('A4 paper')}</option>
               </Select>
               <Button variant="outline" disabled={!!problem || save.isPending} onClick={() => submit(false)}>
-                Save only
+                {t('Save only')}
               </Button>
               <Button disabled={!!problem || save.isPending} onClick={() => submit(true)}>
-                <Printer aria-hidden /> {save.isPending ? 'Saving…' : 'Save & print (F12)'}
+                <Printer aria-hidden /> {save.isPending ? t('Saving…') : t('Save & print (F12)')}
               </Button>
             </>
           }
         >
           <div className="flex items-baseline justify-between rounded-lg bg-muted px-4 py-3">
-            <span className="text-sm text-muted-foreground">{credit > 0 ? 'To pay after advance' : 'To pay'}</span>
+            <span className="text-sm text-muted-foreground">{credit > 0 ? t('To pay after advance') : t('To pay')}</span>
             <span className="text-3xl font-semibold tabular-nums">{formatMoney(toPay)}</span>
           </div>
           {customer && customer.unusedCredit > 0 && (
-            <Checkbox checked={useCredit} onChange={(e) => setUseCredit(e.target.checked)} label={`Use ${customer.name}'s advance (${formatMoney(Math.min(customer.unusedCredit, total))} of ${formatMoney(customer.unusedCredit)})`} />
+            <Checkbox
+              checked={useCredit}
+              onChange={(e) => setUseCredit(e.target.checked)}
+              label={t("Use {name}'s advance ({amount} of {total})", {
+                name: customer.name,
+                amount: formatMoney(Math.min(customer.unusedCredit, total)),
+                total: formatMoney(customer.unusedCredit),
+              })}
+            />
           )}
           <div className="space-y-3">
             {orderedMethods.filter((m) => methodRank(m) < 2).map(paymentRow)}
@@ -600,7 +617,7 @@ function Counter({ setup }: { setup: BillingSetup }) {
                   className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/40"
                 >
                   <span>
-                    Other payment options <span className="font-normal text-muted-foreground">({otherMethods.map((m) => m.name).join(', ')})</span>
+                    {t('Other payment options')} <span className="font-normal text-muted-foreground">({otherMethods.map((m) => m.name).join(', ')})</span>
                   </span>
                   <span className="flex items-center gap-2">
                     {!showOther && otherPaid > 0 && <span className="tabular-nums">{formatMoney(otherPaid)}</span>}
@@ -616,24 +633,35 @@ function Counter({ setup }: { setup: BillingSetup }) {
             )}
           </div>
           <div className="space-y-1 border-t pt-3 text-sm">
-            {credit > 0 && <Row label="Advance used">{formatMoney(credit)}</Row>}
-            {autoCash && <p className="text-xs text-muted-foreground">No payment entered: the bill is saved as paid in cash.</p>}
+            {credit > 0 && <Row label={t('Advance used')}>{formatMoney(credit)}</Row>}
+            {autoCash && <p className="text-xs text-muted-foreground">{t('No payment entered: the bill is saved as paid in cash.')}</p>}
             {change > 0 && (
               <div className="flex items-baseline justify-between">
-                <span className="font-medium">Change to return</span>
+                <span className="font-medium">{t('Change to return')}</span>
                 <span className="text-2xl font-semibold text-success tabular-nums">{formatMoney(change)}</span>
               </div>
             )}
-            {customer && due > 0 && <Row label="On credit">{formatMoney(due)}</Row>}
-            {customer && due < 0 && <Row label="Kept as advance">{formatMoney(-due)}</Row>}
+            {customer && due > 0 && <Row label={t('On credit')}>{formatMoney(due)}</Row>}
+            {customer && due < 0 && <Row label={t('Kept as advance')}>{formatMoney(-due)}</Row>}
           </div>
           {!customer && (
             <div className="grid grid-cols-2 gap-2">
-              <Input aria-label="Customer name on the bill (optional)" placeholder="Name on the bill (optional)" value={walkIn.name} onChange={(e) => setWalkIn({ ...walkIn, name: e.target.value })} />
-              <Input aria-label="Customer mobile or WhatsApp (optional)" placeholder="Mobile / WhatsApp (optional)" inputMode="tel" value={walkIn.phone} onChange={(e) => setWalkIn({ ...walkIn, phone: e.target.value })} />
               <Input
-                aria-label="Customer e-mail (optional)"
-                placeholder="E-mail for the bill (optional)"
+                aria-label={t('Customer name on the bill (optional)')}
+                placeholder={t('Name on the bill (optional)')}
+                value={walkIn.name}
+                onChange={(e) => setWalkIn({ ...walkIn, name: e.target.value })}
+              />
+              <Input
+                aria-label={t('Customer mobile or WhatsApp (optional)')}
+                placeholder={t('Mobile / WhatsApp (optional)')}
+                inputMode="tel"
+                value={walkIn.phone}
+                onChange={(e) => setWalkIn({ ...walkIn, phone: e.target.value })}
+              />
+              <Input
+                aria-label={t('Customer e-mail (optional)')}
+                placeholder={t('E-mail for the bill (optional)')}
                 type="email"
                 className="col-span-2"
                 value={walkIn.email}
@@ -642,7 +670,7 @@ function Counter({ setup }: { setup: BillingSetup }) {
             </div>
           )}
           {problem && <Alert>{problem}</Alert>}
-          {save.error && <Alert variant="error">{saveError(save.error, lines)}</Alert>}
+          {save.error && <Alert variant="error">{saveError(save.error, lines, t)}</Alert>}
         </Dialog>
       )}
 
@@ -650,16 +678,20 @@ function Counter({ setup }: { setup: BillingSetup }) {
         <Dialog
           open
           onClose={nextBill}
-          title={`Saved ${saved.invoice.invoiceNo}`}
-          description={`${formatMoney(saved.invoice.grandTotal)}${saved.invoice.amountDue > 0 ? ` · ${formatMoney(saved.invoice.amountDue)} on credit` : ''}`}
+          title={t('Saved {number}', { number: saved.invoice.invoiceNo })}
+          description={
+            saved.invoice.amountDue > 0
+              ? t('{total} · {due} on credit', { total: formatMoney(saved.invoice.grandTotal), due: formatMoney(saved.invoice.amountDue) })
+              : formatMoney(saved.invoice.grandTotal)
+          }
           footer={
             <>
               <Button variant="outline" onClick={() => window.print()}>
-                <Printer aria-hidden /> Print again
+                <Printer aria-hidden /> {t('Print again')}
               </Button>
               <ShareBillButtons invoice={saved.invoice} settings={setup.settings} messaging={setup.messaging} />
               <Button autoFocus onClick={nextBill}>
-                New bill (Enter)
+                {t('New bill (Enter)')}
               </Button>
             </>
           }
@@ -667,7 +699,7 @@ function Counter({ setup }: { setup: BillingSetup }) {
           <SentNote invoice={saved.invoice} email={saved.email} messaging={setup.messaging} />
           {saved.change > 0 && (
             <p className="text-lg">
-              Return change: <span className="font-semibold">{formatMoney(saved.change)}</span>
+              {t('Return change:')} <span className="font-semibold">{formatMoney(saved.change)}</span>
             </p>
           )}
         </Dialog>
@@ -696,6 +728,7 @@ function ProductBrowser({ inputRef, warehouseId, categories, tile, onPick, onSte
   onStepSelected: (by: number) => void
   hasLines: boolean
 }) {
+  const t = useT()
   const queryClient = useQueryClient()
   const [term, setTerm] = useState('')
   const [category, setCategory] = useState('')
@@ -714,7 +747,7 @@ function ProductBrowser({ inputRef, warehouseId, categories, tile, onPick, onSte
 
   const pick = (product: SaleProduct, unitId?: string | null) => {
     onPick(product, unitId)
-    setMessage(product.available <= 0 ? `${product.name} shows no stock here.` : null)
+    setMessage(product.available <= 0 ? t('{name} shows no stock here.', { name: product.name }) : null)
   }
 
   async function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -732,19 +765,19 @@ function ProductBrowser({ inputRef, warehouseId, categories, tile, onPick, onSte
       if (choice) {
         pick(choice, scanned?.matchedUnitId)
         setTerm('')
-      } else setMessage(`Nothing found for “${text}”.`)
+      } else setMessage(t('Nothing found for “{text}”.', { text }))
     }
   }
 
   return (
-    <section aria-label="Products" className="space-y-3">
+    <section aria-label={t('Products')} className="space-y-3">
       <div className="relative">
         <Search aria-hidden className="pointer-events-none absolute top-3.5 left-3.5 size-5 text-muted-foreground" />
         <Input
           ref={inputRef}
           autoFocus
-          aria-label="Search or scan a product (F2)"
-          placeholder="Search a product, or scan its barcode (F2)"
+          aria-label={t('Search or scan a product (F2)')}
+          placeholder={t('Search a product, or scan its barcode (F2)')}
           className="h-12 rounded-xl pl-11 text-base"
           value={term}
           onChange={(e) => {
@@ -755,7 +788,7 @@ function ProductBrowser({ inputRef, warehouseId, categories, tile, onPick, onSte
           autoComplete="off"
         />
         {term && (
-          <Button variant="ghost" size="icon" aria-label="Clear search" className="absolute top-1.5 right-1.5" onClick={() => setTerm('')}>
+          <Button variant="ghost" size="icon" aria-label={t('Clear search')} className="absolute top-1.5 right-1.5" onClick={() => setTerm('')}>
             <X aria-hidden />
           </Button>
         )}
@@ -763,9 +796,9 @@ function ProductBrowser({ inputRef, warehouseId, categories, tile, onPick, onSte
       {message && <p className="text-xs text-warning">{message}</p>}
 
       {categories.length > 0 && (
-        <div role="group" aria-label="Categories" className="flex gap-2 overflow-x-auto pb-1">
+        <div role="group" aria-label={t('Categories')} className="flex gap-2 overflow-x-auto pb-1">
           <CategoryChip active={!searching && category === ''} onClick={() => { setCategory(''); setTerm('') }}>
-            All
+            {t('All')}
           </CategoryChip>
           {categories.map((c) => (
             <CategoryChip key={c.id} active={!searching && category === c.id} onClick={() => { setCategory(c.id); setTerm('') }}>
@@ -775,7 +808,7 @@ function ProductBrowser({ inputRef, warehouseId, categories, tile, onPick, onSte
         </div>
       )}
 
-      {searching && <p className="text-sm text-muted-foreground">Results for “{q}”</p>}
+      {searching && <p className="text-sm text-muted-foreground">{t('Results for “{text}”', { text: q })}</p>}
       {products.isPending ? (
         <div className="flex justify-center py-16">
           <Spinner />
@@ -783,7 +816,7 @@ function ProductBrowser({ inputRef, warehouseId, categories, tile, onPick, onSte
       ) : products.error ? (
         <Alert variant="error">{errorMessage(products.error)}</Alert>
       ) : items.length === 0 ? (
-        <EmptyState>{searching ? 'No product matches.' : 'No active products here yet. Add them under Products.'}</EmptyState>
+        <EmptyState>{searching ? t('No product matches.') : t('No active products here yet. Add them under Products.')}</EmptyState>
       ) : (
         <div className={cn('grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5', products.isPlaceholderData && 'opacity-60')}>
           {items.map((product) => (
@@ -793,7 +826,7 @@ function ProductBrowser({ inputRef, warehouseId, categories, tile, onPick, onSte
               line={tile.lineFor.get(product.id)}
               onAdd={() => {
                 tile.add(product)
-                setMessage(product.available <= 0 ? `${product.name} shows no stock here.` : null)
+                setMessage(product.available <= 0 ? t('{name} shows no stock here.', { name: product.name }) : null)
               }}
               onStep={(by) => tile.step(product, by)}
               onQuantity={(value) => tile.type(product, value)}
@@ -831,6 +864,7 @@ function ProductTile({ product, line, onAdd, onStep, onQuantity, onSettle }: {
   onQuantity: (value: string) => void
   onSettle: () => void
 }) {
+  const t = useT()
   const ref = useRef<HTMLDivElement>(null)
   const visible = useInView(ref)
   const image = useProductThumbnail(product.id, product.imageId, visible)
@@ -853,12 +887,12 @@ function ProductTile({ product, line, onAdd, onStep, onQuantity, onSettle }: {
     <div
       ref={ref}
       role="group"
-      aria-label={`${product.name}, ${formatMoney(unit.price)} per ${unit.code}`}
+      aria-label={t('{name}, {price} per {unit}', { name: product.name, price: formatMoney(unit.price), unit: unit.code })}
       className={cn('flex flex-col overflow-hidden rounded-xl border bg-card shadow-xs transition', line && 'border-primary ring-1 ring-primary')}
     >
       <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-white">
         {image ? <img src={image} alt="" className="absolute inset-0 size-full object-contain p-2" /> : <ProductInitials name={product.name} className="text-3xl" />}
-        {out && <span className="absolute bottom-2 left-2 rounded bg-danger px-1.5 py-0.5 text-xs font-medium text-danger-foreground">Out of stock</span>}
+        {out && <span className="absolute bottom-2 left-2 rounded bg-danger px-1.5 py-0.5 text-xs font-medium text-danger-foreground">{t('Out of stock')}</span>}
       </div>
       <div className="flex flex-1 flex-col gap-1 p-3">
         <span className="line-clamp-2 text-sm leading-snug font-medium">{product.name}</span>
@@ -867,16 +901,16 @@ function ProductTile({ product, line, onAdd, onStep, onQuantity, onSettle }: {
           <span className="text-base font-semibold tabular-nums">{formatMoney(unit.price)}</span>
           <span className="text-xs text-muted-foreground">/ {unit.code}</span>
         </span>
-        {!out && <span className="text-xs text-muted-foreground">{formatQty(product.available, 3)} in stock</span>}
+        {!out && <span className="text-xs text-muted-foreground">{t('{qty} in stock', { qty: formatQty(product.available, 3) })}</span>}
       </div>
       <div className="px-3 pb-3">
         {line ? (
           <div className="flex items-center gap-1.5">
-            <Button variant="outline" size="icon" className="size-10 shrink-0" aria-label={`One less ${product.name}`} onClick={() => onStep(-1)}>
+            <Button variant="outline" size="icon" className="size-10 shrink-0" aria-label={t('One less {name}', { name: product.name })} onClick={() => onStep(-1)}>
               <Minus aria-hidden />
             </Button>
             <Input
-              aria-label={`Quantity of ${product.name}`}
+              aria-label={t('Quantity of {name}', { name: product.name })}
               inputMode="decimal"
               className="h-10 min-w-0 flex-1 text-center text-base font-semibold"
               value={line.quantity}
@@ -884,13 +918,13 @@ function ProductTile({ product, line, onAdd, onStep, onQuantity, onSettle }: {
               onFocus={(e) => e.target.select()}
               onBlur={onSettle}
             />
-            <Button ref={plusRef} variant="outline" size="icon" className="size-10 shrink-0" aria-label={`One more ${product.name}`} onClick={() => onStep(1)}>
+            <Button ref={plusRef} variant="outline" size="icon" className="size-10 shrink-0" aria-label={t('One more {name}', { name: product.name })} onClick={() => onStep(1)}>
               <Plus aria-hidden />
             </Button>
           </div>
         ) : (
-          <Button ref={addRef} className="h-10 w-full" aria-label={`Add ${product.name}`} onClick={onAdd}>
-            <Plus aria-hidden /> Add
+          <Button ref={addRef} className="h-10 w-full" aria-label={t('Add {name}', { name: product.name })} onClick={onAdd}>
+            <Plus aria-hidden /> {t('Add')}
           </Button>
         )}
       </div>
@@ -908,11 +942,12 @@ function OrderLines({ lines, bill, selected, priceEditable, errors, onSelect, on
   onUpdate: (key: string, change: Partial<CartLine>) => void
   onRemove: (key: string) => void
 }) {
+  const t = useT()
   if (lines.length === 0) {
     return (
       <div className="flex flex-col items-center gap-2 py-8 text-center text-sm text-muted-foreground">
         <ShoppingBag aria-hidden className="size-8" />
-        Press Add on a product, or scan its barcode.
+        {t('Press Add on a product, or scan its barcode.')}
       </div>
     )
   }
@@ -930,12 +965,12 @@ function OrderLines({ lines, bill, selected, priceEditable, errors, onSelect, on
                 <div className="truncate text-sm font-medium">{line.product.name}</div>
                 <div className="text-xs text-muted-foreground">
                   {formatQty(number(line.quantity), 3)} × {formatMoney(price)} / {unit.code}
-                  {number(line.discount) > 0 && ` · ${line.discount}% off`}
-                  {line.batchId && ` · batch ${line.product.batches.find((b) => b.id === line.batchId)?.batchNo ?? ''}`}
+                  {number(line.discount) > 0 && ` · ${t('{n}% off', { n: line.discount })}`}
+                  {line.batchId && ` · ${t('batch {number}', { number: line.product.batches.find((b) => b.id === line.batchId)?.batchNo ?? '' })}`}
                 </div>
               </button>
               <span className="text-sm font-semibold tabular-nums">{bill ? formatMoney(bill.lines[index]?.lineTotal ?? 0) : '—'}</span>
-              <Button variant="ghost" size="icon" className="-mt-1 -mr-1 size-8" aria-label={`Remove ${line.product.name}`} onClick={() => onRemove(line.key)}>
+              <Button variant="ghost" size="icon" className="-mt-1 -mr-1 size-8" aria-label={t('Remove {name}', { name: line.product.name })} onClick={() => onRemove(line.key)}>
                 <Trash2 aria-hidden />
               </Button>
             </div>
@@ -943,8 +978,8 @@ function OrderLines({ lines, bill, selected, priceEditable, errors, onSelect, on
               <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2.5 border-t pt-2 text-xs">
                 {line.product.units.length > 1 && (
                   <label className="col-span-2 flex flex-col gap-1">
-                    <span className="text-muted-foreground">Unit</span>
-                    <Select aria-label={`Unit of ${line.product.name}`} className="h-9 py-0 text-sm" value={line.unitId} onChange={(e) => onUpdate(line.key, { unitId: e.target.value, price: null })}>
+                    <span className="text-muted-foreground">{t('Unit')}</span>
+                    <Select aria-label={t('Unit of {name}', { name: line.product.name })} className="h-9 py-0 text-sm" value={line.unitId} onChange={(e) => onUpdate(line.key, { unitId: e.target.value, price: null })}>
                       {line.product.units.map((u) => (
                         <option key={u.unitId} value={u.unitId}>
                           {u.code} · {formatMoney(u.price)}
@@ -954,33 +989,34 @@ function OrderLines({ lines, bill, selected, priceEditable, errors, onSelect, on
                   </label>
                 )}
                 <label className="flex flex-col gap-1">
-                  <span className="text-muted-foreground">Discount %</span>
-                  <Input aria-label={`Discount % of ${line.product.name}`} inputMode="decimal" className="h-9 py-0 text-right text-sm" value={line.discount} placeholder="0" onChange={(e) => onUpdate(line.key, { discount: e.target.value })} />
+                  <span className="text-muted-foreground">{t('Discount %')}</span>
+                  <Input aria-label={t('Discount % of {name}', { name: line.product.name })} inputMode="decimal" className="h-9 py-0 text-right text-sm" value={line.discount} placeholder="0" onChange={(e) => onUpdate(line.key, { discount: e.target.value })} />
                 </label>
                 {priceEditable && (
                   <label className="flex flex-col gap-1">
                     <span className="text-muted-foreground">
-                      Price, ₹{unit.mrp !== null && <span className="whitespace-nowrap"> (MRP {formatMoney(unit.mrp)})</span>}
+                      {t('Price, ₹')}
+                      {unit.mrp !== null && <span className="whitespace-nowrap"> {t('(MRP {amount})', { amount: formatMoney(unit.mrp) })}</span>}
                     </span>
-                    <Input aria-label={`Price of ${line.product.name}`} inputMode="decimal" className="mt-auto h-9 py-0 text-right text-sm" value={line.price ?? String(unit.price)} onChange={(e) => onUpdate(line.key, { price: e.target.value })} />
+                    <Input aria-label={t('Price of {name}', { name: line.product.name })} inputMode="decimal" className="mt-auto h-9 py-0 text-right text-sm" value={line.price ?? String(unit.price)} onChange={(e) => onUpdate(line.key, { price: e.target.value })} />
                   </label>
                 )}
                 {line.product.batches.length > 0 && (
                   <label className="col-span-2 flex flex-col gap-1">
-                    <span className="text-muted-foreground">Batch</span>
-                    <Select aria-label={`Batch of ${line.product.name}`} className="h-9 py-0 text-sm" value={line.batchId} onChange={(e) => onUpdate(line.key, { batchId: e.target.value })}>
-                      <option value="">Automatic: earliest expiry first, across batches</option>
+                    <span className="text-muted-foreground">{t('Batch')}</span>
+                    <Select aria-label={t('Batch of {name}', { name: line.product.name })} className="h-9 py-0 text-sm" value={line.batchId} onChange={(e) => onUpdate(line.key, { batchId: e.target.value })}>
+                      <option value="">{t('Automatic: earliest expiry first, across batches')}</option>
                       {line.product.batches.map((b) => (
                         <option key={b.id} value={b.id}>
                           {b.batchNo} · {formatQty(b.available, 3)}
-                          {b.expiryDate ? ` · exp ${b.expiryDate}` : ''}
+                          {b.expiryDate ? ` · ${t('exp {date}', { date: b.expiryDate })}` : ''}
                         </option>
                       ))}
                     </Select>
                   </label>
                 )}
                 <div className="col-span-2 text-muted-foreground">
-                  GST {line.product.gstRate}% · {formatQty(line.product.available, 3)} in stock
+                  GST {line.product.gstRate}% · {t('{qty} in stock', { qty: formatQty(line.product.available, 3) })}
                 </div>
               </div>
             )}
@@ -999,6 +1035,7 @@ function CustomerPicker({ inputRef, setup, customer, walkIn, onCustomer }: {
   walkIn: { name: string; phone: string; email: string }
   onCustomer: (customer: CustomerPick | null) => void
 }) {
+  const t = useT()
   const [term, setTerm] = useState('')
   const [adding, setAdding] = useState(false)
   const q = useDebounced(term.trim(), 200)
@@ -1020,11 +1057,11 @@ function CustomerPicker({ inputRef, setup, customer, walkIn, onCustomer }: {
             <UserRound aria-hidden className="size-4" /> {customer.name}
           </div>
           <div className="text-xs text-muted-foreground">
-            {customer.phone ?? 'No phone'} · {balanceText(customer.balance, formatMoney)}
-            {customer.creditAvailable !== null && ` · credit left ${formatMoney(customer.creditAvailable)}`}
+            {customer.phone ?? t('No phone')} · {balanceText(customer.balance, formatMoney, t)}
+            {customer.creditAvailable !== null && ` · ${t('credit left {amount}', { amount: formatMoney(customer.creditAvailable) })}`}
           </div>
         </div>
-        <Button variant="ghost" size="icon" aria-label="Remove customer" onClick={() => onCustomer(null)}>
+        <Button variant="ghost" size="icon" aria-label={t('Remove customer')} onClick={() => onCustomer(null)}>
           <X aria-hidden />
         </Button>
       </div>
@@ -1036,8 +1073,8 @@ function CustomerPicker({ inputRef, setup, customer, walkIn, onCustomer }: {
       <div className="relative flex-1">
         <Input
           ref={inputRef}
-          aria-label="Customer (F4)"
-          placeholder="Walk-in · find customer (F4)"
+          aria-label={t('Customer (F4)')}
+          placeholder={t('Walk-in · find customer (F4)')}
           value={term}
           onChange={(e) => setTerm(e.target.value)}
           onKeyDown={(e) => {
@@ -1050,14 +1087,14 @@ function CustomerPicker({ inputRef, setup, customer, walkIn, onCustomer }: {
           autoComplete="off"
         />
         {q.length >= 2 && found.data && (
-          <ul role="listbox" aria-label="Customers" className="absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-md border bg-card shadow-lg">
-            {found.data.length === 0 && <li className="px-3 py-2 text-xs text-muted-foreground">No customer found.</li>}
+          <ul role="listbox" aria-label={t('Customers')} className="absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-md border bg-card shadow-lg">
+            {found.data.length === 0 && <li className="px-3 py-2 text-xs text-muted-foreground">{t('No customer found.')}</li>}
             {found.data.map((c) => (
               <li key={c.id} role="option" aria-selected={false}>
                 <button type="button" className="w-full px-3 py-2 text-left text-sm hover:bg-muted" onClick={() => choose(c)}>
                   <div className="font-medium">{c.name}</div>
                   <div className="text-xs text-muted-foreground">
-                    {c.phone ?? ''} · {balanceText(c.balance, formatMoney)}
+                    {c.phone ?? ''} · {balanceText(c.balance, formatMoney, t)}
                   </div>
                 </button>
               </li>
@@ -1066,7 +1103,7 @@ function CustomerPicker({ inputRef, setup, customer, walkIn, onCustomer }: {
         )}
       </div>
       {setup.canManageCustomers && (
-        <Button variant="outline" size="icon" aria-label="New customer" onClick={() => setAdding(true)}>
+        <Button variant="outline" size="icon" aria-label={t('New customer')} onClick={() => setAdding(true)}>
           <UserPlus aria-hidden />
         </Button>
       )}
@@ -1086,6 +1123,7 @@ function CustomerPicker({ inputRef, setup, customer, walkIn, onCustomer }: {
 }
 
 function QuickCustomerDialog({ initialName, initialPhone, onClose, onCreated }: { initialName: string; initialPhone: string; onClose: () => void; onCreated: (customer: CustomerView) => void }) {
+  const t = useT()
   const queryClient = useQueryClient()
   const create = useMutation({
     mutationFn: (body: object) => api.send<CustomerView>('POST', '/api/v1/customers', body),
@@ -1105,26 +1143,26 @@ function QuickCustomerDialog({ initialName, initialPhone, onClose, onCreated }: 
     <Dialog
       open
       onClose={onClose}
-      title="New customer"
+      title={t('New customer')}
       footer={
         <>
           <Button variant="outline" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button type="submit" form="quick-customer" disabled={create.isPending}>
-            {create.isPending ? 'Adding…' : 'Add and use'}
+            {create.isPending ? t('Adding…') : t('Add and use')}
           </Button>
         </>
       }
     >
       <form id="quick-customer" onSubmit={submit} className="space-y-3" noValidate>
-        <Field label="Name" error={errors.name}>
+        <Field label={t('Name')} error={errors.name}>
           {(props) => <Input {...props} name="name" defaultValue={initialName} required autoFocus maxLength={200} />}
         </Field>
-        <Field label="Phone" error={errors.phone}>
+        <Field label={t('Phone')} error={errors.phone}>
           {(props) => <Input {...props} name="phone" defaultValue={initialPhone} inputMode="tel" />}
         </Field>
-        <Field label="GSTIN (for a business)" error={errors.gstin}>
+        <Field label={t('GSTIN (for a business)')} error={errors.gstin}>
           {(props) => <Input {...props} name="gstin" maxLength={15} className="uppercase" />}
         </Field>
         {create.error && Object.keys(errors).length === 0 && <Alert variant="error">{errorMessage(create.error)}</Alert>}
@@ -1155,11 +1193,17 @@ function focus(event: KeyboardEvent, ref: RefObject<HTMLInputElement | null>) {
   ref.current?.select()
 }
 
-function saveError(error: unknown, lines: CartLine[]): string {
+function saveError(error: unknown, lines: CartLine[], t: Translate): string {
   const short = shortages(error)
   if (short.length > 0) {
-    const names = short.map((s) => `${lines.find((l) => l.product.id === s.productId)?.product.name ?? 'An item'}: ${formatQty(s.available, 3)} in stock, ${formatQty(s.requested, 3)} on the bill`)
-    return `Not enough stock. ${names.join('; ')}.`
+    const names = short.map((s) =>
+      t('{name}: {available} in stock, {requested} on the bill', {
+        name: lines.find((l) => l.product.id === s.productId)?.product.name ?? t('An item'),
+        available: formatQty(s.available, 3),
+        requested: formatQty(s.requested, 3),
+      }),
+    )
+    return t('Not enough stock. {items}.', { items: names.join('; ') })
   }
   return errorMessage(error)
 }
@@ -1174,15 +1218,18 @@ function round3(n: number) {
 
 /** What goes to the customer by itself after this bill: WhatsApp to the bill's mobile, e-mail to the address entered. */
 function SentNote({ invoice, email, messaging }: { invoice: InvoiceView; email: string | null; messaging: MessagingStatus | null | undefined }) {
+  const t = useT()
   const mobile = whatsAppNumber(invoice.customerPhone)
-  const parts = [
-    messaging?.whatsAppBillsAutomatic && mobile ? `on WhatsApp to ${formatMobile(mobile)}` : null,
-    messaging?.emailBillsAutomatic && email ? `by e-mail to ${email}` : null,
-  ].filter(Boolean)
-  if (parts.length === 0) return null
+  const toWhatsApp = messaging?.whatsAppBillsAutomatic && mobile ? formatMobile(mobile) : null
+  const toEmail = messaging?.emailBillsAutomatic && email ? email : null
+  if (!toWhatsApp && !toEmail) return null
   return (
     <p className="text-sm text-muted-foreground" data-testid="sent-note">
-      The bill is being sent {parts.join(' and ')}.
+      {toWhatsApp && toEmail
+        ? t('The bill is being sent on WhatsApp to {mobile} and by e-mail to {email}.', { mobile: toWhatsApp, email: toEmail })
+        : toWhatsApp
+          ? t('The bill is being sent on WhatsApp to {mobile}.', { mobile: toWhatsApp })
+          : t('The bill is being sent by e-mail to {email}.', { email: toEmail! })}
     </p>
   )
 }

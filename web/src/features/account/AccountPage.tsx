@@ -2,6 +2,7 @@ import type { MeContext, SessionInfo } from '@ims/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { PageHeader, QueryState } from '@/components/common'
+import { LanguagePicker } from '@/components/LanguagePicker'
 import { Alert } from '@/components/ui/alert'
 import { PictureField } from '@/components/pictures'
 import { Badge } from '@/components/ui/badge'
@@ -15,6 +16,7 @@ import { useMeContext } from '@/lib/access'
 import { api, errorMessage } from '@/lib/api'
 import { initialsOf } from '@/lib/pictures'
 import { meContextKey } from '@/lib/queryClient'
+import { useT } from '@/lib/i18n'
 
 const sessionsKey = ['auth', 'sessions'] as const
 
@@ -23,6 +25,7 @@ const sessionsKey = ['auth', 'sessions'] as const
  * and switching on shows the set-up. Optional for everyone, the Super Admin included.
  */
 function TwoFactorCard({ me, available }: { me: MeContext['user']; available: boolean }) {
+  const t = useT()
   const queryClient = useQueryClient()
   const [settingUp, setSettingUp] = useState(false)
   const [turningOff, setTurningOff] = useState(false)
@@ -42,9 +45,9 @@ function TwoFactorCard({ me, available }: { me: MeContext['user']; available: bo
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1.5">
             <CardTitle className="flex items-center gap-2">
-              Two-factor sign-in {enabled ? <Badge variant="success">On</Badge> : <Badge>Off</Badge>}
+              {t('Two-factor sign-in')} {enabled ? <Badge variant="success">{t('On')}</Badge> : <Badge>{t('Off')}</Badge>}
             </CardTitle>
-            <CardDescription>A code from an authenticator app on your phone, asked for at every sign-in.</CardDescription>
+            <CardDescription>{t('A code from an authenticator app on your phone, asked for at every sign-in.')}</CardDescription>
           </div>
           <Switch
             aria-label="Two-factor sign-in"
@@ -56,8 +59,8 @@ function TwoFactorCard({ me, available }: { me: MeContext['user']; available: bo
       </CardHeader>
       <CardContent className="space-y-4">
         {message && <Alert variant="success">{message}</Alert>}
-        {!enabled && !available && <p className="text-sm text-muted-foreground">Two-factor sign-in is not turned on for your business.</p>}
-        {!enabled && available && !settingUp && <p className="text-sm text-muted-foreground">Switch it on to set it up.</p>}
+        {!enabled && !available && <p className="text-sm text-muted-foreground">{t('Two-factor sign-in is not turned on for your business.')}</p>}
+        {!enabled && available && !settingUp && <p className="text-sm text-muted-foreground">{t('Switch it on to set it up.')}</p>}
         {!enabled && settingUp && (
           <div className="max-w-md">
             <TwoFactorSetupForm
@@ -166,6 +169,7 @@ function TwoFactorTools({ userName, backupCodesLeft }: { userName: string; backu
 }
 
 export function AccountPage() {
+  const t = useT()
   const queryClient = useQueryClient()
   const { data: me } = useMeContext()
   // Business users need the TWO_FACTOR feature to set it up (the API checks too); Super Admins always can.
@@ -178,7 +182,7 @@ export function AccountPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
-      <PageHeader title="My account" description={me ? `${me.user.fullName} · ${me.user.userName}${me.user.email ? ` · ${me.user.email}` : ''}` : undefined} />
+      <PageHeader title={t('My account')} description={me ? `${me.user.fullName} · ${me.user.userName}${me.user.email ? ` · ${me.user.email}` : ''}` : undefined} />
       {me?.tenant && (
         // Platform administrators belong to no business, so they have no stored picture.
         <Card>
@@ -197,11 +201,20 @@ export function AccountPage() {
           </CardContent>
         </Card>
       )}
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('Language')}</CardTitle>
+          <CardDescription>{t('The language of the screens, for you only. It is the same on the website and the phone app.')}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <LanguagePicker />
+        </CardContent>
+      </Card>
       <ThemePicker />
       <Card>
         <CardHeader>
-          <CardTitle>Password</CardTitle>
-          <CardDescription>Changing it signs you out on your other devices.</CardDescription>
+          <CardTitle>{t('Password')}</CardTitle>
+          <CardDescription>{t('Changing it signs you out on your other devices.')}</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="max-w-md">
@@ -212,8 +225,8 @@ export function AccountPage() {
       {me && <TwoFactorCard me={me.user} available={twoFactorAvailable} />}
       <Card>
         <CardHeader>
-          <CardTitle>Where you are signed in</CardTitle>
-          <CardDescription>Sign out a device you no longer use or do not recognise.</CardDescription>
+          <CardTitle>{t('Where you are signed in')}</CardTitle>
+          <CardDescription>{t('Sign out a device you no longer use or do not recognise.')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           {revoke.error && <Alert variant="error">{errorMessage(revoke.error)}</Alert>}

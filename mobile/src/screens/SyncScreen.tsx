@@ -11,6 +11,7 @@ import { recentRows, type OutboxRow } from '../offline/outbox'
 import { syncNow, useSyncState } from '../offline/sync'
 import { colors, font, radius, space } from '../theme'
 import { Badge, Button, Card, Empty, ErrorBox, Field, ListItem, Muted, Notice, Row, Screen, Title } from '../ui'
+import { useT } from '../i18n'
 
 /** The small sign at the top of the tabs: offline, how much waits to be sent, and held work. Opens the Sync screen. */
 export function SyncBadge() {
@@ -164,6 +165,7 @@ function PinCard({ userId }: { userId: string }) {
 
 /** After a bill saved on the phone: its number, the change to give, and sending it to the customer. */
 export function OfflineBillScreen({ route, navigation }: RootScreenProps<'OfflineBill'>) {
+  const t = useT()
   const me = useMe()
   const { number, total, change, customerName, customerPhone } = route.params
   const shop = me.tenant?.displayName ?? ''
@@ -171,18 +173,18 @@ export function OfflineBillScreen({ route, navigation }: RootScreenProps<'Offlin
   return (
     <Screen>
       <Card>
-        <Text style={styles.big}>Saved on this phone</Text>
-        <Row label="Bill number" value={number} strong />
-        <Row label="Total" value={formatMoney(total)} strong />
-        {change ? <Text style={styles.change}>Give back {formatMoney(change)}</Text> : null}
-        <Notice tone="info" message="There is no internet now. The bill is sent to the server by itself when the internet is back. See More → Sync." />
+        <Text style={styles.big}>{t('Saved on this phone')}</Text>
+        <Row label={t('Bill number')} value={number} strong />
+        <Row label={t('Total')} value={formatMoney(total)} strong />
+        {change ? <Text style={styles.change}>{t('Give back {amount}', { amount: formatMoney(change) })}</Text> : null}
+        <Notice tone="info" message={t('There is no internet now. The bill is sent to the server by itself when the internet is back. See More → Sync.')} />
       </Card>
       <Button
-        label="Send on WhatsApp"
+        label={t('Send on WhatsApp')}
         variant="outline"
         onPress={() => void Linking.openURL(whatsAppUrl(customerPhone ?? null, text))}
       />
-      <Button label="New bill" onPress={() => navigation.navigate('Tabs', { screen: 'Bill' })} />
+      <Button label={t('New bill')} onPress={() => navigation.navigate('Tabs', { screen: 'Bill' })} />
     </Screen>
   )
 }

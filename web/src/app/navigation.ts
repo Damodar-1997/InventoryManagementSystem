@@ -20,6 +20,7 @@ import {
   Truck,
   Users,
   UserCog,
+  ShieldCheck,
   Wallet,
   BarChart3,
 } from 'lucide-react'
@@ -56,6 +57,7 @@ export const navigation: readonly NavItem[] = [
   { label: 'Offline sync', path: '/sync', icon: Smartphone, feature: 'OFFLINE_BILLING', permission: 'sync.conflicts.resolve', phase: 9 },
   { label: 'Branches & Warehouses', path: '/org', icon: Building2, permission: 'org.view', phase: 8 },
   { label: 'User Management', path: '/users', icon: UserCog, permission: 'users.view', phase: 1 },
+  { label: 'Roles', path: '/roles', icon: ShieldCheck, permission: 'users.view', phase: 1 },
   { label: 'Audit Logs', path: '/audit', icon: ScrollText, feature: 'AUDIT_LOGS', permission: 'audit.view', phase: 1 },
   { label: 'Business Settings', path: '/settings', icon: Settings, permission: 'settings.view', phase: 1 },
 ]

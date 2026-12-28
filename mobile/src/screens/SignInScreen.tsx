@@ -4,10 +4,13 @@ import { useAuth } from '../authContext'
 import { apiBaseUrl } from '../config'
 import { codeOf, messageOf } from '../errors'
 import { colors, font, space } from '../theme'
+import { useT } from '../i18n'
+import { LanguageChooser } from '../LanguageChooser'
 import { requestPasswordCode, resetPasswordWithCode } from '../session'
 import { Button, Card, ErrorBox, Field, Muted, Notice, Screen, Title } from '../ui'
 
 export function SignInScreen() {
+  const t = useT()
   const { state, signIn } = useAuth()
   const [userName, setUserName] = useState('')
   const [password, setPassword] = useState('')
@@ -24,7 +27,7 @@ export function SignInScreen() {
 
   async function submit() {
     if (!userName.trim() || !password) {
-      setError('Type your user name and password.')
+      setError(t('Type your user name and password.'))
       return
     }
     setBusy(true)
@@ -47,11 +50,12 @@ export function SignInScreen() {
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen>
         <View style={styles.header}>
-          <Text style={styles.brand}>Smart Inventory Management System</Text>
-          <Muted>Sign in to your business</Muted>
+          <Text style={styles.brand}>{t('Smart Inventory Management System')}</Text>
+          <Muted>{t('Sign in to your business')}</Muted>
         </View>
+        <LanguageChooser signedIn={false} />
         {reason && !forgot ? <Notice tone="warning" message={reason.message} /> : null}
-        {passwordReset && !forgot ? <Notice tone="success" message="Your password is changed. Sign in with your new password." /> : null}
+        {passwordReset && !forgot ? <Notice tone="success" message={t('Your password is changed. Sign in with your new password.')} /> : null}
         {forgot ? (
           <ForgotPassword
             initialLogin={userName.trim()}
@@ -65,29 +69,29 @@ export function SignInScreen() {
           />
         ) : (
           <Card>
-            <Field label="User name or email" value={userName} onChangeText={setUserName} autoCapitalize="none" autoCorrect={false} autoComplete="username" textContentType="username" />
-            <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" textContentType="password" onSubmitEditing={() => void submit()} />
+            <Field label={t('User name or email')} value={userName} onChangeText={setUserName} autoCapitalize="none" autoCorrect={false} autoComplete="username" textContentType="username" />
+            <Field label={t('Password')} value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" textContentType="password" onSubmitEditing={() => void submit()} />
             {needsCode && useBackup ? (
               <Field
-                label="Backup code"
+                label={t('Backup code')}
                 value={backupCode}
                 onChangeText={setBackupCode}
                 autoCapitalize="characters"
                 autoCorrect={false}
                 maxLength={20}
-                hint="One of the codes you saved, like ABCDE-23456. Each code works only once."
+                hint={t('One of the codes you saved, like ABCDE-23456. Each code works only once.')}
               />
             ) : null}
             {needsCode && !useBackup ? (
               <Field
-                label="Code from your authenticator app"
+                label={t('Code from your authenticator app')}
                 value={code}
                 onChangeText={setCode}
                 keyboardType="number-pad"
                 maxLength={7}
                 autoComplete="one-time-code"
                 textContentType="oneTimeCode"
-                hint="Open the authenticator app on your phone and type the 6-digit code."
+                hint={t('Open the authenticator app on your phone and type the 6-digit code.')}
               />
             ) : null}
             {needsCode ? (
@@ -100,17 +104,17 @@ export function SignInScreen() {
                 style={styles.forgot}
                 hitSlop={8}
               >
-                <Text style={styles.link}>{useBackup ? 'Use the authenticator code instead' : 'Lost your phone? Use a backup code'}</Text>
+                <Text style={styles.link}>{useBackup ? t('Use the authenticator code instead') : t('Lost your phone? Use a backup code')}</Text>
               </Pressable>
             ) : null}
             <ErrorBox message={error} />
-            <Button label="Sign in" onPress={() => void submit()} busy={busy} />
+            <Button label={t('Sign in')} onPress={() => void submit()} busy={busy} />
             <Pressable accessibilityRole="button" onPress={() => { setError(null); setForgot(true) }} style={styles.forgot} hitSlop={8}>
-              <Text style={styles.link}>Forgot password?</Text>
+              <Text style={styles.link}>{t('Forgot password?')}</Text>
             </Pressable>
           </Card>
         )}
-        <Text style={styles.server}>Server: {apiBaseUrl}</Text>
+        <Text style={styles.server}>{t('Server: {url}', { url: apiBaseUrl })}</Text>
       </Screen>
     </KeyboardAvoidingView>
   )

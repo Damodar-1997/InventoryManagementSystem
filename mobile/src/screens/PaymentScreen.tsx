@@ -14,6 +14,7 @@ import { QrCode } from '../QrCode'
 import { api } from '../session'
 import { colors, font, space } from '../theme'
 import { Button, Card, ErrorBox, Field, Loading, Muted, Notice, Row, Screen, Segmented, Title } from '../ui'
+import { useT } from '../i18n'
 
 type Mode = 'upi' | 'cash' | 'other' | 'split' | 'credit'
 
@@ -30,6 +31,7 @@ const amount = (text: string | undefined) => {
  * The app is not told whether a UPI payment arrived, so the cashier checks the phone or soundbox before saving.
  */
 export function PaymentScreen({ navigation }: RootScreenProps<'Payment'>) {
+  const t = useT()
   const me = useMe()
   const setup = useBillingSetup()
   const bill = useBill()
@@ -132,14 +134,14 @@ export function PaymentScreen({ navigation }: RootScreenProps<'Payment'>) {
 
   const problem =
     totals.error ??
-    (total <= 0 ? 'The bill is empty.' : null) ??
-    (!customer && due > 0 ? `Collect ${formatMoney(due)} more, or choose a saved customer to sell on credit.` : null) ??
-    (!customer && paid > toPay ? 'The payments are more than the bill.' : null) ??
-    (customer && due > 0 && customer.creditAvailable === null ? `${customer.name} has no credit limit: collect ${formatMoney(due)} more.` : null) ??
+    (total <= 0 ? t('The bill is empty.') : null) ??
+    (!customer && due > 0 ? t('Collect {amount} more, or choose a saved customer to sell on credit.', { amount: formatMoney(due) }) : null) ??
+    (!customer && paid > toPay ? t('The payments are more than the bill.') : null) ??
+    (customer && due > 0 && customer.creditAvailable === null ? t('{name} has no credit limit: collect {amount} more.', { name: customer.name, amount: formatMoney(due) }) : null) ??
     (customer && customer.creditAvailable !== null && due > customer.creditAvailable
-      ? `Over ${customer.name}'s credit limit: only ${formatMoney(Math.max(0, customer.creditAvailable))} more can go on credit.`
+      ? t("Over {name}'s credit limit: only {amount} more can go on credit.", { name: customer.name, amount: formatMoney(Math.max(0, customer.creditAvailable)) })
       : null) ??
-    (mode === 'other' && otherMethod?.requiresReference && !reference.trim() ? `Type the ${otherMethod.name} reference number.` : null)
+    (mode === 'other' && otherMethod?.requiresReference && !reference.trim() ? t('Type the {method} reference number.', { method: otherMethod.name }) : null)
 
   function submit() {
     if (problem || save.isPending || !bill.warehouseId) return
@@ -158,19 +160,20 @@ export function PaymentScreen({ navigation }: RootScreenProps<'Payment'>) {
 
   const modes: { value: Mode; label: string }[] = [
     ...(upi ? [{ value: 'upi' as const, label: 'UPI' }] : []),
-    ...(cash ? [{ value: 'cash' as const, label: 'Cash' }] : []),
-    ...(others.length > 0 ? [{ value: 'other' as const, label: 'Card/Bank' }] : []),
-    ...(methods.length > 1 ? [{ value: 'split' as const, label: 'Split' }] : []),
-    ...(customer ? [{ value: 'credit' as const, label: 'Credit' }] : []),
+    ...(cash ? [{ value: 'cash' as const, label: t('Cash') }] : []),
+    ...(others.length > 0 ? [{ value: 'other' as const, label: t('Card/Bank') }] : []),
+    ...(methods.length > 1 ? [{ value: 'split' as const, label: t('Split') }] : []),
+    ...(customer ? [{ value: 'credit' as const, label: t('Credit') }] : []),
   ]
+  const referenceLabel = t(otherMethod?.requiresReference ? '{method} reference' : '{method} reference (optional)', { method: otherMethod?.name ?? t('Payment') })
 
   return (
     <Screen>
       <Card>
-        <Row label="Bill total" value={formatMoney(total)} strong />
-        {credit > 0 && <Row label={`${customer?.name}'s advance used`} value={`− ${formatMoney(credit)}`} />}
+        <Row label={t('Bill total')} value={formatMoney(total)} strong />
+        {credit > 0 && <Row label={t("{name}'s advance used", { name: customer?.name ?? '' })} value={`− ${formatMoney(credit)}`} />}
         <Text style={styles.toPay}>{formatMoney(toPay)}</Text>
-        <Muted>to pay</Muted>
+        <Muted>{t('to pay')}</Muted>
       </Card>
 
       <Segmented options={modes} value={mode} onChange={setMode} />
@@ -179,34 +182,40 @@ export function PaymentScreen({ navigation }: RootScreenProps<'Payment'>) {
         <Card>
           {upiId ? (
             <>
-              <Title>Scan to pay {formatMoney(toPay)}</Title>
+              <Title>{t('Scan to pay {amount}', { amount: formatMoney(toPay) })}</Title>
               <QrCode value={upiLink(upiId, setup.data?.settings.upiPayeeName || me.tenant?.displayName || 'Shop', toPay)} />
-              <Muted>UPI ID: {upiId}</Muted>
-              <Notice tone="warning" message="Check that the money arrived on your phone or soundbox before you save the bill." />
+              <Muted>{t('UPI ID: {upi}', { upi: upiId })}</Muted>
+              <Notice tone="warning" message={t('Check that the money arrived on your phone or soundbox before you save the bill.')} />
             </>
           ) : (
-            <Notice tone="warning" message="No UPI QR code: add your UPI ID in Business Settings → Billing on the web app. You can still record a UPI payment." />
+            <Notice tone="warning" message={t('No UPI QR code: add your UPI ID in Business Settings → Billing on the web app. You can still record a UPI payment.')} />
           )}
         </Card>
       )}
 
       {mode === 'cash' && (
         <Card>
-          <Field label="Cash given by customer (optional)" value={cashGivenText} onChangeText={setCashGivenText} keyboardType="decimal-pad" placeholder={toPay.toFixed(2)} />
-          {amount(cashGivenText) > toPay && <Text style={styles.change}>Give back {formatMoney(round2(amount(cashGivenText) - toPay))}</Text>}
+          <Field
+            label={t('Cash given by customer (optional)')}
+            value={cashGivenText}
+            onChangeText={setCashGivenText}
+            keyboardType="decimal-pad"
+            placeholder={toPay.toFixed(2)}
+          />
+          {amount(cashGivenText) > toPay && <Text style={styles.change}>{t('Give back {amount}', { amount: formatMoney(round2(amount(cashGivenText) - toPay)) })}</Text>}
         </Card>
       )}
 
       {mode === 'other' && (
         <Card>
           {others.length > 1 && <Segmented options={others.map((m) => ({ value: m.id, label: m.name }))} value={otherId} onChange={setOtherId} />}
-          <Field label={`${otherMethod?.name ?? 'Payment'} reference${otherMethod?.requiresReference ? '' : ' (optional)'}`} value={reference} onChangeText={setReference} autoCapitalize="characters" />
+          <Field label={referenceLabel} value={reference} onChangeText={setReference} autoCapitalize="characters" />
         </Card>
       )}
 
       {mode === 'split' && (
         <Card>
-          <Muted>Type how much is paid each way. Cash may be more than the rest: the app shows the change.</Muted>
+          <Muted>{t('Type how much is paid each way. Cash may be more than the rest: the app shows the change.')}</Muted>
           {methods.map((m) => (
             <Field key={m.id} label={m.name} value={split[m.id] ?? ''} onChangeText={(v) => setSplit((s) => ({ ...s, [m.id]: v }))} keyboardType="decimal-pad" placeholder="0" />
           ))}
@@ -216,9 +225,9 @@ export function PaymentScreen({ navigation }: RootScreenProps<'Payment'>) {
               <QrCode value={upiLink(upiId, setup.data?.settings.upiPayeeName || me.tenant?.displayName || 'Shop', upiAmount)} size={180} />
             </>
           )}
-          <Row label="Paid" value={formatMoney(paid)} />
-          {splitChange > 0 && <Text style={styles.change}>Give back {formatMoney(splitChange)}</Text>}
-          {due > 0 && <Row label="Still to pay" value={formatMoney(due)} strong />}
+          <Row label={t('Paid')} value={formatMoney(paid)} />
+          {splitChange > 0 && <Text style={styles.change}>{t('Give back {amount}', { amount: formatMoney(splitChange) })}</Text>}
+          {due > 0 && <Row label={t('Still to pay')} value={formatMoney(due)} strong />}
         </Card>
       )}
 
@@ -226,11 +235,11 @@ export function PaymentScreen({ navigation }: RootScreenProps<'Payment'>) {
         <Card>
           <Muted>
             {customer.creditAvailable === null
-              ? `${customer.name} has no credit limit.`
-              : `${customer.name} can take ${formatMoney(Math.max(0, customer.creditAvailable))} more on credit.`}
+              ? t('{name} has no credit limit.', { name: customer.name })
+              : t('{name} can take {amount} more on credit.', { name: customer.name, amount: formatMoney(Math.max(0, customer.creditAvailable)) })}
           </Muted>
-          <Field label="Paid now in cash (optional)" value={paidNowText} onChangeText={setPaidNowText} keyboardType="decimal-pad" placeholder="0" />
-          <Row label="On credit" value={formatMoney(due)} strong />
+          <Field label={t('Paid now in cash (optional)')} value={paidNowText} onChangeText={setPaidNowText} keyboardType="decimal-pad" placeholder="0" />
+          <Row label={t('On credit')} value={formatMoney(due)} strong />
         </Card>
       )}
 
@@ -239,15 +248,15 @@ export function PaymentScreen({ navigation }: RootScreenProps<'Payment'>) {
           tone="warning"
           message={
             sync.offlineReady
-              ? `No internet: the bill is saved on this phone (series ${sync.device?.seriesCode ?? ''}) and sent when the internet is back.`
-              : 'No internet, and this phone is not set up for offline billing.'
+              ? t('No internet: the bill is saved on this phone (series {series}) and sent when the internet is back.', { series: sync.device?.seriesCode ?? '' })
+              : t('No internet, and this phone is not set up for offline billing.')
           }
         />
       )}
       <ErrorBox message={problem ?? (save.error ? messageOf(save.error) : null)} />
       <View style={styles.actions}>
-        <Button label={`Save bill · ${formatMoney(total)}`} onPress={submit} disabled={!!problem} busy={save.isPending} />
-        <Button label="Back to bill" variant="outline" onPress={() => navigation.goBack()} />
+        <Button label={`${t('Save bill')} · ${formatMoney(total)}`} onPress={submit} disabled={!!problem} busy={save.isPending} />
+        <Button label={t('Back to bill')} variant="outline" onPress={() => navigation.goBack()} />
       </View>
     </Screen>
   )

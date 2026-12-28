@@ -1,4 +1,15 @@
-import type { BillingSetup, CustomerType, InvoiceStatus, LedgerEntryView, MessagingStatus, PaymentKind, PaymentStatus, SalesSettings } from '@ims/shared'
+import {
+  translate,
+  type BillingSetup,
+  type CustomerType,
+  type InvoiceStatus,
+  type LedgerEntryView,
+  type MessagingStatus,
+  type PaymentKind,
+  type PaymentStatus,
+  type SalesSettings,
+  type Translate,
+} from '@ims/shared'
 import { useQuery } from '@tanstack/react-query'
 import { type RefObject, useEffect, useState } from 'react'
 import { useCan } from '@/lib/access'
@@ -72,11 +83,11 @@ export const ledgerTypeLabels: Record<LedgerEntryView['entryType'], string> = {
   refund: 'Refund paid',
 }
 
-/** "₹1,200.00 due" / "₹300.00 advance" / "Settled" for a customer balance. */
-export function balanceText(balance: number, format: (n: number) => string): string {
-  if (balance > 0) return `${format(balance)} due`
-  if (balance < 0) return `${format(-balance)} advance`
-  return 'Settled'
+/** "₹1,200.00 due" / "₹300.00 advance" / "Settled" for a customer balance; pass `t` for the user's language. */
+export function balanceText(balance: number, format: (n: number) => string, t: Translate = (text, vars) => translate('en', text, vars)): string {
+  if (balance > 0) return t('{amount} due', { amount: format(balance) })
+  if (balance < 0) return t('{amount} advance', { amount: format(-balance) })
+  return t('Settled')
 }
 
 /** A new id for a submission, so a retry after a network error is recognised by the server and saved once. */

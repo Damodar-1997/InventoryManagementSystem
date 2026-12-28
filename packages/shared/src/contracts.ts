@@ -57,7 +57,7 @@ export interface SessionInfo {
 /** GET /api/v1/me/context */
 export interface MeContext {
   /** photoId: the profile picture's file id (it changes when the picture is replaced), or null. */
-  user: { id: string; fullName: string; userName: string; email: string | null; isPlatformAdmin: boolean; twoFactorEnabled: boolean; photoId?: string | null; backupCodesLeft?: number }
+  user: { id: string; fullName: string; userName: string; email: string | null; isPlatformAdmin: boolean; twoFactorEnabled: boolean; photoId?: string | null; backupCodesLeft?: number; /** The screens' language: en, te or hi. */ language?: string }
   tenant: {
     id: string
     code: string
@@ -123,6 +123,15 @@ export interface RoleView {
   description: string | null
   isSystem: boolean
   permissions: string[]
+  /** How many users have the role. */
+  userCount?: number
+}
+
+/** POST /roles, PUT /roles/{code}: a business's own role. */
+export interface SaveRoleRequest {
+  name: string
+  description: string | null
+  permissions: string[]
 }
 
 export interface PermissionView {
@@ -130,6 +139,10 @@ export interface PermissionView {
   featureCode: string | null
   description: string | null
   featureEnabled: boolean
+  /** The feature area (Catalog, Inventory, Sales, …) or General. */
+  department?: string
+  /** Only shows things: part of a department's "View only" level. */
+  isView?: boolean
 }
 
 export interface LoginHistoryItem {

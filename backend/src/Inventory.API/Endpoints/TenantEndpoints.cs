@@ -47,7 +47,11 @@ internal static class TenantEndpoints
         var me = api.MapGroup("/me").WithTags("Me").ForAnyAuthenticatedUser();
         me.MapGet("/context", async (IMeService service, CancellationToken ct) => (await service.GetContextAsync(ct)).ToHttp())
             .WithSummary("The signed-in user, tenant, branches, enabled features and permissions, for menus and route guards.");
+        me.MapPut("/language", async (LanguageBody body, IMeService service, CancellationToken ct) => (await service.SetLanguageAsync(body.Language, ct)).ToHttp())
+            .WithSummary("Save the signed-in user's language for the screens: en, te (Telugu) or hi (Hindi).");
     }
+
+    private sealed record LanguageBody(string? Language);
 
     private static void MapUsers(RouteGroupBuilder api)
     {
@@ -116,6 +120,24 @@ internal static class TenantEndpoints
 
         api.MapGet("/roles", async (IUserAdminService service, CancellationToken ct) => TypedResults.Ok(await service.ListRolesAsync(ct)))
             .WithTags("Users").AlwaysOn().RequirePermission(PermissionCodes.UsersView);
+
+        api.MapPost("/roles", async (SaveRoleRequest body, IUserAdminService service, CancellationToken ct) =>
+            {
+                var result = await service.CreateRoleAsync(body, ct);
+                return result.IsSuccess ? Results.Created($"/api/v1/roles/{result.Value.Code}", result.Value) : ResultHttp.Problem(result.Error!);
+            })
+            .WithTags("Users").AlwaysOn().RequirePermission(PermissionCodes.UsersManage)
+            .WithSummary("Create the business's own role from the permissions of features that are on.");
+
+        api.MapPut("/roles/{roleCode}", async (string roleCode, SaveRoleRequest body, IUserAdminService service, CancellationToken ct) =>
+                (await service.UpdateRoleAsync(roleCode, body, ct)).ToHttp())
+            .WithTags("Users").AlwaysOn().RequirePermission(PermissionCodes.UsersManage)
+            .WithSummary("Change the business's own role. Everyone with it gets the change. Built-in roles cannot be changed.");
+
+        api.MapDelete("/roles/{roleCode}", async (string roleCode, IUserAdminService service, CancellationToken ct) =>
+                (await service.DeleteRoleAsync(roleCode, ct)).ToHttp())
+            .WithTags("Users").AlwaysOn().RequirePermission(PermissionCodes.UsersManage)
+            .WithSummary("Delete the business's own role. Only when no user has it; it is kept for the audit log.");
 
         api.MapGet("/permissions", async (IUserAdminService service, CancellationToken ct) => TypedResults.Ok(await service.ListPermissionsAsync(ct)))
             .WithTags("Users").AlwaysOn().RequirePermission(PermissionCodes.UsersView);

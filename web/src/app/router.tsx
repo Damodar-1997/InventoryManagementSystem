@@ -36,12 +36,13 @@ import { SettingsPage } from '@/features/settings/SettingsPage'
 import { SyncPage } from '@/features/sync/SyncPage'
 import { UserDetailPage } from '@/features/users/UserDetailPage'
 import { UsersPage } from '@/features/users/UsersPage'
+import { RolesPage } from '@/features/users/RolesPage'
 import { AppLayout } from './AppLayout'
 import { Home } from './Home'
 import { GuestOnly, RequireAccess, RequireSession, SessionBootstrap } from './guards'
 import { navigation, type NavItem } from './navigation'
 
-const built = new Set(['/products', '/inventory', '/billing', '/sales', '/customers', '/users', '/settings', '/audit', '/reports', '/notifications', '/sync'])
+const built = new Set(['/products', '/inventory', '/billing', '/sales', '/customers', '/users', '/roles', '/settings', '/audit', '/reports', '/notifications', '/sync'])
 
 const products = { feature: 'PRODUCTS', permission: 'products.view' }
 const inventory = { feature: 'INVENTORY', permission: 'inventory.view' }
@@ -106,6 +107,7 @@ export const routes: RouteObject[] = [
               { path: 'notifications', element: gated({ feature: 'NOTIFICATIONS', permission: 'notifications.view' }, <NotificationsPage />) },
               { path: 'users', element: gated({ permission: 'users.view' }, <UsersPage />) },
               { path: 'users/:userId', element: gated({ permission: 'users.view' }, <UserDetailPage />) },
+              { path: 'roles', element: gated({ permission: 'users.view' }, <RolesPage />) },
               { path: 'settings', element: gated({ permission: 'settings.view' }, <SettingsPage />) },
               { path: 'sync', element: gated({ feature: 'OFFLINE_BILLING', permission: 'sync.conflicts.resolve' }, <SyncPage />) },
               { path: 'audit', element: gated({ feature: 'AUDIT_LOGS', permission: 'audit.view' }, <AuditPage />) },
