@@ -952,4 +952,23 @@ export const te: Readonly<Record<string, string>> = {
   // Billing: a quantity stops at the stock (website and phone)
   'Only {qty} {unit} of {name} in stock.': '{name} స్టాక్‌లో {qty} {unit} మాత్రమే ఉంది.',
   '{name} is out of stock.': '{name} స్టాక్‌లో లేదు.',
+
+  // Phone: Switch between shop, app owner, staff phone and server
+  'Shop on this phone': 'ఈ ఫోన్‌లోని షాప్',
+  'App owner': 'యాప్ యజమాని',
+  'Staff phone (Wi-Fi)': 'సిబ్బంది ఫోన్ (Wi-Fi)',
+  'Server sign-in': 'సర్వర్ సైన్ ఇన్',
+  'Switch': 'మార్చు',
+  'Sign out here and go to another sign-in page on this phone. Nothing is deleted.': 'ఇక్కడ సైన్ అవుట్ అయి, ఈ ఫోన్‌లో వేరే సైన్ ఇన్ పేజీకి వెళ్ళండి. ఏదీ తొలగించబడదు.',
+  'Go to another sign-in page on this phone. Nothing is deleted.': 'ఈ ఫోన్‌లో వేరే సైన్ ఇన్ పేజీకి వెళ్ళండి. ఏదీ తొలగించబడదు.',
+
+  // Phone: colour of the app (Look)
+  'Colour': 'రంగు',
+  'Blue': 'నీలం',
+  'Green': 'ఆకుపచ్చ',
+  'Orange': 'నారింజ',
+  'Purple': 'ఊదా',
+
+  // Phone: product page button
+  'Change product details': 'ఉత్పత్తి వివరాలు మార్చండి',
 }

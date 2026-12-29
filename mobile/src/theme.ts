@@ -3,18 +3,23 @@ import * as SecureStore from 'expo-secure-store'
 import { Appearance, StyleSheet } from 'react-native'
 
 /**
- * Colours and sizes of the mobile app: the web app's Classic Blue theme (docs/design/06-ui-navigation.md §6.4).
+ * Colours and sizes of the mobile app (docs/design/06-ui-navigation.md §6.4 and §6.6): light or dark, with one of four
+ * colours taken from the web app's themes (Classic Blue, Emerald, Saffron, Royal Purple).
  *
- * The look (light or dark, and the text size) is chosen once, when the app starts: this file reads the person's choice
+ * The look (light or dark, the colour and the text size) is chosen once, when the app starts: this file reads the person's choice
  * from the phone before any screen is drawn, and every style is made with those values. Nothing is re-coloured while
  * the app runs, so dark mode and large text cost no battery. Changing the choice starts the app again (setLook).
  */
 
 export type ThemeChoice = 'system' | 'light' | 'dark'
 export type TextChoice = 'normal' | 'large' | 'larger'
+/** The main colour of buttons, links, the Home card and the Bill button. */
+export type AccentChoice = 'blue' | 'green' | 'orange' | 'purple'
+export const accentChoices: readonly AccentChoice[] = ['blue', 'green', 'orange', 'purple']
 export interface Look {
   theme: ThemeChoice
   text: TextChoice
+  accent: AccentChoice
 }
 
 const lookKey = 'ims.look'
@@ -25,9 +30,10 @@ function readLook(): Look {
     return {
       theme: saved.theme === 'light' || saved.theme === 'dark' ? saved.theme : 'system',
       text: saved.text === 'large' || saved.text === 'larger' ? saved.text : 'normal',
+      accent: accentChoices.includes(saved.accent as AccentChoice) ? (saved.accent as AccentChoice) : 'blue',
     }
   } catch {
-    return { theme: 'system', text: 'normal' }
+    return { theme: 'system', text: 'normal', accent: 'blue' }
   }
 }
 
@@ -91,7 +97,32 @@ const dark: typeof light = {
   skeleton: '#262938',
 }
 
-export const colors: Readonly<typeof light> = isDark ? dark : light
+type AccentColours = Pick<typeof light, 'primary' | 'navy' | 'primarySoft' | 'chart'>
+
+/**
+ * The four colours, light and dark. Light ones are the web themes' primary and accent; the deep shade is for the Home
+ * card and the round Bill button (white text on it). Dark ones are a little brighter, still dark enough for white text.
+ */
+export const accents: Record<AccentChoice, { light: AccentColours; dark: AccentColours }> = {
+  blue: {
+    light: { primary: light.primary, navy: light.navy, primarySoft: light.primarySoft, chart: light.chart },
+    dark: { primary: dark.primary, navy: dark.navy, primarySoft: dark.primarySoft, chart: dark.chart },
+  },
+  green: {
+    light: { primary: '#00695c', navy: '#00332c', primarySoft: '#dcefe6', chart: '#9fd6c8' },
+    dark: { primary: '#1d8a7c', navy: '#0b3a34', primarySoft: '#12302b', chart: '#1f5a52' },
+  },
+  orange: {
+    light: { primary: '#c2410c', navy: '#5a1d05', primarySoft: '#fde9d7', chart: '#fdc9a3' },
+    dark: { primary: '#d9661c', navy: '#4a1c08', primarySoft: '#34210f', chart: '#6b3a1c' },
+  },
+  purple: {
+    light: { primary: '#6d28d9', navy: '#2e1065', primarySoft: '#ede4fb', chart: '#cdb8f7' },
+    dark: { primary: '#8b5cf6', navy: '#2b1660', primarySoft: '#261a40', chart: '#4a3580' },
+  },
+}
+
+export const colors: Readonly<typeof light> = { ...(isDark ? dark : light), ...accents[look.accent][isDark ? 'dark' : 'light'] }
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const
 

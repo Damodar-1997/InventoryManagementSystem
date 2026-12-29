@@ -951,4 +951,23 @@ export const hi: Readonly<Record<string, string>> = {
   // Billing: a quantity stops at the stock (website and phone)
   'Only {qty} {unit} of {name} in stock.': '{name} स्टॉक में सिर्फ़ {qty} {unit} है।',
   '{name} is out of stock.': '{name} स्टॉक में नहीं है।',
+
+  // Phone: Switch between shop, app owner, staff phone and server
+  'Shop on this phone': 'इस फ़ोन की दुकान',
+  'App owner': 'ऐप मालिक',
+  'Staff phone (Wi-Fi)': 'स्टाफ़ फ़ोन (Wi-Fi)',
+  'Server sign-in': 'सर्वर साइन इन',
+  'Switch': 'बदलें',
+  'Sign out here and go to another sign-in page on this phone. Nothing is deleted.': 'यहाँ से साइन आउट करें और इस फ़ोन पर दूसरे साइन इन पेज पर जाएँ। कुछ भी नहीं मिटता।',
+  'Go to another sign-in page on this phone. Nothing is deleted.': 'इस फ़ोन पर दूसरे साइन इन पेज पर जाएँ। कुछ भी नहीं मिटता।',
+
+  // Phone: colour of the app (Look)
+  'Colour': 'रंग',
+  'Blue': 'नीला',
+  'Green': 'हरा',
+  'Orange': 'नारंगी',
+  'Purple': 'बैंगनी',
+
+  // Phone: product page button
+  'Change product details': 'प्रोडक्ट की जानकारी बदलें',
 }

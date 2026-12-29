@@ -354,14 +354,29 @@ it and the phone together means: a new key pair, a new app version, and new acti
 
 The app owner may also run a shop on the app owner phone (`mobile/src/phoneOnly/ownerSwitch.tsx`):
 
-- **More → My own shop → Open my shop** on the app owner side; **Open the shop on this phone** also on the app owner
-  password screen, so the shop's staff never need the app owner password.
+- **More → My own shop → Open my shop** on the app owner side, until the shop is activated; after that the **Switch**
+  card (§5.8) opens it, also from the app owner password screen, so the shop's staff never need the app owner password.
 - Not activated yet: it opens "Use on this phone only", which shows the phone code. The app owner adds the shop under
   **Shops** like any other (the Add shop form has **Use this phone's code (my own shop)**), then types the activation
   code. The shop has its own licence entry, plan and check-ins.
-- **Open the app owner side** on the shop's sign-in, set-up and More screens, shown only when this phone is set up as
+- The way back to the app owner side is the **Switch** card (§5.8), which offers it only when this phone is set up as
   the app owner (`hostIsSetUp()`), so shops never see it. The app owner side still asks for its password.
 - The two sides keep their own data (`ims-host.db`, `ims-shop.db`); switching loses nothing.
+
+### 5.8 Switch between the parts of the app on one phone (2026-12-30)
+
+The owner asked for a way back to a sign-in page from the phone-only app, to move between the shop, the app owner side
+and the server. `mobile/src/phoneOnly/appSwitch.tsx` shows a **Switch** card with one button per part that is set up
+on this phone (`phoneSides.ts`: an activation code saved → shop; `hostIsSetUp()` → app owner; a saved Wi-Fi set-up →
+staff phone), never the part that is open, and always **Server sign-in** (unless that is open). With nothing else set up,
+the server screens show no card.
+
+- Where: the sign-in page of each part (shop sign-in and set-up, app owner password, staff phone sign-in, server
+  sign-in) and **More** of the shop (also the staff phone's), the app owner and the server.
+- From the shop's **More** it signs the user out of the shop too, so the shop always opens at its sign-in page. The app
+  owner side asks for its password at every opening anyway; the server keeps its own sign-in (and its offline bills).
+- Only the mode (`ims.appMode`) changes: every part keeps its own data, nothing is deleted. Setting up a new part
+  (activation code, joining a shop, becoming the app owner) stays on "Use on this phone only".
 
 ## 6. Limits the owner accepted
 

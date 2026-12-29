@@ -27,7 +27,7 @@ import { LookSettings } from '../../LookSettings'
 import { navTheme } from '../../navTheme'
 import { tabBarBase, tabIcon, useStockBadge } from '../../tabOptions'
 import { Badge, Button, Card, Chips, ErrorBox, Field, ListItem, Muted, Notice, Row, Screen, Title } from '../../ui'
-import { OpenOwnerSideLink } from '../ownerSwitch'
+import { SwitchCard } from '../appSwitch'
 import { TestOnlyShopCard } from '../testOnly'
 import { CodeBox, Page } from '../widgets'
 import { ShopRoleScreen, ShopRolesScreen, ShopUserScreen, ShopUsersScreen } from './AdminScreens'
@@ -47,7 +47,8 @@ import { shopQueryClient } from './queryClient'
 import { ShopPackageScreen } from './PackageScreens'
 import { ShopBackupScreen, ShopReportsScreen } from './ReportsBackupScreens'
 import { useShopSession } from './sessionContext'
-import { ShopCategoriesScreen, ShopEditProductScreen, ShopSettingsScreen } from './SettingsScreens'
+import { CategoriesScreen, EditProductScreen } from '../../screens/CatalogScreens'
+import { ShopSettingsScreen } from './SettingsScreens'
 
 /**
  * The signed-in phone-only shop (ADR 0020, stages 2–5). The server mode's own screens (billing, products, stock,
@@ -164,7 +165,7 @@ function ShopStack() {
       <Stack.Screen name="Tabs" component={ShopTabs} options={{ headerShown: false }} />
       <Stack.Screen name="Product" component={ProductScreen} options={({ route }) => ({ title: route.params.name })} />
       <Stack.Screen name="AddProduct" component={AddProductScreen} options={{ title: t('Add product') }} />
-      <Stack.Screen name="ShopEditProduct" component={ShopEditProductScreen} options={({ route }) => ({ title: route.params.name })} />
+      <Stack.Screen name="EditProduct" component={EditProductScreen} options={({ route }) => ({ title: route.params.name })} />
       <Stack.Screen name="RecordStock" component={RecordStockScreen} options={{ title: t('Record stock') }} />
       <Stack.Screen name="Customer" component={CustomerScreen} options={({ route }) => ({ title: route.params.name })} />
       <Stack.Screen name="PickCustomer" component={PickCustomerScreen} options={{ title: t('Choose customer'), presentation: 'modal' }} />
@@ -178,7 +179,7 @@ function ShopStack() {
       <Stack.Screen name="ShopRoles" component={ShopRolesScreen} options={{ title: t('Roles') }} />
       <Stack.Screen name="ShopRole" component={ShopRoleScreen} options={({ route }) => ({ title: route.params?.code ? t('Role') : t('New role') })} />
       <Stack.Screen name="ShopSettings" component={ShopSettingsScreen} options={{ title: t('Shop settings') }} />
-      <Stack.Screen name="ShopCategories" component={ShopCategoriesScreen} options={{ title: t('Categories') }} />
+      <Stack.Screen name="Categories" component={CategoriesScreen} options={{ title: t('Categories') }} />
       <Stack.Screen name="ShopReports" component={ShopReportsScreen} options={{ title: t('Reports') }} />
       <Stack.Screen name="ShopBackup" component={ShopBackupScreen} options={{ title: t('Backup') }} />
       <Stack.Screen name="ShopPackage" component={ShopPackageScreen} options={{ title: t('Export or import package') }} />
@@ -278,7 +279,7 @@ function ShopMoreScreen() {
         {can({ feature: 'SALES', permission: 'sales.view' }) && <ListItem title={t('Recent bills')} subtitle={t('Find a bill, see it again, send it')} right="›" onPress={() => navigation.navigate('Invoices')} />}
         {can({ permission: 'reports.view' }) && <ListItem title={t('Reports')} subtitle={main ? t('Sales, GST, profit, stock and dues') : t('This phone’s sales and dues')} right="›" onPress={() => navigation.navigate('ShopReports')} />}
         {/* Products, people and settings are changed on the owner's phone (design 11 §6). */}
-        {main && can({ feature: 'PRODUCTS', permission: 'products.view' }) && <ListItem title={t('Categories')} subtitle={t('Groups of products, the tabs of the billing screen')} right="›" onPress={() => navigation.navigate('ShopCategories')} />}
+        {main && can({ feature: 'PRODUCTS', permission: 'products.view' }) && <ListItem title={t('Categories')} subtitle={t('Groups of products, the tabs of the billing screen')} right="›" onPress={() => navigation.navigate('Categories')} />}
         {main && can({ permission: 'users.view' }) && <ListItem title={t('Users and roles')} subtitle={t('Who can sign in, and what they may do')} right="›" onPress={() => navigation.navigate('ShopUsers')} />}
         {main && can({ permission: 'settings.view' }) && <ListItem title={t('Shop settings')} subtitle={t('Shop details, GST, billing and stock')} right="›" onPress={() => navigation.navigate('ShopSettings')} />}
         {main && morePhones && can({ permission: 'users.view' }) && <ListItem title={t('Phones')} subtitle={t('Staff phones, syncing, new products to approve')} right="›" onPress={() => navigation.navigate('ShopPhones')} />}
@@ -311,7 +312,7 @@ function ShopMoreScreen() {
         }}
       />
 
-      <OpenOwnerSideLink />
+      <SwitchCard leave={session.signOut} />
       <TestOnlyShopCard />
     </Screen>
   )

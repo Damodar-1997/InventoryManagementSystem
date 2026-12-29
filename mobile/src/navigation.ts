@@ -51,8 +51,9 @@ export type RootStackParamList = {
   /** A role to change (code), or a new one, maybe copied from another (copyFrom). */
   ShopRole: { code?: string; copyFrom?: string } | undefined
   ShopSettings: undefined
-  ShopCategories: undefined
-  ShopEditProduct: { productId: string; name: string }
+  /** add: open straight on a new category, and go back once it is saved (from Add product). */
+  Categories: { add?: boolean } | undefined
+  EditProduct: { productId: string; name: string }
   ShopReports: undefined
   ShopBackup: undefined
   ShopPackage: undefined

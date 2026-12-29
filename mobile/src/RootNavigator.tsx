@@ -12,6 +12,7 @@ import { InvoiceScreen, InvoicesScreen } from './screens/InvoiceScreen'
 import { MoreScreen } from './screens/MoreScreen'
 import { PaymentScreen } from './screens/PaymentScreen'
 import { AddProductScreen } from './screens/AddProductScreen'
+import { CategoriesScreen, EditProductScreen } from './screens/CatalogScreens'
 import { ProductScreen, ProductsScreen } from './screens/ProductsScreen'
 import { RecordStockScreen } from './screens/RecordStockScreen'
 import { ScanScreen } from './screens/ScanScreen'
@@ -104,6 +105,8 @@ export function RootNavigator() {
           <Stack.Screen name="Tabs" component={state.context.user.isPlatformAdmin ? PlatformTabs : Tabs} options={{ headerShown: false }} />
           <Stack.Screen name="Product" component={ProductScreen} options={({ route }) => ({ title: route.params.name })} />
           <Stack.Screen name="AddProduct" component={AddProductScreen} options={{ title: t('Add product') }} />
+          <Stack.Screen name="EditProduct" component={EditProductScreen} options={({ route }) => ({ title: route.params.name })} />
+          <Stack.Screen name="Categories" component={CategoriesScreen} options={{ title: t('Categories') }} />
           <Stack.Screen name="RecordStock" component={RecordStockScreen} options={{ title: t('Record stock') }} />
           <Stack.Screen name="Customer" component={CustomerScreen} options={({ route }) => ({ title: route.params.name })} />
           <Stack.Screen name="PickCustomer" component={PickCustomerScreen} options={{ title: t('Choose customer'), presentation: 'modal' }} />

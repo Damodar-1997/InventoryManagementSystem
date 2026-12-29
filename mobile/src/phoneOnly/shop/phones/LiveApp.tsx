@@ -6,6 +6,7 @@ import { Alert } from 'react-native'
 import { appIsActive, onAppActive } from '../../../appActive'
 import { chooseLanguage, useT } from '../../../i18n'
 import { Button, Card, ErrorBox, Field, Loading, Muted, Notice, Title } from '../../../ui'
+import { SwitchCard } from '../../appSwitch'
 import { useAppMode } from '../../modeContext'
 import { Page, TextLink } from '../../widgets'
 import type { ShopBusiness, SignedInUser } from '../identity'
@@ -233,6 +234,7 @@ function LiveSignInScreen() {
       </Card>
       {scanned ? <Notice tone="success" message={t('Found the owner’s phone. Sign in again.')} /> : null}
       <TextLink label={t('Can’t reach the owner’s phone? Scan it again')} onPress={() => setScanning(true)} />
+      <SwitchCard />
       <TextLink
         label={t('Leave this shop')}
         onPress={() =>

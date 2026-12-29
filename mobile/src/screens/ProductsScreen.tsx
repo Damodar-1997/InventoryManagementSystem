@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { FlatList, StyleSheet, View } from 'react-native'
 import { useAuth } from '../authContext'
 import { loadErrorOf } from '../errors'
+import { useT } from '../i18n'
 import { localPlace } from '../localApi'
 import { useDebounced } from '../hooks'
 import { ProductPicture } from '../ProductPicture'
@@ -129,6 +130,7 @@ export function ProductsScreen() {
 
 /** One product: picture, brand and model, price, GST, barcodes, and stock in each warehouse. */
 export function ProductScreen({ route }: RootScreenProps<'Product'>) {
+  const t = useT()
   const { productId } = route.params
   const { can } = useAuth()
   const product = useQuery({ queryKey: ['mobile-product', productId], queryFn: () => api.getJson<ProductDetail>(`/api/v1/products/${productId}`) })
@@ -168,9 +170,9 @@ export function ProductScreen({ route }: RootScreenProps<'Product'>) {
           {p.description ? <Muted>{p.description}</Muted> : null}
           {p.units.length > 1 && <Row label="Units" value={p.units.map((u) => `${u.unitCode}${u.conversionFactor !== 1 ? ` (${u.conversionFactor} ${p.baseUnitCode})` : ''}`).join(', ')} />}
           {p.status !== 'active' && <Badge label="Not sold now" tone="neutral" />}
-          {/* A phone-only shop has no website, so products are changed here (ADR 0020), on the owner's phone (design 11). */}
-          {localPlace() === 'main' && can({ feature: 'PRODUCTS', permission: 'products.manage' }) && (
-            <Button label="Change product" variant="outline" onPress={() => navigation.navigate('ShopEditProduct', { productId: p.id, name: p.name })} />
+          {/* Online and on the shop owner's phone; a shop's staff phone changes nothing (design 11 §6). */}
+          {(localPlace() === null || localPlace() === 'main') && can({ feature: 'PRODUCTS', permission: 'products.manage' }) && (
+            <Button label={t('Change product details')} variant="outline" onPress={() => navigation.navigate('EditProduct', { productId: p.id, name: p.name })} />
           )}
         </Card>
       )}

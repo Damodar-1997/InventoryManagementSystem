@@ -7,6 +7,7 @@ import { colors, font, sheet, space } from '../theme'
 import { AppLogo } from '../AppLogo'
 import { useT } from '../i18n'
 import { LanguageChooser } from '../LanguageChooser'
+import { SwitchCard } from '../phoneOnly/appSwitch'
 import { useOptionalAppMode } from '../phoneOnly/modeContext'
 import { requestPasswordCode, resetPasswordWithCode } from '../session'
 import { Button, Card, ErrorBox, Field, Muted, Notice, Screen, Title } from '../ui'
@@ -123,6 +124,7 @@ export function SignInScreen() {
             <Text style={styles.link}>{t('No server? Use on this phone only')}</Text>
           </Pressable>
         ) : null}
+        {!forgot ? <SwitchCard /> : null}
         <Text style={styles.server}>{t('Server: {url}', { url: apiBaseUrl })}</Text>
       </Screen>
     </KeyboardAvoidingView>

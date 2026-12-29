@@ -91,6 +91,7 @@
 44e. [Add a shop, switch it on or off (app owner)](#44e-add-a-shop-switch-it-on-or-off-app-owner)
 44f. [Back up the app owner phone (app owner)](#44f-back-up-the-app-owner-phone-app-owner)
 44f2. [Your own shop on the app owner phone (app owner)](#44f2-your-own-shop-on-the-app-owner-phone-app-owner)
+44f3. [Switch between shop, app owner and server (phone)](#44f3-switch-between-shop-app-owner-and-server-phone)
 44g. [Use the shop every day (shop)](#44g-use-the-shop-every-day-shop)
 44h. [Add products and change them (shop)](#44h-add-products-and-change-them-shop)
 44i. [Add staff and give them roles (shop)](#44i-add-staff-and-give-them-roles-shop)
@@ -593,8 +594,9 @@ On the sign-in screen the language buttons are under the app name.
 1. Tap **More** at the bottom.
 2. Find the **Look** card.
 3. **Colours:** tap **Same as phone**, **Light** or **Dark**.
-4. **Text size:** tap **Normal**, **Large** or **Larger**. The line under it shows how big the text will be.
-5. Tap **Apply**. The app closes and opens again with the new look.
+4. **Colour:** tap **Blue**, **Green**, **Orange** or **Purple**. The button under it shows the colour.
+5. **Text size:** tap **Normal**, **Large** or **Larger**. The line under it shows how big the text will be.
+6. Tap **Apply**. The app closes and opens again with the new look.
 
 > Make the bill first: a bill that is not saved yet is lost when the app opens again.
 >
@@ -814,8 +816,11 @@ The mobile app works on Android phones. It can also make bills without internet 
 4. Tap a product to see its picture, price and the stock in each warehouse.
 5. **Add a product:** tap **+ Add product**. Take or choose a picture, type the name and selling price, tap a GST rate, and tap **Save product**. The app then asks if you want to record its stock.
 6. **Record stock:** tap **Record stock**. **Stock in** is chosen first. Tap **+ Add** on a product picture (or search, or scan). Type the quantity, then tap **Save stock in**.
+7. **Change a product:** tap the product → **Change product details**. Change the name, price, GST, category, minimum stock or other details. Tap **Save product**. To stop selling it, tap **Stop selling this product** (nothing is deleted; **Sell this product again** brings it back).
+8. **Categories** (the tabs on the billing screen): tab **More** → **Categories** → **+ New category**. Type the name, tap **Save category**. Tap a category to change its name or stop using it.
+   - While adding a product, tap **+ New category** under **Category**. Save it, and you are back on the product with the new category in the list.
 
-Adding a product and recording stock need the internet.
+Adding or changing a product, categories and recording stock need the internet. You need the right permission (ask the Owner).
 
 ## 40. Take a payment on the phone
 
@@ -992,13 +997,32 @@ You can also run your own shop on the app owner phone. The shop's data stays apa
    **Add shop**.
 4. Tab **More** → **Open my shop**. Type the **activation code** and set up your shop ([step 44a](#44a-start-a-phone-only-shop-shop)).
 
-**Every day:**
-- From the app owner side to the shop: **More** → **Open my shop**. Or, on the app owner password screen, tap
-  **Open the shop on this phone** (your staff do this; they do not need your app owner password).
-- From the shop to the app owner side: tap **Open the app owner side** (on the shop's sign-in screen or under
-  **More**). It asks for your app owner password.
+**Every day:** use **Switch** ([step 44f3](#44f3-switch-between-shop-app-owner-and-server-phone)).
+- To the shop: on the app owner password screen or under **More**, tap **Switch** → **Shop on this phone**. Your staff
+  can do this; they do not need your app owner password.
+- To the app owner side: in the shop, tap **Switch** → **App owner** (on the sign-in screen or under **More**). It asks
+  for your app owner password.
 
-Only the app owner phone shows these buttons. Your customers' phones never show them.
+Only the app owner phone shows **App owner**. Your customers' phones never show it.
+
+## 44f3. Switch between shop, app owner and server (phone)
+
+One phone can have more than one part: the shop, the app owner side, a staff phone, and the server sign-in. **Switch**
+takes you to the sign-in page of another part.
+
+1. Open the **Switch** box. You find it:
+   - on every sign-in page (at the bottom), **or**
+   - in the tab **More** (at the bottom).
+2. Tap where you want to go:
+   - **Shop on this phone**: the shop's sign-in page.
+   - **App owner**: the app owner password page.
+   - **Staff phone (Wi-Fi)**: the staff phone's sign-in page.
+   - **Server sign-in**: the sign-in page for the server (online app).
+
+You see only the parts that are set up on this phone.
+
+> From the shop's **More**, **Switch** also signs you out of the shop. Next time, sign in again.
+> Nothing is deleted. Each part keeps its own data.
 
 ## 44g. Use the shop every day (shop)
 
@@ -1008,7 +1032,7 @@ At the bottom of the screen you see these tabs (you see only what your role allo
 - **Stock**: products and their stock. Tap a product to see it. A red number shows how many are low or out.
 - **₹ Bill** (the big round button in the middle): make a bill. It works like [step 38](#38-make-a-bill-on-the-phone).
 - **Customers**: customers, what they owe, and taking a payment.
-- **More**: recent bills, reports, categories, users, settings, backup, licence, language, **Look** (dark colours, bigger text, see [30b](#30b-dark-colours-and-bigger-text-phone)) and **Sign out**.
+- **More**: recent bills, reports, categories, users, settings, backup, licence, language, **Look** (dark colours, colour, bigger text, see [30b](#30b-dark-colours-and-bigger-text-phone)) and **Sign out**.
 
 **Cancel a wrong bill:**
 1. **More** → **Recent bills**. Tap the bill.
@@ -1022,15 +1046,16 @@ Only bills of **this month** can be cancelled.
 
 **Add a product:** tab **Stock** → **+ Add product**. Fill in the name and price. Tap **Save product**.
 
-**Change a product:** tab **Stock** → tap the product → **Change product**. Change the price, GST, minimum stock and
+**Change a product:** tab **Stock** → tap the product → **Change product details**. Change the price, GST, minimum stock and
 other details. Tap **Save product**.
 
-**Stop selling a product:** open it → **Change product** → **Stop selling this product**. Nothing is deleted. Tap
+**Stop selling a product:** open it → **Change product details** → **Stop selling this product**. Nothing is deleted. Tap
 **Sell this product again** to bring it back.
 
 **Add stock:** tab **Stock** → **Record stock**. Choose the product, type the quantity, tap the **Save** button at the bottom.
 
-**Categories** (the tabs on the billing screen): **More** → **Categories** → **+ New category**.
+**Categories** (the tabs on the billing screen): **More** → **Categories** → **+ New category**. While adding a product,
+you can also tap **+ New category** under **Category**.
 
 > **Pictures take little space.** The app makes every product picture small when you save it. It still looks sharp.
 > Pictures saved with an older app are made small once, by themselves, after you sign in.

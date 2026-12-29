@@ -8,6 +8,7 @@ import { Button, Card, ListItem, Muted, Row, Screen, Title } from '../ui'
 import { useT } from '../i18n'
 import { LanguageChooser } from '../LanguageChooser'
 import { LookSettings } from '../LookSettings'
+import { SwitchCard } from '../phoneOnly/appSwitch'
 
 /** The signed-in person and business, recent bills, and signing out. */
 export function MoreScreen() {
@@ -60,6 +61,12 @@ export function MoreScreen() {
         </Card>
       )}
 
+      {can({ feature: 'PRODUCTS', permission: 'products.view' }) && (
+        <Card>
+          <ListItem title={t('Categories')} subtitle={t('Groups of products, the tabs of the billing screen')} right="›" onPress={() => navigation.navigate('Categories')} />
+        </Card>
+      )}
+
       {can({ feature: 'SALES', permission: 'sales.view' }) && (
         <Card>
           <ListItem title={t('Recent bills')} subtitle={t('Find a bill, see it again, send it')} right="›" onPress={() => navigation.navigate('Invoices')} />
@@ -98,6 +105,8 @@ export function MoreScreen() {
           }
         />
       </Card>
+
+      <SwitchCard />
 
       <Muted>
         {t('Server: {url}', { url: apiBaseUrl })}

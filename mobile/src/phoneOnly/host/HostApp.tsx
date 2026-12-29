@@ -12,7 +12,8 @@ import { colors } from '../../theme'
 import { tabBarBase, tabIcon } from '../../tabOptions'
 import { Badge, Button, Card, Empty, ErrorBox, Field, ListItem, Loading, Muted, Notice, Row, Screen, Title } from '../../ui'
 import { useAppMode } from '../modeContext'
-import { MyShopCard, OpenMyShopLink } from '../ownerSwitch'
+import { SwitchCard } from '../appSwitch'
+import { MyShopCard } from '../ownerSwitch'
 import { Page } from '../widgets'
 import { AppValues } from './AppValues'
 import { AppUpdateScreen, HostBackupScreen, PlanScreen, ShopScreen } from './HostEditors'
@@ -117,7 +118,7 @@ function HostUnlock({ onUnlock }: { onUnlock: () => void }) {
         />
         {fingerprint ? <Button label={t('Use fingerprint')} variant="outline" onPress={() => void tryFingerprint()} /> : null}
       </Card>
-      <OpenMyShopLink />
+      <SwitchCard />
     </Page>
   )
 }
@@ -334,6 +335,7 @@ function HostMoreScreen() {
 
       <LookSettings />
 
+      <SwitchCard />
       <MyShopCard />
     </Screen>
   )

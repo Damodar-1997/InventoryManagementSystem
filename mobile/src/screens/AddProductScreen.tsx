@@ -184,6 +184,10 @@ export function AddProductScreen() {
             onChange={set('categoryId')}
           />
         )}
+        {/* A missing category is made here and the list above refreshes when it is saved. */}
+        {can({ feature: 'PRODUCTS', permission: 'categories.manage' }) && online && (
+          <Button label="+ New category" variant="outline" onPress={() => navigation.navigate('Categories', { add: true })} />
+        )}
         {activeUnits.length > 1 && <Chips label="Unit" options={activeUnits.map((u) => ({ value: u.id, label: u.code }))} value={unitId} onChange={set('baseUnitId')} />}
         <ErrorBox message={errorOf('categoryId') ?? errorOf('baseUnitId')} />
       </Card>

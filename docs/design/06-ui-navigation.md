@@ -172,6 +172,11 @@ The first step of the phone UI redesign. The same screens serve server mode and 
   SecureStore before any screen module runs, picks the light or dark palette, and every style is made with `sheet()`
   (StyleSheet.create plus the text size). Navigators get `navTheme`; the status bar follows. Changing the look saves
   it and starts the app again (`reloadAppAsync`). Dark uses dark grey surfaces (#0f1117 / #1a1c25), not pure black.
+- **Colour** (2026-12-30, the owner asked for themes): Blue, Green, Orange or Purple, from the web themes Classic Blue,
+  Emerald, Saffron and Royal Purple. Each has a light and a dark set of four values (`primary`, `navy`, `primarySoft`,
+  `chart`, `accents` in `theme.ts`) laid over the light or dark palette; the rest (text, surfaces, green/amber/red)
+  stays. Chosen in the same Look card and applied the same way (saved in `ims.look`, app starts again), so it costs no
+  battery. Dark shades stay dark enough for white text on buttons.
 
 ### 6.5 A quantity stops at the stock (website and phone, 2026-12-30)
 
@@ -186,3 +191,15 @@ The first step of the phone UI redesign. The same screens serve server mode and 
 - **Phone** (`bill.tsx`): `add` and `setQuantity` stop at the stock and show a short message (toast); `add` returns
   false when nothing fits, so the Bill screen gives the warning vibration. Offline it uses the stock of the saved copy.
 - The server and the phone-only shop still check on save (stock may change between screen and save).
+
+### 6.7 Categories and changing a product on the phone, online and offline (2026-12-30)
+
+- The phone-only shop already had both screens; they moved to `mobile/src/screens/CatalogScreens.tsx` (routes
+  `Categories`, `EditProduct`) and now serve the server mode too: both modes answer the same `/api/v1/categories` and
+  `/api/v1/products/{id}` (+ `/status`) paths, and permissions come from `useAuth` (the shop provides it as well).
+- Online: **More → Categories** (`products.view`; adding and changing need `categories.manage`); **Change product details** on the
+  product page (`products.manage`). A shop's staff phone still changes nothing (design 11 §6).
+- The save sends `version` (the server refuses a stale save with 409) and keeps `maxStockLevel`, `trackingMode` and
+  `trackExpiry` as they are; units and barcodes are left out, so the server keeps them. Those stay on the website.
+- **+ New category** on Add product opens Categories on a new category and comes back once it is saved; the category
+  list there refreshes.
