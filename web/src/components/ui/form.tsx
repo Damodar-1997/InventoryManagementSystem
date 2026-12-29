@@ -66,17 +66,22 @@ export interface FieldProps {
   hint?: string
   error?: string
   className?: string
+  /** A small picture before the label (the sign-in page's person and lock). */
+  icon?: ReactNode
   /** Renders the control; spread the props onto it so label, hint and error are connected. */
   children: (props: { id: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean }) => ReactNode
 }
 
 /** Label + control + hint/error, wired with ids so assistive technology reads them together. */
-export function Field({ label, hint, error, className, children }: FieldProps) {
+export function Field({ label, hint, error, className, icon, children }: FieldProps) {
   const id = useId()
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined
   return (
     <div className={cn('space-y-1.5', className)}>
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id} className={icon ? 'flex items-center gap-2' : undefined}>
+        {icon}
+        {label}
+      </Label>
       {children({ id, 'aria-describedby': describedBy, 'aria-invalid': error ? true : undefined })}
       {error ? (
         <p id={`${id}-error`} className="text-xs text-danger">

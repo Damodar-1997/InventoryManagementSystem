@@ -49,6 +49,16 @@ public class AuthFlowTests(PostgresApi api)
         cookie.ShouldContain("secure");
         cookie.ShouldContain("samesite=strict");
         cookie.ShouldContain("path=/api/v1/auth");
+        cookie.ShouldContain("expires=");
+
+        // "Remember me" off: the same cookie, but it ends when the browser closes.
+        using var shared = new HttpRequestMessage(HttpMethod.Post, U("/api/v1/auth/login")) { Content = JsonContent.Create(new { userName = tenant.AdminUserName, password = UserPassword, clientType = "web" }) };
+        shared.Headers.Add("X-Remember-Me", "no");
+        var forget = await client.SendAsync(shared, Ct);
+        await ReadAsync(forget);
+        var sessionCookie = forget.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith("ims_refresh=", StringComparison.Ordinal)).ToLowerInvariant();
+        sessionCookie.ShouldContain("httponly");
+        sessionCookie.ShouldNotContain("expires=");
     }
 
     [Fact]

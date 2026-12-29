@@ -3,7 +3,7 @@ import * as SecureStore from 'expo-secure-store'
 import { Appearance, StyleSheet } from 'react-native'
 
 /**
- * Colours and sizes of the mobile app (docs/design/06-ui-navigation.md §6.4 and §6.6): light or dark, with one of four
+ * Colours and sizes of the mobile app (docs/design/06-ui-navigation.md §6.4): light or dark, with one of four
  * colours taken from the web app's themes (Classic Blue, Emerald, Saffron, Royal Purple).
  *
  * The look (light or dark, the colour and the text size) is chosen once, when the app starts: this file reads the person's choice

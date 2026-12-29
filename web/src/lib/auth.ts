@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { ApiError, createApiClient, type AuthenticatedUser, type ForgotPasswordRequest, type ResetPasswordWithCodeRequest, type TokenResponse } from '@ims/shared'
 import { queryClient } from './queryClient'
+import { rememberFetch, setRememberMe } from './remember'
 
 /**
  * Web session (docs/design/03 §2). The access token lives in memory only, never in localStorage, so an injected
@@ -24,7 +25,7 @@ const listeners = new Set<() => void>()
 let refreshing: Promise<boolean> | null = null
 
 // Auth calls use their own client: no bearer token, no refresh-on-401 loop.
-const authApi = createApiClient({ baseUrl: '' })
+const authApi = createApiClient({ baseUrl: '', fetch: rememberFetch })
 
 function setState(next: AuthState) {
   // Another user (or nobody): drop everything cached for the previous one.
@@ -67,8 +68,12 @@ export const auth = {
     await authApi.send('POST', '/api/v1/auth/reset-password', body)
   },
 
-  /** With two-factor on: the authenticator code, or a one-time backup code when the phone is lost. */
-  async login(userName: string, password: string, twoFactorCode?: string, backupCode?: string) {
+  /**
+   * With two-factor on: the authenticator code, or a one-time backup code when the phone is lost. `remember` false:
+   * the sign-in ends when the browser closes (lib/remember.ts).
+   */
+  async login(userName: string, password: string, twoFactorCode?: string, backupCode?: string, remember = true) {
+    setRememberMe(remember)
     const tokens = await authApi.send<TokenResponse>('POST', '/api/v1/auth/login', {
       userName,
       password,

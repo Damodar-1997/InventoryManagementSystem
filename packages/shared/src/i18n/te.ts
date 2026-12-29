@@ -971,4 +971,11 @@ export const te: Readonly<Record<string, string>> = {
 
   // Phone: product page button
   'Change product details': 'ఉత్పత్తి వివరాలు మార్చండి',
+
+  // Sign-in pages: new look and Remember me (website and phone)
+  'SIMS, Smart Inventory Management System: stock, billing, reports, many businesses, on the web and the phone.': 'SIMS, స్మార్ట్ ఇన్వెంటరీ మేనేజ్‌మెంట్ సిస్టమ్: స్టాక్, బిల్లింగ్, రిపోర్టులు, చాలా వ్యాపారాలు, వెబ్‌లో మరియు ఫోన్‌లో.',
+  'Remember me': 'నన్ను గుర్తుంచుకో',
+  'Not your own computer? Untick Remember me: closing the browser then signs you out.': 'మీ సొంత కంప్యూటర్ కాదా? నన్ను గుర్తుంచుకో టిక్ తీసేయండి: బ్రౌజర్ మూసినప్పుడు మీరు సైన్ అవుట్ అవుతారు.',
+  'Manage inventory smarter and faster': 'ఇన్వెంటరీని తెలివిగా, వేగంగా నిర్వహించండి',
+  'Stock, billing, orders and reports, on the web and the phone.': 'స్టాక్, బిల్లింగ్, ఆర్డర్లు మరియు రిపోర్టులు, వెబ్‌లో మరియు ఫోన్‌లో.',
 }

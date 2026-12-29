@@ -1,5 +1,6 @@
 import { ApiError, createApiClient, type MeContext } from '@ims/shared'
 import { auth } from './auth'
+import { rememberFetch } from './remember'
 import { meContextKey, queryClient } from './queryClient'
 
 /**
@@ -9,6 +10,7 @@ import { meContextKey, queryClient } from './queryClient'
  */
 export const api = createApiClient({
   baseUrl: '',
+  fetch: rememberFetch,
   getAccessToken: () => auth.accessToken,
   onUnauthorized: () => auth.refresh(),
   onResponse: (response) => {

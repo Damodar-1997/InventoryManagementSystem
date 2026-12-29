@@ -16,6 +16,13 @@ internal static class AuthEndpoints
     public const string RefreshCookie = "ims_refresh";
     private const string CookiePath = "/api/v1/auth";
 
+    /// <summary>
+    /// "Remember me" off on the web sign-in page: the browser then sends <c>X-Remember-Me: no</c> with its auth calls,
+    /// and the refresh cookie gets no expiry, so it ends when the browser closes (a shared shop computer). The session
+    /// itself still ends on the server at the usual time.
+    /// </summary>
+    public const string RememberMeHeader = "X-Remember-Me";
+
     public sealed record LoginBody(string UserName, string Password, string? TwoFactorCode, ClientType ClientType = ClientType.Web, Guid? DeviceId = null, string? BackupCode = null);
 
     public sealed record PasswordBody(string? Password);
@@ -165,7 +172,7 @@ internal static class AuthEndpoints
                 Secure = true,
                 SameSite = SameSiteMode.Strict,
                 Path = CookiePath,
-                Expires = tokens.RefreshTokenExpiresAt,
+                Expires = string.Equals(http.Request.Headers[RememberMeHeader], "no", StringComparison.OrdinalIgnoreCase) ? null : tokens.RefreshTokenExpiresAt,
                 IsEssential = true,
             });
             bodyToken = null;

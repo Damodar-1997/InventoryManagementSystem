@@ -116,12 +116,14 @@
 
 1. Open the app's web address in your browser (Chrome or Edge).
 2. Type your **User name** and **Password**. Your Owner gives you these.
-3. Click **Sign in**.
-4. If the app asks you to **Choose a new password**:
+3. **Remember me** is ticked. Leave it ticked on your own computer: you stay signed in after closing the browser.
+   On a shared computer (for example the shop counter), **untick** it: closing the browser then signs you out.
+4. Click **Sign in**.
+5. If the app asks you to **Choose a new password**:
    - Type a new password. It needs at least 10 characters, with a small letter and a number.
    - Type it again in **Confirm password**.
    - Click **Save and continue**.
-5. You now see the **Dashboard**.
+6. You now see the **Dashboard**.
 
 > Keep your password secret. Do not write it on the counter.
 
@@ -140,7 +142,8 @@
 
 Do this only once, when you start.
 
-1. On the sign-in screen, click **Register**.
+1. The sign-in screen has no **Register** link. Ask the app owner for the register page address (it ends with **/register**), or ask them to open your business for you.
+   Open that address.
 2. Fill in **Business name**, **Business code** (like SHARMA-STORES), your **full name**, **User name**, **Email**, **Mobile** and **Password**.
 3. Click **Register**.
 4. If you see **"waiting for approval"**, wait until the Super Admin approves your business. Then sign in.

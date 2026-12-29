@@ -99,6 +99,28 @@ describe('signing in and out', () => {
     expect(JSON.parse(String(login?.[1]?.body))).toMatchObject({ userName: 'asha', password: 'secret-password-1', clientType: 'web' })
   })
 
+  it('asks the server for a sign-in that ends with the browser when Remember me is not ticked', async () => {
+    const fetch = mockApi({
+      'POST /api/v1/auth/login': () =>
+        json({ accessToken: 'a', accessTokenExpiresAt: '', refreshToken: null, refreshTokenExpiresAt: null, requires: null, user: { id: 'u-1', fullName: 'Asha Patel', userName: 'asha', tenantId: 't-1', isPlatformAdmin: false } }),
+      'GET /api/v1/me/context': () => json(meContext({ permissions: ['dashboard.view'] })),
+    })
+    renderApp('/login')
+    const user = userEvent.setup()
+    const remember = await screen.findByRole('checkbox', { name: 'Remember me' })
+    expect(remember).toBeChecked()
+    await user.type(screen.getByLabelText('User name'), 'asha')
+    await user.type(screen.getByLabelText('Password'), 'secret-password-1')
+    await user.click(remember)
+    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+
+    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
+    const login = fetch.mock.calls.find(([url]) => String(url).endsWith('/auth/login'))
+    expect(new Headers(login?.[1]?.headers).get('X-Remember-Me')).toBe('no')
+    expect(localStorage.getItem('ims.rememberMe')).toBe('0')
+    localStorage.removeItem('ims.rememberMe')
+  })
+
   it('asks for the authenticator code when the account has two-factor sign-in', async () => {
     let attempts = 0
     const fetch = mockApi({

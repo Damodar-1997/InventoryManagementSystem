@@ -4,7 +4,7 @@ import { useAuth } from '../authContext'
 import { apiBaseUrl } from '../config'
 import { codeOf, messageOf } from '../errors'
 import { colors, font, sheet, space } from '../theme'
-import { AppLogo } from '../AppLogo'
+import { BrandHeader } from '../BrandHeader'
 import { useT } from '../i18n'
 import { LanguageChooser } from '../LanguageChooser'
 import { SwitchCard } from '../phoneOnly/appSwitch'
@@ -53,9 +53,9 @@ export function SignInScreen() {
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen>
+        <BrandHeader />
         <View style={styles.header}>
-          <AppLogo />
-          <Text style={styles.brand}>{t('Smart Inventory Management System')}</Text>
+          <Text style={styles.brand}>{t('Sign in')}</Text>
           <Muted>{t('Sign in to your business')}</Muted>
         </View>
         <LanguageChooser signedIn={false} />
@@ -256,8 +256,8 @@ export function ChangePasswordScreen() {
 
 const styles = sheet({
   flex: { flex: 1 },
-  header: { marginTop: space.xl * 2, marginBottom: space.md, gap: space.xs },
-  brand: { fontSize: font.big, fontWeight: '700', color: colors.primary },
+  header: { marginTop: space.sm, marginBottom: space.xs, gap: space.xs },
+  brand: { fontSize: font.big, fontWeight: '800', color: colors.text },
   server: { fontSize: 11, color: colors.muted, textAlign: 'center', marginTop: space.lg },
   forgot: { alignSelf: 'center', paddingVertical: space.sm },
   link: { color: colors.primary, fontWeight: '700', fontSize: font.body },

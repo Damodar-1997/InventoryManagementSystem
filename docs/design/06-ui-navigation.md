@@ -203,3 +203,24 @@ The first step of the phone UI redesign. The same screens serve server mode and 
   `trackExpiry` as they are; units and barcodes are left out, so the server keeps them. Those stay on the website.
 - **+ New category** on Add product opens Categories on a new category and comes back once it is saved; the category
   list there refreshes.
+
+### 6.8 New sign-in look, website and phone (2026-12-30)
+
+The owner gave a SIMS sign-in design (navy-teal, warehouse picture, feature list).
+
+- **Website** (`web/src/features/auth/AuthLayout.tsx`, used by sign-in, register, forgot password and first sign-in):
+  on a wide screen (`lg`) the owner's picture `public/login-art.webp` (180 KB, loaded only there) fills the left 56%
+  with a rounded edge; the white card on the right has the logo and full name, the title, person and lock icons on the
+  boxes (`Field` `icon`), **Remember me** with **Forgot password?** on one line, a tall **Sign in** button with an icon
+  and no Register link (the owner asked to remove it, 2026-12-30: businesses are opened by the app owner; `/register`
+  still works when typed). On a narrow screen only the card shows, on a navy-teal gradient.
+  The button keeps the person's colour theme. The picture's words are English only.
+- **Remember me** (ticked by default, as before): off sets `ims.rememberMe = 0` in the browser and every request then
+  carries `X-Remember-Me: no` (`lib/remember.ts`, the fetch of both API clients), so the server
+  (`AuthEndpoints.Respond`) sets the refresh cookie without an expiry on sign-in and on every refresh. The session
+  still ends on the server at its usual time. Tested on both sides.
+- **Phone**: no picture (app size). `mobile/src/BrandHeader.tsx`: a navy band with two soft teal circles, the logo,
+  SIMS, the full name, "Manage inventory smarter and faster" and a short line; plain views, brand colours fixed in
+  every theme, light status bar. It tops the server sign-in and every `Page` (shop sign-in, app owner password, staff
+  phone, "Use on this phone only", set-up). No Remember me on the phone: it keeps the sign-in anyway, and the shop
+  phone signs out from More or Switch.

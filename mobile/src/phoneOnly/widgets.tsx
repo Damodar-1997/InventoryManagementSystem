@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { KeyboardAvoidingView, Platform, Pressable, Text, View } from 'react-native'
-import { AppLogo } from '../AppLogo'
+import { BrandHeader } from '../BrandHeader'
 import { useT } from '../i18n'
 import { colors, font, radius, sheet, space } from '../theme'
 import { Button, Muted, Screen } from '../ui'
@@ -16,13 +16,13 @@ export function TextLink({ label, onPress }: { label: string; onPress: () => voi
   )
 }
 
-/** A full-page form before sign-in: a big title, a line under it, then the content. */
+/** A full-page form before sign-in: the navy-teal SIMS band, a big title, a line under it, then the content. */
 export function Page({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen>
+        <BrandHeader />
         <View style={styles.header}>
-          <AppLogo />
           <Text style={styles.brand}>{title}</Text>
           {subtitle ? <Muted>{subtitle}</Muted> : null}
         </View>
@@ -48,8 +48,8 @@ export function CodeBox({ label, code, shareMessage }: { label: string; code: st
 
 const styles = sheet({
   flex: { flex: 1 },
-  header: { marginTop: space.xl * 2, marginBottom: space.md, gap: space.xs },
-  brand: { fontSize: font.big, fontWeight: '700', color: colors.primary },
+  header: { marginTop: space.sm, marginBottom: space.xs, gap: space.xs },
+  brand: { fontSize: font.big, fontWeight: '800', color: colors.text },
   linkBox: { alignSelf: 'center', paddingVertical: space.sm },
   link: { color: colors.primary, fontWeight: '700', fontSize: font.body, textAlign: 'center' },
   codeBox: { backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: space.lg, gap: space.sm, alignItems: 'stretch' },

@@ -77,7 +77,7 @@ Creating a tenant runs as one transaction: tenant row, default branch and wareho
 
 | Aspect | Web | Mobile |
 |---|---|---|
-| Storage | `HttpOnly; Secure; SameSite=Strict` cookie scoped to `/api/v1/auth` | `expo-secure-store` (Keychain / Android Keystore) |
+| Storage | `HttpOnly; Secure; SameSite=Strict` cookie scoped to `/api/v1/auth`; with **Remember me** off (sign-in page) the browser sends `X-Remember-Me: no` and the cookie gets no expiry, so it ends with the browser | `expo-secure-store` (Keychain / Android Keystore) |
 | Lifetime | 7 days sliding, 30 days absolute | 30 days sliding, 90 days absolute (a configurable tenant policy) |
 | Access token | In memory only (never in localStorage) | In memory, re-obtained on app start |
 | CSRF | Refresh endpoint needs the `X-Requested-With` header and SameSite=Strict | n/a |

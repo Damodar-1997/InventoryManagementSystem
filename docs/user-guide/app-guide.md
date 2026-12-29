@@ -114,7 +114,7 @@ If you need something you cannot see, ask your Owner.
 
 - If you type a wrong password many times, your account is **locked** for 15 minutes. Your Owner can unlock it.
 - The link **Forgot password?** helps you choose a new password. See *Forgot password* below.
-- The link **Register** opens the screen to register a new business.
+- There is no **Register** link here. The register screen opens only from its own address (ending in **/register**), which the app owner gives.
 
 ### Forgot password
 

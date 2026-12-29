@@ -12,6 +12,7 @@
 | `web/public/favicon-32.png`, `icon-192.png` | 32, 192 px | Browser tab |
 | `web/public/apple-touch-icon.png` | 180 px | "Add to home screen" on a phone |
 | `web/public/logo.jpg` | 160 px | Web sign-in page and sidebar (`web/src/components/AppLogo.tsx`) |
+| `web/public/login-art.webp` | 1448 × 1086, 180 KB | Left side of the web sign-in pages on a wide screen (the owner's design, given 2026-12-30; its words are in English only). Not in the phone app: the phone draws a navy-teal band instead (`mobile/src/BrandHeader.tsx`) |
 
 A business's own logo (Business Settings) still shows in the web sidebar in place of the app logo.
 

@@ -970,4 +970,11 @@ export const hi: Readonly<Record<string, string>> = {
 
   // Phone: product page button
   'Change product details': 'प्रोडक्ट की जानकारी बदलें',
+
+  // Sign-in pages: new look and Remember me (website and phone)
+  'SIMS, Smart Inventory Management System: stock, billing, reports, many businesses, on the web and the phone.': 'SIMS, स्मार्ट इन्वेंटरी मैनेजमेंट सिस्टम: स्टॉक, बिलिंग, रिपोर्ट, कई व्यापार, वेब और फ़ोन पर।',
+  'Remember me': 'मुझे याद रखें',
+  'Not your own computer? Untick Remember me: closing the browser then signs you out.': 'अपना कंप्यूटर नहीं है? मुझे याद रखें का टिक हटाएँ: ब्राउज़र बंद करने पर आप साइन आउट हो जाएँगे।',
+  'Manage inventory smarter and faster': 'इन्वेंटरी को स्मार्ट और तेज़ी से संभालें',
+  'Stock, billing, orders and reports, on the web and the phone.': 'स्टॉक, बिलिंग, ऑर्डर और रिपोर्ट, वेब और फ़ोन पर।',
 }
