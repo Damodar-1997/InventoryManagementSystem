@@ -1,0 +1,8 @@
+{
+  "name": "fast-kdf",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PBKDF2-HMAC-SHA256 done by the phone's own crypto, for checking passwords quickly (design 10 §4.3).",
+  "license": "UNLICENSED",
+  "main": "index.ts"
+}

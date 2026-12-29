@@ -1,18 +1,19 @@
 import { formatMoney, upiLink, type CreateInvoiceRequest, type InvoiceView, type PaymentLineRequest, type PaymentMethodView } from '@ims/shared'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { useMe, useOfflineSession } from '../authContext'
 import { round2, useBill, useBillTotals } from '../billContext'
 import { useBillingSetup } from '../billing'
 import { messageOf } from '../errors'
+import { haptic } from '../haptics'
 import { OfflineNotReady, saveOfflineBill, type OfflineBill } from '../offline/actions'
 import { isNetworkError, isOnline, useOnline } from '../offline/network'
 import { getSyncState, useSyncState } from '../offline/sync'
 import type { RootScreenProps } from '../navigation'
 import { QrCode } from '../QrCode'
 import { api } from '../session'
-import { colors, font, space } from '../theme'
+import { colors, font, radius, space } from '../theme'
 import { Button, Card, ErrorBox, Field, Loading, Muted, Notice, Row, Screen, Segmented, Title } from '../ui'
 import { useT } from '../i18n'
 
@@ -101,7 +102,7 @@ export function PaymentScreen({ navigation }: RootScreenProps<'Payment'>) {
       void queryClient.invalidateQueries({ queryKey: ['mobile-products'] })
       void queryClient.invalidateQueries({ queryKey: ['mobile-product-stock'] })
       if (bill.customer) void queryClient.invalidateQueries({ queryKey: ['customers'] })
-      navigation.replace('Invoice', { invoiceId: invoice.id, change: change > 0 ? change : undefined })
+      navigation.replace('Invoice', { invoiceId: invoice.id, change: change > 0 ? change : undefined, justSaved: true })
     },
   })
 
@@ -158,13 +159,14 @@ export function PaymentScreen({ navigation }: RootScreenProps<'Payment'>) {
     })
   }
 
-  const modes: { value: Mode; label: string }[] = [
-    ...(upi ? [{ value: 'upi' as const, label: 'UPI' }] : []),
-    ...(cash ? [{ value: 'cash' as const, label: t('Cash') }] : []),
-    ...(others.length > 0 ? [{ value: 'other' as const, label: t('Card/Bank') }] : []),
-    ...(methods.length > 1 ? [{ value: 'split' as const, label: t('Split') }] : []),
-    ...(customer ? [{ value: 'credit' as const, label: t('Credit') }] : []),
+  const modes: { value: Mode; label: string; mark: string }[] = [
+    ...(cash ? [{ value: 'cash' as const, label: t('Cash'), mark: '₹' }] : []),
+    ...(upi ? [{ value: 'upi' as const, label: 'UPI', mark: '▦' }] : []),
+    ...(others.length > 0 ? [{ value: 'other' as const, label: t('Card/Bank'), mark: '▭' }] : []),
+    ...(methods.length > 1 ? [{ value: 'split' as const, label: t('Split'), mark: '⇄' }] : []),
+    ...(customer ? [{ value: 'credit' as const, label: t('Credit'), mark: '✎' }] : []),
   ]
+  const cashGiven = amount(cashGivenText)
   const referenceLabel = t(otherMethod?.requiresReference ? '{method} reference' : '{method} reference (optional)', { method: otherMethod?.name ?? t('Payment') })
 
   return (
@@ -176,7 +178,27 @@ export function PaymentScreen({ navigation }: RootScreenProps<'Payment'>) {
         <Muted>{t('to pay')}</Muted>
       </Card>
 
-      <Segmented options={modes} value={mode} onChange={setMode} />
+      <View style={styles.methods} accessibilityRole="radiogroup" accessibilityLabel={t('How is it paid?')}>
+        {modes.map((m) => {
+          const on = m.value === mode
+          return (
+            <Pressable
+              key={m.value}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: on }}
+              accessibilityLabel={m.label}
+              onPress={() => {
+                if (!on) haptic.select()
+                setMode(m.value)
+              }}
+              style={({ pressed }) => [styles.method, on && styles.methodOn, pressed && styles.pressed]}
+            >
+              <Text style={[styles.methodMark, on && styles.methodTextOn]}>{m.mark}</Text>
+              <Text style={[styles.methodText, on && styles.methodTextOn]} numberOfLines={1}>{m.label}</Text>
+            </Pressable>
+          )
+        })}
+      </View>
 
       {mode === 'upi' && (
         <Card>
@@ -202,7 +224,28 @@ export function PaymentScreen({ navigation }: RootScreenProps<'Payment'>) {
             keyboardType="decimal-pad"
             placeholder={toPay.toFixed(2)}
           />
-          {amount(cashGivenText) > toPay && <Text style={styles.change}>{t('Give back {amount}', { amount: formatMoney(round2(amount(cashGivenText) - toPay)) })}</Text>}
+          <View style={styles.notes}>
+            {quickCash(toPay).map((note) => (
+              <Pressable
+                key={note}
+                accessibilityRole="button"
+                accessibilityLabel={note === toPay ? t('Exact amount') : t('Customer gave {amount}', { amount: formatMoney(note) })}
+                onPress={() => {
+                  haptic.select()
+                  setCashGivenText(String(note))
+                }}
+                style={({ pressed }) => [styles.note, cashGiven === note && styles.noteOn, pressed && styles.pressed]}
+              >
+                <Text style={[styles.noteText, cashGiven === note && styles.noteTextOn]}>{note === toPay ? t('Exact') : formatMoney(note)}</Text>
+              </Pressable>
+            ))}
+          </View>
+          {cashGiven > toPay && (
+            <View style={styles.changeBox}>
+              <Text style={styles.changeLabel}>{t('Give back')}</Text>
+              <Text style={styles.change}>{formatMoney(round2(cashGiven - toPay))}</Text>
+            </View>
+          )}
         </Card>
       )}
 
@@ -262,8 +305,29 @@ export function PaymentScreen({ navigation }: RootScreenProps<'Payment'>) {
   )
 }
 
+/** Quick "customer gave" amounts: the exact amount, then the next round notes above it (₹50, ₹100, ₹500, ₹2000). */
+function quickCash(toPay: number): number[] {
+  if (toPay <= 0) return []
+  const ups = [10, 50, 100, 500, 2000].map((step) => Math.ceil(toPay / step) * step).filter((n) => n > toPay)
+  return [toPay, ...Array.from(new Set(ups)).slice(0, 3)]
+}
+
 const styles = StyleSheet.create({
-  toPay: { fontSize: 32, fontWeight: '700', color: colors.primary, marginTop: space.sm },
-  change: { fontSize: font.title, fontWeight: '700', color: colors.success },
+  toPay: { fontSize: 36, fontWeight: '700', color: colors.primary, marginTop: space.sm },
+  change: { fontSize: font.big, fontWeight: '700', color: colors.warning },
+  changeBox: { alignItems: 'center', paddingVertical: space.sm, borderRadius: radius.md, backgroundColor: colors.warningSoft },
+  changeLabel: { fontSize: font.small, fontWeight: '600', color: colors.warning },
+  pressed: { opacity: 0.6 },
+  methods: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  method: { flexGrow: 1, flexBasis: '30%', minHeight: 72, gap: 2, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  methodOn: { borderColor: colors.primary, backgroundColor: colors.primary },
+  methodMark: { fontSize: 22, fontWeight: '700', color: colors.primary },
+  methodText: { fontSize: font.body, fontWeight: '700', color: colors.text },
+  methodTextOn: { color: colors.white },
+  notes: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  note: { flexGrow: 1, minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
+  noteOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  noteText: { fontSize: font.body, fontWeight: '700', color: colors.text },
+  noteTextOn: { color: colors.primary },
   actions: { gap: space.sm },
 })

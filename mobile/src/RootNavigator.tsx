@@ -108,7 +108,7 @@ export function RootNavigator() {
           <Stack.Screen name="Customer" component={CustomerScreen} options={({ route }) => ({ title: route.params.name })} />
           <Stack.Screen name="PickCustomer" component={PickCustomerScreen} options={{ title: t('Choose customer'), presentation: 'modal' }} />
           <Stack.Screen name="Cart" component={CartScreen} options={{ title: t('Bill') }} />
-          <Stack.Screen name="Payment" component={PaymentScreen} options={{ title: t('Payment') }} />
+          <Stack.Screen name="Payment" component={PaymentScreen} options={{ title: t('Payment'), animation: 'slide_from_bottom' }} />
           <Stack.Screen name="Invoice" component={InvoiceScreen} options={{ title: t('Bill') }} />
           <Stack.Screen name="Invoices" component={InvoicesScreen} options={{ title: t('Recent bills') }} />
           <Stack.Screen name="Scan" component={ScanScreen} options={{ headerShown: false, presentation: 'fullScreenModal' }} />

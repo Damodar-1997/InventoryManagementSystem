@@ -132,8 +132,13 @@ branch and one warehouse, the six built-in roles and the Owner, with UUID v7 ids
 ### 4.3 Sign-in and permissions
 
 - Users, roles and permissions live in the shop's own SQLite database (`ims-shop.db`). Passwords are saved only as a
-  **scrypt** hash (N = 2¹⁴, r = 8, p = 1, a random 16-byte salt). The settings are stored with each hash, so they can be
-  raised later. Five wrong passwords lock that user for 5 minutes.
+  slow hash with a random 16-byte salt, its settings stored with it, so they can be raised later. Five wrong passwords
+  lock that user for 5 minutes.
+- **The hash (ADR 0023):** PBKDF2-HMAC-SHA256, 310 000 rounds, done by the phone's own crypto (the local Expo module
+  `mobile/modules/fast-kdf`), well under a second. It is checked against known answers at start-up before it is used.
+  Without it (Expo Go) the older **scrypt** (N = 2¹⁴, r = 8, p = 1) in JavaScript is used, which takes 10+ seconds on
+  a phone. A scrypt hash is saved again as PBKDF2 at the next sign-in; the host password and backup password the same.
+  Locked files (backup, package, staff join) use the same key with the header `IMSLOCK2`; `IMSLOCK1` files still open.
 - Permissions are worked out on the phone with the same rules as the server (`EffectivePermissions`):
   `(role permissions ∪ the user's grants) − the user's denials`, keeping only permissions whose feature is in the
   licence's `features`. The catalogue of features, permissions, roles and plans is shared with the server through
@@ -394,7 +399,8 @@ Stage 1 was committed first; stages 2 to 5 were built together after it (§4.7, 
 All MIT, no other dependencies, audited, pure JavaScript (they run on Hermes):
 
 - `@noble/curves` (Ed25519 signatures)
-- `@noble/hashes` (SHA-256, HKDF, scrypt)
+- `@noble/hashes` (SHA-256, HKDF, scrypt, PBKDF2 where the phone has no native one)
+- Own local Expo module `mobile/modules/fast-kdf` (PBKDF2 with the phone's own crypto; no library, ADR 0023)
 - `@noble/ciphers` (XChaCha20-Poly1305)
 
 Random bytes come from `expo-crypto`, which the app already has. React Native's own `Share` opens the share box for

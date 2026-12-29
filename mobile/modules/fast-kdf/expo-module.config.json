@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["FastKdfModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.fastkdf.FastKdfModule"]
+  }
+}

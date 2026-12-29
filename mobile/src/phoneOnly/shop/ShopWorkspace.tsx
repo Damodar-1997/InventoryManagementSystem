@@ -13,7 +13,8 @@ import { localHandler, setLocalHandler } from '../../localApi'
 import type { RootStackParamList, TabParamList } from '../../navigation'
 import { BillScreen, CartScreen } from '../../screens/BillScreen'
 import { CustomerScreen, CustomersScreen, PickCustomerScreen } from '../../screens/CustomersScreen'
-import { HomeScreen } from '../../screens/HomeScreen'
+import { HomeScreen, type AttentionItem } from '../../screens/HomeScreen'
+import { api } from '../../session'
 import { InvoiceScreen, InvoicesScreen } from '../../screens/InvoiceScreen'
 import { PaymentScreen } from '../../screens/PaymentScreen'
 import { AddProductScreen } from '../../screens/AddProductScreen'
@@ -28,6 +29,7 @@ import { CodeBox, Page } from '../widgets'
 import { ShopRoleScreen, ShopRolesScreen, ShopUserScreen, ShopUsersScreen } from './AdminScreens'
 import { BACKUP_REMINDER_DAYS, isOwner, lastBackupAt } from './backup'
 import { setEngineActor } from './engine'
+import type { WaitingProduct } from './engine/catalog'
 import { shrinkOldPicturesOnce } from './shrinkPictures'
 import { MIN_PASSWORD, passwordProblem } from './identity'
 import { LicenceBanner } from './LicenceBanner'
@@ -147,7 +149,7 @@ function ShopStack() {
       <Stack.Screen name="Customer" component={CustomerScreen} options={({ route }) => ({ title: route.params.name })} />
       <Stack.Screen name="PickCustomer" component={PickCustomerScreen} options={{ title: t('Choose customer'), presentation: 'modal' }} />
       <Stack.Screen name="Cart" component={CartScreen} options={{ title: t('Bill') }} />
-      <Stack.Screen name="Payment" component={PaymentScreen} options={{ title: t('Payment') }} />
+      <Stack.Screen name="Payment" component={PaymentScreen} options={{ title: t('Payment'), animation: 'slide_from_bottom' }} />
       <Stack.Screen name="Invoice" component={InvoiceScreen} options={{ title: t('Bill') }} />
       <Stack.Screen name="Invoices" component={InvoicesScreen} options={{ title: t('Recent bills') }} />
       <Stack.Screen name="Scan" component={ScanScreen} options={{ headerShown: false, presentation: 'fullScreenModal' }} />
@@ -175,13 +177,26 @@ function ShopStack() {
 function ShopHomeScreen() {
   const t = useT()
   const session = useShopSession()
+  const navigation = useNavigation()
+  // On the owner's phone: products added on staff phones that wait for approval show under "Needs attention".
+  const approves = session.place === 'main' && session.can({ feature: 'PRODUCTS', permission: 'products.manage' })
+  const waiting = useQuery({
+    queryKey: ['shop', 'products', 'waiting'],
+    queryFn: () => api.getJson<WaitingProduct[]>('/api/v1/shop/products/waiting'),
+    enabled: approves,
+    staleTime: 60_000,
+  })
+  const count = approves ? (waiting.data?.length ?? 0) : 0
+  const attention: AttentionItem[] = count
+    ? [{ key: 'waiting', tone: 'warning', mark: '?', title: t('{n} new products wait for you', { n: count }), detail: t('Added on staff phones. Approve them to sell.'), onPress: () => navigation.navigate('ShopNewProducts') }]
+    : []
   return (
     <View style={styles.flex}>
       <LicenceBanner />
       {session.place === 'main' ? <BackupReminder /> : null}
       {session.place === 'sync' ? <SyncReminder /> : null}
       {session.can({ permission: 'dashboard.view' }) ? (
-        <HomeScreen />
+        <HomeScreen attention={attention} />
       ) : (
         <Screen>
           <Card>

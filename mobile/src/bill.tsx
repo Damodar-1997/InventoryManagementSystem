@@ -12,13 +12,13 @@ export function BillProvider({ children }: { children: ReactNode }) {
   const [transactionId, setTransactionId] = useState(newTransactionId)
   const [warehouseId, setWarehouseId] = useState<string | null>(null)
 
-  const add = useCallback((product: SaleProduct, unitId?: string | null) => {
+  const add = useCallback((product: SaleProduct, unitId?: string | null, quantity = 1) => {
     const unit = product.units.find((u) => u.unitId === unitId) ?? product.units.find((u) => u.isDefault) ?? product.units[0]
     if (!unit) return
     setLines((current) => {
       const same = current.find((l) => l.product.id === product.id && l.unitId === unit.unitId)
-      if (same) return current.map((l) => (l === same ? { ...l, quantity: l.quantity + 1 } : l))
-      return [...current, { key: `${product.id}:${unit.unitId}:${Date.now()}`, product, unitId: unit.unitId, quantity: 1, discountPercent: 0 }]
+      if (same) return current.map((l) => (l === same ? { ...l, quantity: l.quantity + quantity } : l))
+      return [...current, { key: `${product.id}:${unit.unitId}:${Date.now()}`, product, unitId: unit.unitId, quantity, discountPercent: 0 }]
     })
   }, [])
 

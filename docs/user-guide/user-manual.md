@@ -746,31 +746,44 @@ The mobile app works on Android phones. It can also make bills without internet 
 
 > The app stays signed in. On a shared phone, tap **More → Sign out** when you finish.
 
+**The Home tab** (you see only what your role allows):
+
+- **The blue card at the top:** today's sales in big numbers, the number of bills, and the change from yesterday (green ▲ more, red ▼ less).
+- **Quick buttons:** **New bill**, **Recent bills**, **Record stock**, **Add product** or **Customers**. Tap one to go there.
+- **Needs attention:** products out of stock (red), products running low (yellow), and money customers owe. Tap a line to go there. A green tick means nothing needs you.
+- **Last 7 days:** one bar for each day. Tap a bar to see that day's sales.
+- Then this week, this month, profit and stock value, and the **3 best sellers**.
+- Pull the screen down to refresh it.
+
 ## 38. Make a bill on the phone
 
 1. Tap the **Bill** tab.
-2. Tap **+ Add** under the picture of each product. (Tapping the picture itself does nothing.) To find a product:
+2. **Tap a product picture** to add one. The phone gives a small shake and a blue number shows how many are on the bill. Tap again for one more. To find a product:
    - tap a **category** at the top, or
    - type the name in **Search**, or
    - tap **Scan** and point the camera at the barcode.
-3. Use **+** and **−** under the picture to change the quantity.
-4. Tap the blue bar **View bill** at the bottom.
-5. **Customer:**
+3. **Many of one product** (or 0.5 kg): **hold your finger** on the picture. A box comes up from the bottom. Type the number, or tap **1, 2, 3, 5 or 10**, then tap **Done**. **Remove** takes it off the bill.
+4. You can also use **+** and **−** under the picture.
+5. A blue bar stays at the bottom with the **number of items** and the **total**.
+   - Walk-in customer, no discount: tap **Take payment →** on the bar. Go to step 8.
+   - Otherwise tap the left side of the bar (**View bill**).
+6. **Customer:**
    - For a walk-in customer, type the **Mobile / WhatsApp** number if you want to send the bill.
    - For a saved customer, tap **Choose a saved customer**.
-6. Type an **Overall discount** if needed.
-7. Tap **Take payment**.
-8. Choose how the customer pays:
+7. Type an **Overall discount** if needed. Tap **Take payment**.
+8. Tap a big button for how the customer pays:
+   - **Cash:** tap what the customer gave (**Exact**, or a round note like **₹500**), or type it. The app shows **Give back** (the change) in big letters.
    - **UPI:** turn the phone to the customer. They scan the QR code. **Wait until the money arrives.**
-   - **Cash:** type the cash given. The app shows **Give back** (the change).
    - **Card/Bank:** type the reference number.
    - **Split:** type the amount for each way.
    - **Credit:** only for a saved customer with a credit limit.
 9. Tap **Save bill**.
-10. On the next screen, tap **Send on WhatsApp** (or **Open WhatsApp**) to send the bill.
-11. Tap **New bill** for the next customer.
+10. A green tick shows **Payment received**, the total, the bill number and the change to give back. The phone gives a small shake.
+11. Tap **Next bill →** for the next customer, or **Send on WhatsApp** (or **Open WhatsApp**) below to send the bill.
 
 > Product pictures come from the web (**Products** → the product → picture). A picture seen once on the phone also shows without internet.
+>
+> No shake? The phone's vibration may be off in its settings. Everything still works.
 
 ## 39. Check stock on the phone
 
@@ -883,6 +896,8 @@ The **app owner** (the person who gives the app to shops) switches each shop on 
 6. Fill in **Your account**: your name, a user name and a password. Tap **Finish**.
 7. You see your **recovery code**. **Write it on paper** and keep it safe. Tap **I have written it down**.
 
+> **Signing in is quick** (less than a second). After an app update, the **first** sign-in may take a little longer, one time only.
+
 ## 44b. Keep the app working (shop)
 
 - The app checks the licence by itself when the phone has internet.
@@ -968,7 +983,7 @@ Only the app owner phone shows these buttons. Your customers' phones never show 
 
 At the bottom of the screen you see these tabs (you see only what your role allows):
 
-- **Home**: today's sales, money to collect, low stock.
+- **Home**: today's sales, quick buttons, what needs you (low stock, money to collect, new products from staff phones) and the last 7 days. See [Home](#37-sign-in-on-the-phone).
 - **Bill**: make a bill. It works like [step 38](#38-make-a-bill-on-the-phone).
 - **Stock**: products and their stock. Tap a product to see it.
 - **Customers**: customers, what they owe, and taking a payment.

@@ -1,5 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import {
+  dummySecretHash,
+  lockBytesWithPassword,
+  PBKDF2_ROUNDS,
+  setNativePbkdf2,
+  unlockBytesWithPassword,
+  type Pbkdf2Sha256,
   acceptList,
   canonicalJson,
   catalog,
@@ -241,6 +247,63 @@ describe('secrets', () => {
     await expect(unlockWithPassword(locked, 'wrong')).rejects.toMatchObject({ code: 'wrong_password' })
     await expect(unlockWithPassword('hello', 'x')).rejects.toMatchObject({ code: 'bad_format' })
   })
+})
+
+describe('the phone’s fast PBKDF2', () => {
+  // Web Crypto (built into Node) stands in for the phone's native module.
+  const webPbkdf2 = (hash: string): Pbkdf2Sha256 => async (password, salt, rounds, length) => {
+    const key = await globalThis.crypto.subtle.importKey('raw', password as BufferSource, 'PBKDF2', false, ['deriveBits'])
+    return new Uint8Array(await globalThis.crypto.subtle.deriveBits({ name: 'PBKDF2', hash, salt: salt as BufferSource, iterations: rounds }, key, length * 8))
+  }
+  const nodePbkdf2 = webPbkdf2('SHA-256')
+  afterEach(async () => {
+    await setNativePbkdf2(null)
+  })
+
+  it('is used only when it gives the known answers', async () => {
+    expect(await setNativePbkdf2(nodePbkdf2)).toBe(true)
+    expect(await setNativePbkdf2(webPbkdf2('SHA-1'))).toBe(false)
+    expect(await setNativePbkdf2(async () => Promise.reject(new Error('no module')))).toBe(false)
+    // A wrong one leaves the slow scrypt in place.
+    expect(await hashSecret('Shop@1234', random)).toMatch(/^scrypt\$14\$/)
+  }, 30_000)
+
+  it('makes and checks PBKDF2 hashes, and moves scrypt hashes over', async () => {
+    const old = await hashSecret('Shop@1234', random, fast)
+    await setNativePbkdf2(nodePbkdf2)
+    const stored = await hashSecret('Shop@1234', random)
+    expect(stored).toMatch(new RegExp(`^pbkdf2-sha256\\$${PBKDF2_ROUNDS}\\$`))
+    expect(await verifySecret('Shop@1234', stored)).toBe(true)
+    expect(await verifySecret('shop@1234', stored)).toBe(false)
+    expect(await verifySecret('Shop@1234', old)).toBe(true)
+    expect(hashNeedsUpgrade(old)).toBe(true)
+    expect(hashNeedsUpgrade(stored)).toBe(false)
+    expect(hashNeedsUpgrade('pbkdf2-sha256$1000$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA')).toBe(true)
+    expect(dummySecretHash()).toMatch(/^pbkdf2-sha256\$/)
+    expect(await verifySecret('Shop@1234', dummySecretHash())).toBe(false)
+
+    // Without the native module (Expo Go) the same hash still opens, in JavaScript; it is never turned back.
+    await setNativePbkdf2(null)
+    expect(await verifySecret('Shop@1234', stored)).toBe(true)
+    expect(hashNeedsUpgrade(stored)).toBe(false)
+    expect(dummySecretHash()).toMatch(/^scrypt\$/)
+  }, 60_000)
+
+  it('locks text and files with it, and still opens scrypt-locked ones', async () => {
+    const old = await lockWithPassword('old', 'backup pass', random, fast)
+    await setNativePbkdf2(nodePbkdf2)
+    const locked = await lockWithPassword('{"shops":[]} తెలుగు', 'backup pass', random)
+    expect(locked).toMatch(new RegExp(`^IMSLOCK2\\.${PBKDF2_ROUNDS}\\.`))
+    expect(await unlockWithPassword(locked, 'backup pass')).toBe('{"shops":[]} తెలుగు')
+    await expect(unlockWithPassword(locked, 'wrong')).rejects.toMatchObject({ code: 'wrong_password' })
+    expect(await unlockWithPassword(old, 'backup pass')).toBe('old')
+    await expect(unlockWithPassword('IMSLOCK2.abc.xyz', 'x')).rejects.toMatchObject({ code: 'bad_format' })
+
+    const bytes = await lockBytesWithPassword(utf8('package'), 'pass word', random)
+    expect(fromUtf8(bytes.subarray(1, 1 + bytes[0]!))).toBe(`IMSLOCK2.${PBKDF2_ROUNDS}`)
+    expect(fromUtf8(await unlockBytesWithPassword(bytes, 'pass word'))).toBe('package')
+    await expect(unlockBytesWithPassword(bytes, 'wrong')).rejects.toMatchObject({ code: 'wrong_password' })
+  }, 60_000)
 })
 
 describe('the catalogue on the phone', () => {

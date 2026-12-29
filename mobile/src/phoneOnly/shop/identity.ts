@@ -2,6 +2,7 @@ import type { MeContext } from '@ims/shared'
 import {
   catalog,
   checkResetCode,
+  dummySecretHash,
   effectivePermissions,
   groupCode,
   hashNeedsUpgrade,
@@ -178,7 +179,7 @@ export async function checkSignIn(userName: string, password: string): Promise<S
   const wrong = new ShopError('The user name or password is wrong.')
   if (!row) {
     // The same slow work as a real check, so the answer's speed does not tell which user names exist.
-    await verifySecret(password, 'scrypt$14$8$1$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA')
+    await verifySecret(password, dummySecretHash())
     throw wrong
   }
   if (row.locked_until && Date.parse(row.locked_until) > Date.now()) throw new ShopError(`Too many wrong passwords. Try again after ${LOCK_MINUTES} minutes.`)

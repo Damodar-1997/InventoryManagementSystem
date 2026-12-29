@@ -1,6 +1,7 @@
 import {
   catalog,
   findPhoneCode,
+  hashNeedsUpgrade,
   hashSecret,
   LicenceError,
   lockWithPassword,
@@ -158,7 +159,10 @@ export async function setUpHost(password: string, githubToken: string, secretKey
 
 export async function unlockHost(password: string): Promise<boolean> {
   const stored = await SecureStore.getItemAsync(PASSWORD_KEY)
-  return !!stored && (await verifySecret(password, stored))
+  if (!stored || !(await verifySecret(password, stored))) return false
+  // An older (slow scrypt) hash is made again with the phone's fast PBKDF2, so the next unlock is quick.
+  if (hashNeedsUpgrade(stored)) await SecureStore.setItemAsync(PASSWORD_KEY, await hashSecret(password, randomBytes))
+  return true
 }
 
 export async function hostFingerprintOn(): Promise<boolean> {

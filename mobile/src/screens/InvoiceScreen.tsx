@@ -14,6 +14,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { useState } from 'react'
 import { FlatList, Linking, StyleSheet, Text, View } from 'react-native'
 import { useAuth } from '../authContext'
+import { BillDone } from '../BillDone'
 import { useBillingSetup, useMessaging } from '../billing'
 import { loadErrorOf, messageOf } from '../errors'
 import { useDebounced } from '../hooks'
@@ -28,8 +29,13 @@ const paymentBadge = { unpaid: { label: 'Unpaid', tone: 'danger' }, partial: { l
 /** A saved bill: what was sold, what was paid, and sending it to the customer. */
 export function InvoiceScreen({ route, navigation }: RootScreenProps<'Invoice'>) {
   const t = useT()
-  const { invoiceId, change } = route.params
+  const { invoiceId, change, justSaved } = route.params
   const { can } = useAuth()
+  const canBill = can({ feature: 'SALES', permission: 'sales.invoice.create' })
+  const nextBill = () => {
+    navigation.dispatch(StackActions.popToTop())
+    navigation.navigate('Tabs', { screen: 'Bill' })
+  }
   const invoice = useQuery({
     queryKey: ['sales', 'invoice', invoiceId],
     queryFn: () => api.getJson<InvoiceView>(`/api/v1/sales/invoices/${invoiceId}`),
@@ -43,7 +49,20 @@ export function InvoiceScreen({ route, navigation }: RootScreenProps<'Invoice'>)
   const cancelled = bill.status === 'cancelled'
   return (
     <Screen refreshing={invoice.isRefetching} onRefresh={can({ permission: 'sales.view' }) ? () => void invoice.refetch() : undefined}>
-      {change ? <Notice tone="success" message={t('Bill saved. Give back {amount} change.', { amount: formatMoney(change) })} /> : null}
+      {justSaved ? (
+        <>
+          <BillDone
+            title={bill.amountDue > 0 ? t('Bill saved') : t('Payment received')}
+            total={bill.grandTotal}
+            number={bill.invoiceNo}
+            note={bill.amountDue > 0 ? t('{amount} on credit', { amount: formatMoney(bill.amountDue) }) : bill.customerName}
+            change={change}
+          />
+          {canBill && <Button label={`${t('Next bill')} →`} onPress={nextBill} />}
+        </>
+      ) : change ? (
+        <Notice tone="success" message={t('Bill saved. Give back {amount} change.', { amount: formatMoney(change) })} />
+      ) : null}
       <Card>
         <View style={styles.head}>
           <Title>{bill.invoiceNo}</Title>
@@ -86,15 +105,7 @@ export function InvoiceScreen({ route, navigation }: RootScreenProps<'Invoice'>)
 
       {bill.canCancel && can({ feature: 'SALES', permission: 'sales.invoice.cancel' }) && <CancelBill key={bill.status} invoice={bill} />}
 
-      {can({ feature: 'SALES', permission: 'sales.invoice.create' }) && (
-        <Button
-          label={t('New bill')}
-          onPress={() => {
-            navigation.dispatch(StackActions.popToTop())
-            navigation.navigate('Tabs', { screen: 'Bill' })
-          }}
-        />
-      )}
+      {canBill && !justSaved && <Button label={t('New bill')} onPress={nextBill} />}
     </Screen>
   )
 }

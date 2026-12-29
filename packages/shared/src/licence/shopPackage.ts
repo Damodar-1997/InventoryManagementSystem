@@ -1,7 +1,7 @@
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate'
 import type { RandomBytes } from './bytes.ts'
 import { LicenceError } from './list.ts'
-import { DEFAULT_SCRYPT, lockBytesWithPassword, unlockBytesWithPassword, type ScryptSettings } from './secrets.ts'
+import { lockBytesWithPassword, unlockBytesWithPassword, type ScryptSettings } from './secrets.ts'
 
 /**
  * The shop package (design 10 §4.7a): the whole phone-only shop in one compressed file that can be imported on the
@@ -53,7 +53,7 @@ export function packagePasswordProblem(password: string): string | null {
 }
 
 /** Makes the package file. Pictures are stored as they are (JPEG is already compressed); the tables are deflated. */
-export async function packShop(data: ShopPackageData, password: string, random: RandomBytes, settings: ScryptSettings = DEFAULT_SCRYPT): Promise<Uint8Array> {
+export async function packShop(data: ShopPackageData, password: string, random: RandomBytes, settings?: ScryptSettings): Promise<Uint8Array> {
   const problem = packagePasswordProblem(password)
   if (problem) throw new LicenceError('bad_entry', problem)
   const inner: Zippable = {

@@ -22,7 +22,8 @@ export interface BillValue {
   billDiscount: number
   /** Sent with the bill so a retry after a network error is saved once (docs/design/04 §3). */
   transactionId: string
-  add: (product: SaleProduct, unitId?: string | null) => void
+  /** Adds `quantity` (default 1) of the product, to its line in that unit if there is one. */
+  add: (product: SaleProduct, unitId?: string | null, quantity?: number) => void
   setQuantity: (key: string, quantity: number) => void
   setDiscount: (key: string, percent: number) => void
   remove: (key: string) => void

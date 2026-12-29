@@ -17,6 +17,11 @@ import { LiveApp } from './src/phoneOnly/shop/phones/LiveApp'
 import { ShopApp } from './src/phoneOnly/shop/ShopApp'
 import { StartScreen } from './src/phoneOnly/StartScreen'
 import { Loading } from './src/ui'
+import { setNativePbkdf2 } from '@ims/shared/licence'
+import { nativePbkdf2Sha256 } from './modules/fast-kdf'
+
+// Passwords are checked with the phone's own fast PBKDF2 when this build has it (checked first against known answers).
+void setNativePbkdf2(nativePbkdf2Sha256)
 
 /** When the server says this user may no longer use the app (mobile app switched off, business suspended), sign out. */
 function endIfBlocked(error: unknown) {

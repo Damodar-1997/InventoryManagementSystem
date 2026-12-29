@@ -52,7 +52,9 @@ The owner answered these questions (2026-12-28):
 4. **Users and permissions on the phone** use the server's own rules and catalogue. The catalogue (features,
    permissions, built-in roles, plans) is written once in `packages/shared/src/catalog.json`; a server test compares
    it with `FeatureCatalog`, `PermissionCatalog`, `SystemRoles` and `FeaturePlanCatalog`.
-5. **Passwords and codes**: scrypt (N = 2¹⁴, r = 8, p = 1) with the settings stored next to each hash.
+5. **Passwords and codes**: scrypt (N = 2¹⁴, r = 8, p = 1) with the settings stored next to each hash. Changed by
+   [ADR 0023](0023-fast-password-check-on-phones.md): native PBKDF2-SHA256 where the phone has it, as scrypt in
+   JavaScript took 10+ seconds on a phone.
 6. **Libraries**: `@noble/curves`, `@noble/hashes`, `@noble/ciphers` (MIT, no dependencies, audited, pure JS). The
    licence code lives in `@ims/shared` under its own entry (`@ims/shared/licence`), so the website does not load it.
 7. **Stages** as in design §8. Stage 1 is the licence and both sides' foundation; the shop's data screens come in

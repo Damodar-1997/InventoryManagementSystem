@@ -26,7 +26,8 @@ export type RootStackParamList = {
   /** The bill being made: items, customer, discount, then payment. */
   Cart: undefined
   Payment: undefined
-  Invoice: { invoiceId: string; change?: number }
+  /** justSaved: opened right after payment (shows the tick, the change and Next bill first). */
+  Invoice: { invoiceId: string; change?: number; justSaved?: boolean }
   Invoices: undefined
   Scan: undefined
   /** A bill saved on the phone without internet. */

@@ -1,4 +1,4 @@
-import { hashSecret, lockWithPassword, unlockWithPassword, verifySecret } from '@ims/shared/licence'
+import { hashNeedsUpgrade, hashSecret, lockWithPassword, unlockWithPassword, verifySecret } from '@ims/shared/licence'
 import { File, Paths } from 'expo-file-system'
 import * as SecureStore from 'expo-secure-store'
 import * as Sharing from 'expo-sharing'
@@ -99,7 +99,8 @@ export async function makeBackup(userId: string, password: string): Promise<{ fi
   file.create()
   await file.write(locked)
 
-  if (!stored) await setShopMeta('backupPasswordHash', await hashSecret(password, randomBytes))
+  // The first backup sets the password; an older (slow scrypt) hash is made again with the fast PBKDF2.
+  if (!stored || hashNeedsUpgrade(stored)) await setShopMeta('backupPasswordHash', await hashSecret(password, randomBytes))
   await setShopMeta('lastBackupAt', backup.createdAt)
   await db.runAsync("INSERT INTO audit_log (id, at, user_id, action, details) VALUES (?, ?, ?, 'shop.backup_made', ?)", uuidv7(), backup.createdAt, userId, JSON.stringify({ fileName }))
 

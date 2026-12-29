@@ -2,7 +2,7 @@ import { formatMoney, type SaleProduct } from '@ims/shared'
 import { useNavigation } from '@react-navigation/native'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
-import { Alert, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native'
+import { Alert, Animated, FlatList, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native'
 import { useBill, useBillTotals, type BillLine } from '../billContext'
 import { browseSaleProducts, searchSaleProducts, useBillingSetup } from '../billing'
 import { loadErrorOf, messageOf } from '../errors'
@@ -11,6 +11,7 @@ import { ProductPicture } from '../ProductPicture'
 import { colors, font, radius, space } from '../theme'
 import { Button, Card, Empty, ErrorBox, Field, ListItem, ListScreen, Loading, Muted, Notice, Row, Screen, Segmented, Title } from '../ui'
 import { useKeyboardReveal } from '../keyboard'
+import { haptic } from '../haptics'
 import { setScanHandler } from '../scan'
 import { useOfflineSession } from '../authContext'
 import { useOnline } from '../offline/network'
@@ -33,6 +34,7 @@ export function BillScreen() {
   const [text, setText] = useState('')
   const [category, setCategory] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
+  const [holding, setHolding] = useState<SaleProduct | null>(null)
   const q = useDebounced(text.trim())
   const searching = q.length >= 2
   const online = useOnline()
@@ -64,13 +66,16 @@ export function BillScreen() {
     return map
   }, [bill.lines])
 
-  function addProduct(product: SaleProduct, unitId?: string | null) {
+  function addProduct(product: SaleProduct, unitId?: string | null, quantity = 1) {
     if (product.trackingMode === 'serial' && offline) {
+      haptic.warn()
       setMessage(t('{name} needs its serial numbers chosen, which needs the internet.', { name: product.name }))
       return
     }
     setMessage(product.available <= 0 ? t('{name} shows no stock. It is added; the server checks the stock when you save.', { name: product.name }) : null)
-    bill.add(product, unitId)
+    if (product.available <= 0) haptic.warn()
+    else haptic.tap()
+    bill.add(product, unitId, quantity)
   }
 
   function scan() {
@@ -148,7 +153,7 @@ export function BillScreen() {
           ))}
         </ScrollView>
       )}
-      {searching && <Muted>{t('Results for “{text}”', { text: q })}</Muted>}
+      {searching ? <Muted>{t('Results for “{text}”', { text: q })}</Muted> : <Muted>{t('Tap a product to add one. Hold it to type the quantity.')}</Muted>}
     </View>
   )
 
@@ -182,26 +187,83 @@ export function BillScreen() {
               width={tileWidth}
               line={line}
               onAdd={() => addProduct(item)}
+              onHold={() => {
+                haptic.select()
+                setHolding(item)
+              }}
               onQuantity={(quantity) => (line ? bill.setQuantity(line.key, quantity) : quantity > 0 && addProduct(item))}
             />
           )
         }}
       />
       {count > 0 && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${t('View bill')}, ${t(count === 1 ? '{n} item' : '{n} items', { n: count })}${result ? `, ${formatMoney(result.grandTotal)}` : ''}`}
-          onPress={() => navigation.navigate('Cart')}
-          style={({ pressed }) => [styles.bar, pressed && styles.pressed]}
-        >
-          <View style={styles.flex}>
-            <Text style={styles.barCount}>{t(count === 1 ? '{n} item' : '{n} items', { n: count })}</Text>
-            <Text style={styles.barTotal}>{result ? formatMoney(result.grandTotal) : '…'}</Text>
-          </View>
-          <Text style={styles.barAction}>{t('View bill')} ›</Text>
-        </Pressable>
+        <CartBar
+          count={count}
+          pieces={bill.lines.reduce((sum, l) => sum + l.quantity, 0)}
+          total={result?.grandTotal ?? null}
+          onOpen={() => navigation.navigate('Cart')}
+          onPay={() => navigation.navigate('Payment')}
+        />
+      )}
+      {holding && (
+        <QuantitySheet
+          product={holding}
+          line={lineFor.get(holding.id)}
+          onClose={() => setHolding(null)}
+          onDone={(quantity) => {
+            const line = lineFor.get(holding.id)
+            if (line) {
+              haptic.tap()
+              bill.setQuantity(line.key, quantity)
+            } else if (quantity > 0) addProduct(holding, null, quantity)
+            setHolding(null)
+          }}
+        />
       )}
     </ListScreen>
+  )
+}
+
+/**
+ * The bar that stays at the bottom while products are added: how many and the total (it bumps when it changes). Tapping
+ * the left part opens the bill (customer, discount); Take payment goes straight to payment for a walk-in customer.
+ */
+function CartBar({ count, pieces, total, onOpen, onPay }: { count: number; pieces: number; total: number | null; onOpen: () => void; onPay: () => void }) {
+  const t = useT()
+  const bump = useState(() => new Animated.Value(1))[0]
+  const shown = useState(() => new Animated.Value(0))[0]
+
+  useEffect(() => {
+    Animated.timing(shown, { toValue: 1, duration: 180, useNativeDriver: true }).start()
+  }, [shown])
+  useEffect(() => {
+    bump.setValue(1.08)
+    Animated.spring(bump, { toValue: 1, friction: 5, tension: 180, useNativeDriver: true }).start()
+  }, [pieces, bump])
+
+  const items = t(count === 1 ? '{n} item' : '{n} items', { n: count })
+  return (
+    <Animated.View style={[styles.bar, { opacity: shown, transform: [{ translateY: shown.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }] }]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${t('View bill')}, ${items}${total !== null ? `, ${formatMoney(total)}` : ''}`}
+        onPress={onOpen}
+        style={({ pressed }) => [styles.barLeft, pressed && styles.pressed]}
+        hitSlop={6}
+      >
+        <Text style={styles.barCount}>{items} · {t('View bill')} ›</Text>
+        <Animated.Text style={[styles.barTotal, { transform: [{ scale: bump }] }]}>{total !== null ? formatMoney(total) : '…'}</Animated.Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('Take payment')}
+        disabled={total === null}
+        onPress={onPay}
+        style={({ pressed }) => [styles.barPay, pressed && styles.pressed, total === null && styles.faded]}
+      >
+        <Text style={styles.barPayText}>{t('Take payment')} →</Text>
+      </Pressable>
+    </Animated.View>
   )
 }
 
@@ -213,12 +275,16 @@ function Chip({ label, active, onPress }: { label: string; active: boolean; onPr
   )
 }
 
-/** One product: its picture, name, price and stock. Add turns into − quantity + once it is on the bill. */
-function ProductTile({ product, width, line, onAdd, onQuantity }: {
+/**
+ * One product: its picture, name, price and stock. Tapping the tile adds one (it pops and the phone vibrates); holding
+ * it opens the quantity box. Once on the bill, the − quantity + row below changes it too.
+ */
+function ProductTile({ product, width, line, onAdd, onHold, onQuantity }: {
   product: SaleProduct
   width: number
   line: BillLine | undefined
   onAdd: () => void
+  onHold: () => void
   onQuantity: (quantity: number) => void
 }) {
   const t = useT()
@@ -227,11 +293,26 @@ function ProductTile({ product, width, line, onAdd, onQuantity }: {
   const decimals = (lineUnit ?? unit)?.decimals ?? 0
   const fix = (value: number) => Number(value.toFixed(decimals))
   const out = product.available <= 0
+  const scale = useState(() => new Animated.Value(1))[0]
+  const pop = () => {
+    scale.setValue(0.93)
+    Animated.spring(scale, { toValue: 1, friction: 4, tension: 160, useNativeDriver: true }).start()
+  }
 
   return (
-    <View style={[styles.tile, { width }, line && styles.tileOnBill]} accessibilityLabel={t('{name}, {price} per {unit}', { name: product.name, price: formatMoney(unit?.price ?? 0), unit: unit?.code ?? '' })}>
-      {/* The picture only shows the product: quantities change with + Add and the − / + row below, never by tapping it. */}
-      <View>
+    <Animated.View style={[styles.tile, { width, transform: [{ scale }] }, line && styles.tileOnBill]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('{name}, {price} per {unit}', { name: product.name, price: formatMoney(unit?.price ?? 0), unit: unit?.code ?? '' })}
+        accessibilityHint={t('Tap to add one. Hold to type the quantity.')}
+        onPress={() => {
+          pop()
+          onAdd()
+        }}
+        onLongPress={onHold}
+        delayLongPress={350}
+        android_ripple={{ color: colors.primarySoft }}
+      >
         <View>
           <ProductPicture productId={product.id} imageId={product.imageId} name={product.name} style={styles.picture} />
           {out && <Text style={styles.out}>{t('Out of stock')}</Text>}
@@ -251,7 +332,7 @@ function ProductTile({ product, width, line, onAdd, onQuantity }: {
           </Text>
           {!out && <Text style={styles.stock}>{t('{qty} in stock', { qty: product.available })}</Text>}
         </View>
-      </View>
+      </Pressable>
       <View style={styles.tileFoot}>
         {line ? (
           <View style={styles.qty}>
@@ -260,12 +341,84 @@ function ProductTile({ product, width, line, onAdd, onQuantity }: {
             <QtyButton label="+" name={product.name} onPress={() => onQuantity(fix(line.quantity + 1))} />
           </View>
         ) : (
-          <Pressable accessibilityRole="button" accessibilityLabel={t('Add {name} to the bill', { name: product.name })} onPress={onAdd} style={({ pressed }) => [styles.add, pressed && styles.pressed]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('Add {name} to the bill', { name: product.name })}
+            onPress={() => {
+              pop()
+              onAdd()
+            }}
+            onLongPress={onHold}
+            style={({ pressed }) => [styles.add, pressed && styles.pressed]}
+          >
             <Text style={styles.addText}>+ {t('Add')}</Text>
           </Pressable>
         )}
       </View>
-    </View>
+    </Animated.View>
+  )
+}
+
+/**
+ * The quantity box, opened by holding a product: type the quantity (0.5 kg) or tap a quick number. Slides up from the
+ * bottom, so the thumb reaches it. 0 or Remove takes the product off the bill.
+ */
+function QuantitySheet({ product, line, onClose, onDone }: { product: SaleProduct; line: BillLine | undefined; onClose: () => void; onDone: (quantity: number) => void }) {
+  const t = useT()
+  const unit = (line ? product.units.find((u) => u.unitId === line.unitId) : undefined) ?? product.units.find((u) => u.isDefault) ?? product.units[0]
+  const decimals = unit?.decimals ?? 0
+  const [text, setText] = useState(line ? String(line.quantity) : '')
+  const typed = Number(text.replace(',', '.'))
+  const valid = text.trim() !== '' && Number.isFinite(typed) && typed >= 0
+  const done = (quantity: number) => onDone(Number(quantity.toFixed(decimals)))
+
+  return (
+    <Modal visible transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+      {/* The pop-up is its own window: 'padding' keeps the box above the keyboard on Android too. */}
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
+      <Pressable style={styles.sheetBackdrop} onPress={onClose} accessibilityLabel={t('Close')} />
+      <View style={styles.sheet}>
+        <View style={styles.sheetHandle} />
+        <View style={styles.sheetHead}>
+          <ProductPicture productId={product.id} imageId={product.imageId} name={product.name} size="small" style={styles.lineImage} />
+          <View style={styles.flex}>
+            <Text style={styles.lineName} numberOfLines={2}>{product.name}</Text>
+            <Muted>{formatMoney(unit?.price ?? 0)} / {unit?.code}</Muted>
+          </View>
+        </View>
+        <Field
+          label={t('Quantity ({unit})', { unit: unit?.code ?? '' })}
+          value={text}
+          onChangeText={setText}
+          keyboardType={decimals > 0 ? 'decimal-pad' : 'number-pad'}
+          autoFocus
+          selectTextOnFocus
+          onSubmitEditing={() => valid && done(typed)}
+        />
+        <View style={styles.quick}>
+          {[1, 2, 3, 5, 10].map((n) => (
+            <Pressable
+              key={n}
+              accessibilityRole="button"
+              accessibilityLabel={t('{n} of {name}', { n, name: product.name })}
+              onPress={() => {
+                haptic.select()
+                done(n)
+              }}
+              style={({ pressed }) => [styles.quickChip, pressed && styles.pressed]}
+            >
+              <Text style={styles.quickText}>{n}</Text>
+            </Pressable>
+          ))}
+        </View>
+        {valid && unit ? <Muted>{t('Total {amount}', { amount: formatMoney(typed * unit.price) })}</Muted> : null}
+        <View style={styles.sheetActions}>
+          {line ? <Button label={t('Remove')} variant="outline" onPress={() => done(0)} style={styles.flex} /> : null}
+          <Button label={t('Done')} onPress={() => (valid ? done(typed) : onClose())} style={styles.flex} />
+        </View>
+      </View>
+      </KeyboardAvoidingView>
+    </Modal>
   )
 }
 
@@ -480,10 +633,12 @@ const styles = StyleSheet.create({
     left: space.lg,
     right: space.lg,
     bottom: space.lg,
-    minHeight: 60,
+    minHeight: 64,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: space.lg,
+    gap: space.md,
+    paddingLeft: space.lg,
+    paddingRight: space.sm,
     borderRadius: radius.md,
     backgroundColor: colors.primary,
     elevation: 6,
@@ -492,9 +647,19 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
   },
+  barLeft: { flex: 1, paddingVertical: space.sm },
   barCount: { color: colors.white, fontSize: font.small, opacity: 0.9 },
-  barTotal: { color: colors.white, fontSize: font.title, fontWeight: '700' },
-  barAction: { color: colors.white, fontSize: font.body, fontWeight: '700' },
+  barTotal: { color: colors.white, fontSize: font.title, fontWeight: '700', alignSelf: 'flex-start' },
+  barPay: { minHeight: 44, paddingHorizontal: space.lg, borderRadius: radius.sm, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  barPayText: { color: colors.primary, fontSize: font.body, fontWeight: '700' },
+  sheetBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' },
+  sheet: { gap: space.md, padding: space.lg, paddingBottom: space.xl, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, backgroundColor: colors.card },
+  sheetHandle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  sheetActions: { flexDirection: 'row', gap: space.sm },
+  quick: { flexDirection: 'row', gap: space.sm },
+  quickChip: { flex: 1, minHeight: 48, borderRadius: radius.md, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  quickText: { fontSize: font.title, fontWeight: '700', color: colors.primary },
   headRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   link: { color: colors.primary, fontWeight: '600', fontSize: font.body },
   more: { paddingVertical: space.sm },

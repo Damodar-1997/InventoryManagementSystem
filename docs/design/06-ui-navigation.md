@@ -106,3 +106,37 @@ More        → Sync status & queue (pending / conflicts / errors, "Sync now")
 ```
 
 The app is shown only to tenants with `MOBILE_APP`, and the offline bits only with `OFFLINE_BILLING`. Sign-in for a tenant without the feature says so clearly.
+
+### 6.1 Faster billing on the phone (2026-12-30)
+
+The first step of the phone UI redesign. The same screens serve server mode and the phone-only shop.
+
+- **Tap a product tile to add one.** The tile pops (React Native's own `Animated`, native driver) and the phone gives
+  a light vibration (`mobile/src/haptics.ts`, expo-haptics). A product with no stock still adds, with a warning
+  vibration and the old notice. **Holding a tile** opens a quantity sheet from the bottom: type the number (0.5 kg)
+  or tap 1 / 2 / 3 / 5 / 10; **Remove** takes it off. The − / + row under a tile on the bill stays.
+- **Cart bar** stays at the bottom: items and total (it bumps when it changes). Its left side opens the bill
+  (customer, discount); **Take payment →** goes straight to payment for a walk-in customer.
+- **Payment** slides up from the bottom (`animation: 'slide_from_bottom'`). The ways to pay are big buttons
+  (Cash, UPI, Card/Bank, Split, Credit); cash has quick amounts (Exact and the next round notes, e.g. ₹500), and the
+  change to give back is shown large. The money rules are unchanged.
+- **Bill saved:** a green tick pops in with the amount, bill number and change (`mobile/src/BillDone.tsx`), with
+  **Next bill →** first, then sending and cancelling as before. A bill saved without internet shows the same.
+- **Kept small and cool:** only expo-haptics is added (a few KB; a vibration of a few milliseconds, only on a tap). No
+  reanimated or gesture-handler. Animations run on the native side and stop when done.
+
+### 6.2 New Home on the phone (2026-12-30)
+
+`mobile/src/screens/HomeScreen.tsx`, shared by server mode and the phone-only shop; the same `/api/v1/dashboard` answer.
+
+- **Top card** (SIMS navy): greeting, shop, **today's sales** large, bills, and the change from yesterday (from
+  `salesTrends.daily`), green ▲ or red ▼.
+- **Quick buttons**, at most four, only what the user may do: New bill, Recent bills, Record stock, Add product,
+  Customers.
+- **Needs attention**: out of stock (with up to 3 names), running low, customer dues, and on the owner's phone the
+  products from staff phones waiting for approval (`attention` prop from `ShopWorkspace`). A green tick when empty.
+- **Last 7 days**: bars drawn with plain views (no chart library); tap a bar for that day.
+- Then week, month, profit and stock value, and the top 3 best sellers. The Everyone / Only mine switch stays.
+
+Next steps offered: icons, tab bar and SIMS colours; disappearing messages, loading placeholders, large text and dark
+mode.

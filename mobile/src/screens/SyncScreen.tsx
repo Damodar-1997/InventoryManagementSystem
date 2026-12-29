@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native'
 import { useAuth, useMe } from '../authContext'
+import { BillDone } from '../BillDone'
 import type { RootScreenProps } from '../navigation'
 import { fingerprintAvailable, fingerprintOn, hasPin, setFingerprint, setPin, validPin } from '../offline/lock'
 import { useOnline } from '../offline/network'
@@ -172,19 +173,14 @@ export function OfflineBillScreen({ route, navigation }: RootScreenProps<'Offlin
   const text = `${shop}\nBill ${number}\nTotal ${formatMoney(total)}\nThank you${customerName ? `, ${customerName}` : ''}!`
   return (
     <Screen>
-      <Card>
-        <Text style={styles.big}>{t('Saved on this phone')}</Text>
-        <Row label={t('Bill number')} value={number} strong />
-        <Row label={t('Total')} value={formatMoney(total)} strong />
-        {change ? <Text style={styles.change}>{t('Give back {amount}', { amount: formatMoney(change) })}</Text> : null}
-        <Notice tone="info" message={t('There is no internet now. The bill is sent to the server by itself when the internet is back. See More → Sync.')} />
-      </Card>
+      <BillDone title={t('Saved on this phone')} total={total} number={number} note={customerName} change={change} />
+      <Button label={`${t('Next bill')} →`} onPress={() => navigation.navigate('Tabs', { screen: 'Bill' })} />
       <Button
         label={t('Send on WhatsApp')}
         variant="outline"
         onPress={() => void Linking.openURL(whatsAppUrl(customerPhone ?? null, text))}
       />
-      <Button label={t('New bill')} onPress={() => navigation.navigate('Tabs', { screen: 'Bill' })} />
+      <Notice tone="info" message={t('There is no internet now. The bill is sent to the server by itself when the internet is back. See More → Sync.')} />
     </Screen>
   )
 }
@@ -197,6 +193,4 @@ const styles = StyleSheet.create({
   item: { gap: 2, paddingBottom: space.sm },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   switchLabel: { fontSize: font.body, color: colors.text },
-  big: { fontSize: font.big, fontWeight: '700', color: colors.success },
-  change: { fontSize: font.title, fontWeight: '700', color: colors.success },
 })
