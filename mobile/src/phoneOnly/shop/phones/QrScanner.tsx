@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { useT } from '../../../i18n'
 import type { RootStackParamList } from '../../../navigation'
-import { colors, font, space } from '../../../theme'
+import { colors, font, sheet, space } from '../../../theme'
 import { Button, ErrorBox, Loading, Muted, Screen } from '../../../ui'
 import { liveConfig, saveLiveConfig } from './live'
 import { saveSyncRole, syncRole } from './role'
@@ -20,7 +20,7 @@ export function QrScanner({ help, onScan, onCancel }: { help: string; onScan: (t
   const [error, setError] = useState<string | null>(null)
   const busy = useRef(false)
 
-  if (!permission) return <Loading />
+  if (!permission) return <Loading kind="spinner" />
   if (!permission.granted) {
     return (
       <Screen>
@@ -83,7 +83,7 @@ export function ScanQrScreen() {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = sheet({
   full: { flex: 1, backgroundColor: '#000' },
   title: { fontSize: font.title, fontWeight: '700', color: colors.text },
   frame: { position: 'absolute', top: '25%', left: '15%', right: '15%', aspectRatio: 1, borderWidth: 3, borderColor: colors.white, borderRadius: 12 },

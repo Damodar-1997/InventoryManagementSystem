@@ -4,7 +4,7 @@ import { NavigationContainer, useNavigation } from '@react-navigation/native'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { View } from 'react-native'
 import { AuthContext, type AuthValue } from '../../authContext'
 import { BillProvider } from '../../bill'
 import { useLanguage, useT } from '../../i18n'
@@ -21,7 +21,11 @@ import { AddProductScreen } from '../../screens/AddProductScreen'
 import { ProductScreen, ProductsScreen } from '../../screens/ProductsScreen'
 import { RecordStockScreen } from '../../screens/RecordStockScreen'
 import { ScanScreen } from '../../screens/ScanScreen'
-import { colors, space } from '../../theme'
+import { colors, sheet, space } from '../../theme'
+import { BillTabButton } from '../../tabBar'
+import { LookSettings } from '../../LookSettings'
+import { navTheme } from '../../navTheme'
+import { tabBarBase, tabIcon, useStockBadge } from '../../tabOptions'
 import { Badge, Button, Card, Chips, ErrorBox, Field, ListItem, Muted, Notice, Row, Screen, Title } from '../../ui'
 import { OpenOwnerSideLink } from '../ownerSwitch'
 import { TestOnlyShopCard } from '../testOnly'
@@ -54,8 +58,17 @@ import { ShopCategoriesScreen, ShopEditProductScreen, ShopSettingsScreen } from 
 const Stack = createNativeStackNavigator<RootStackParamList>()
 const Tab = createBottomTabNavigator<TabParamList>()
 
-function TabIcon({ symbol, color }: { symbol: string; color: string }) {
-  return <Text style={{ color, fontSize: 18, fontWeight: '700' }}>{symbol}</Text>
+/** On the owner's phone: how many products added on staff phones wait for approval (0 elsewhere). */
+function useWaitingCount(): number {
+  const session = useShopSession()
+  const approves = session.place === 'main' && session.can({ feature: 'PRODUCTS', permission: 'products.manage' })
+  const waiting = useQuery({
+    queryKey: ['shop', 'products', 'waiting'],
+    queryFn: () => api.getJson<WaitingProduct[]>('/api/v1/shop/products/waiting'),
+    enabled: approves,
+    staleTime: 60_000,
+  })
+  return approves ? (waiting.data?.length ?? 0) : 0
 }
 
 export function ShopWorkspace() {
@@ -108,7 +121,7 @@ export function ShopWorkspace() {
     <AuthContext.Provider value={auth}>
       <BillProvider>
         {place === 'main' ? <MainPhoneLink /> : null}
-        <NavigationContainer>
+        <NavigationContainer theme={navTheme}>
           <ShopStack />
         </NavigationContainer>
       </BillProvider>
@@ -120,19 +133,26 @@ function ShopTabs() {
   const t = useT()
   const session = useShopSession()
   const { can } = session
+  const stockBadge = useStockBadge()
+  const waiting = useWaitingCount()
+  // Bill sits in the middle as the round ₹ button.
   return (
-    <Tab.Navigator screenOptions={{ tabBarActiveTintColor: colors.primary, tabBarInactiveTintColor: colors.muted, headerTitleStyle: { fontWeight: '700' } }}>
-      <Tab.Screen name="Home" component={ShopHomeScreen} options={{ title: session.business?.displayName ?? t('Home'), tabBarLabel: t('Home'), tabBarIcon: ({ color }) => <TabIcon symbol="⌂" color={color} /> }} />
-      {can({ feature: 'SALES', permission: 'sales.invoice.create' }) && (
-        <Tab.Screen name="Bill" component={BillScreen} options={{ title: t('New bill'), tabBarLabel: t('Bill'), tabBarIcon: ({ color }) => <TabIcon symbol="₹" color={color} /> }} />
-      )}
+    <Tab.Navigator screenOptions={tabBarBase}>
+      <Tab.Screen name="Home" component={ShopHomeScreen} options={{ title: session.business?.displayName ?? t('Home'), tabBarLabel: t('Home'), tabBarIcon: tabIcon('home') }} />
       {can({ feature: 'PRODUCTS', permission: 'products.view' }) && (
-        <Tab.Screen name="Products" component={ProductsScreen} options={{ title: t('Products & stock'), tabBarLabel: t('Stock'), tabBarIcon: ({ color }) => <TabIcon symbol="▦" color={color} /> }} />
+        <Tab.Screen name="Products" component={ProductsScreen} options={{ title: t('Products & stock'), tabBarLabel: t('Stock'), tabBarIcon: tabIcon('stock'), tabBarBadge: stockBadge }} />
+      )}
+      {can({ feature: 'SALES', permission: 'sales.invoice.create' }) && (
+        <Tab.Screen
+          name="Bill"
+          component={BillScreen}
+          options={{ title: t('New bill'), tabBarLabel: t('Bill'), tabBarButton: (props) => <BillTabButton {...props} label={t('Bill')} /> }}
+        />
       )}
       {can({ feature: 'CUSTOMERS', permission: 'customers.view' }) && (
-        <Tab.Screen name="Customers" component={CustomersScreen} options={{ title: t('Customers'), tabBarIcon: ({ color }) => <TabIcon symbol="☺" color={color} /> }} />
+        <Tab.Screen name="Customers" component={CustomersScreen} options={{ title: t('Customers'), tabBarIcon: tabIcon('customers') }} />
       )}
-      <Tab.Screen name="More" component={ShopMoreScreen} options={{ title: t('More'), tabBarIcon: ({ color }) => <TabIcon symbol="≡" color={color} /> }} />
+      <Tab.Screen name="More" component={ShopMoreScreen} options={{ title: t('More'), tabBarIcon: tabIcon('more'), tabBarBadge: waiting || undefined }} />
     </Tab.Navigator>
   )
 }
@@ -179,16 +199,9 @@ function ShopHomeScreen() {
   const session = useShopSession()
   const navigation = useNavigation()
   // On the owner's phone: products added on staff phones that wait for approval show under "Needs attention".
-  const approves = session.place === 'main' && session.can({ feature: 'PRODUCTS', permission: 'products.manage' })
-  const waiting = useQuery({
-    queryKey: ['shop', 'products', 'waiting'],
-    queryFn: () => api.getJson<WaitingProduct[]>('/api/v1/shop/products/waiting'),
-    enabled: approves,
-    staleTime: 60_000,
-  })
-  const count = approves ? (waiting.data?.length ?? 0) : 0
+  const count = useWaitingCount()
   const attention: AttentionItem[] = count
-    ? [{ key: 'waiting', tone: 'warning', mark: '?', title: t('{n} new products wait for you', { n: count }), detail: t('Added on staff phones. Approve them to sell.'), onPress: () => navigation.navigate('ShopNewProducts') }]
+    ? [{ key: 'waiting', tone: 'warning', icon: 'clock', title: t('{n} new products wait for you', { n: count }), detail: t('Added on staff phones. Approve them to sell.'), onPress: () => navigation.navigate('ShopNewProducts') }]
     : []
   return (
     <View style={styles.flex}>
@@ -285,6 +298,8 @@ function ShopMoreScreen() {
         <Chips label={t('Language')} options={languages.map((l) => ({ value: l.code, label: l.name }))} value={language} onChange={(value) => void session.chooseLanguage(value)} />
         <Muted>{t('The language of the screens, for you only.')}</Muted>
       </Card>
+
+      <LookSettings />
 
       <Button
         label={t('Sign out')}
@@ -391,7 +406,7 @@ export function ForcedPasswordScreen() {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = sheet({
   flex: { flex: 1 },
   reminder: { paddingHorizontal: space.lg, paddingTop: space.sm, gap: space.sm },
 })

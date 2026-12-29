@@ -3,10 +3,13 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { NavigationContainer, useFocusEffect, useNavigation } from '@react-navigation/native'
 import { createNativeStackNavigator, type NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useCallback, useEffect, useState } from 'react'
-import { Switch, Text } from 'react-native'
+import { Switch } from 'react-native'
 import { useT } from '../../i18n'
 import { LanguageChooser } from '../../LanguageChooser'
+import { LookSettings } from '../../LookSettings'
+import { navTheme } from '../../navTheme'
 import { colors } from '../../theme'
+import { tabBarBase, tabIcon } from '../../tabOptions'
 import { Badge, Button, Card, Empty, ErrorBox, Field, ListItem, Loading, Muted, Notice, Row, Screen, Title } from '../../ui'
 import { useAppMode } from '../modeContext'
 import { MyShopCard, OpenMyShopLink } from '../ownerSwitch'
@@ -64,13 +67,13 @@ export function HostApp() {
     void hostIsSetUp().then(setSetUp)
   }, [])
 
-  if (setUp === null) return <Loading />
+  if (setUp === null) return <Loading kind="spinner" />
   // Stopped half-way through the set-up: start it again.
   if (!setUp) return <HostSetUpScreen onCancel={() => void setMode('start')} onDone={() => setSetUp(true)} />
   if (!unlocked) return <HostUnlock onUnlock={() => setUnlocked(true)} />
 
   return (
-    <NavigationContainer>
+    <NavigationContainer theme={navTheme}>
       <HostNavigator />
     </NavigationContainer>
   )
@@ -119,17 +122,13 @@ function HostUnlock({ onUnlock }: { onUnlock: () => void }) {
   )
 }
 
-function TabIcon({ symbol, color }: { symbol: string; color: string }) {
-  return <Text style={{ color, fontSize: 18, fontWeight: '700' }}>{symbol}</Text>
-}
-
 function HostTabs() {
   const t = useT()
   return (
-    <Tab.Navigator screenOptions={{ tabBarActiveTintColor: colors.primary, tabBarInactiveTintColor: colors.muted, headerTitleStyle: { fontWeight: '700' } }}>
-      <Tab.Screen name="Shops" component={ShopsScreen} options={{ title: t('Shops'), tabBarIcon: ({ color }) => <TabIcon symbol="▦" color={color} /> }} />
-      <Tab.Screen name="Plans" component={PlansScreen} options={{ title: t('Plans'), tabBarIcon: ({ color }) => <TabIcon symbol="☰" color={color} /> }} />
-      <Tab.Screen name="More" component={HostMoreScreen} options={{ title: t('More'), tabBarIcon: ({ color }) => <TabIcon symbol="≡" color={color} /> }} />
+    <Tab.Navigator screenOptions={tabBarBase}>
+      <Tab.Screen name="Shops" component={ShopsScreen} options={{ title: t('Shops'), tabBarIcon: tabIcon('businesses') }} />
+      <Tab.Screen name="Plans" component={PlansScreen} options={{ title: t('Plans'), tabBarIcon: tabIcon('bills') }} />
+      <Tab.Screen name="More" component={HostMoreScreen} options={{ title: t('More'), tabBarIcon: tabIcon('more') }} />
     </Tab.Navigator>
   )
 }
@@ -204,7 +203,7 @@ function ShopsScreen() {
     <Screen>
       <PublishBar />
       <Button label={t('Add shop')} onPress={() => navigation.navigate('Shop', { id: null })} />
-      {shops.length === 0 ? <Empty message={t('No shops yet. Ask a shop for its phone code, then add it here.')} /> : null}
+      {shops.length === 0 ? <Empty icon="businesses" message={t('No shops yet. Ask a shop for its phone code, then add it here.')} /> : null}
       <Card>
         {shops.map((shop) => {
           const status = statusOf(shop, t)
@@ -327,11 +326,13 @@ function HostMoreScreen() {
         ) : null}
       </Card>
 
-      <Card>{keys ? <AppValues keys={keys} /> : <Loading />}</Card>
+      <Card>{keys ? <AppValues keys={keys} /> : <Loading kind="lines" />}</Card>
 
       <Card>
         <LanguageChooser signedIn={false} />
       </Card>
+
+      <LookSettings />
 
       <MyShopCard />
     </Screen>

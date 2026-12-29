@@ -1,13 +1,14 @@
 import { GST_RATES, gstStates, type BusinessProfile, type CategoryView, type ProductDetail, type SalesSettings, type SaveProductRequest } from '@ims/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Switch, View, StyleSheet, Text } from 'react-native'
+import { Switch, View, Text } from 'react-native'
 import { fieldErrorsOf, messageOf } from '../../errors'
 import { useT } from '../../i18n'
+import { showToast } from '../../toastStore'
 import type { RootScreenProps } from '../../navigation'
 import { api } from '../../session'
-import { colors, font, space } from '../../theme'
-import { Button, Card, Chips, ErrorBox, Field, ListItem, Loading, Muted, Notice, Screen, Segmented, Title } from '../../ui'
+import { colors, font, sheet, space } from '../../theme'
+import { Button, Card, Chips, ErrorBox, Field, ListItem, Loading, Muted, Screen, Segmented, Title } from '../../ui'
 import { businessProfile, inventorySettings, salesSettings, updateBusinessProfile, updateGstProfile, updateInventorySettings, updateSalesSettings } from './admin'
 import { useShopSession } from './sessionContext'
 
@@ -52,9 +53,11 @@ export function ShopSettingsScreen() {
 }
 
 function useSaved() {
+  const t = useT()
   const queryClient = useQueryClient()
   const { session } = useActor()
   return () => {
+    showToast(t('Saved.'))
     void queryClient.invalidateQueries({ queryKey: ['shop', 'settings'] })
     void queryClient.invalidateQueries({ queryKey: ['sales', 'setup'] })
     void session.reload()
@@ -106,8 +109,7 @@ function BusinessCard({ profile }: { profile: BusinessProfile }) {
       <Field label={t('Phone')} value={values.phone} onChangeText={set('phone')} editable={edits} keyboardType="phone-pad" maxLength={20} />
       <Field label={t('E-mail')} value={values.email} onChangeText={set('email')} editable={edits} keyboardType="email-address" autoCapitalize="none" maxLength={200} />
       <ErrorBox message={save.error ? t(messageOf(save.error)) : null} />
-      {save.isSuccess && <Notice tone="success" message={t('Saved.')} />}
-      {edits && <Button label={t('Save shop details')} busy={save.isPending} onPress={() => save.mutate()} />}
+            {edits && <Button label={t('Save shop details')} busy={save.isPending} onPress={() => save.mutate()} />}
     </Card>
   )
 }
@@ -140,8 +142,7 @@ function GstCard({ profile }: { profile: BusinessProfile }) {
       <Field label={t('State code')} value={stateCode} onChangeText={setStateCode} editable={edits} keyboardType="number-pad" maxLength={2} hint={state ? state.name : t('Two numbers, e.g. 36 for Telangana. Taken from the GSTIN when there is one.')} />
       <Field label="PAN" value={pan} onChangeText={(v) => setPan(v.toUpperCase())} editable={edits} autoCapitalize="characters" maxLength={10} />
       <ErrorBox message={save.error ? t(messageOf(save.error)) : null} />
-      {save.isSuccess && <Notice tone="success" message={t('Saved.')} />}
-      {edits && <Button label={t('Save GST')} busy={save.isPending} onPress={() => save.mutate()} />}
+            {edits && <Button label={t('Save GST')} busy={save.isPending} onPress={() => save.mutate()} />}
     </Card>
   )
 }
@@ -164,8 +165,7 @@ function SalesCard({ settings }: { settings: SalesSettings }) {
       <Field label={t('Name for UPI (optional)')} value={asText(values.upiPayeeName)} onChangeText={(upiPayeeName) => setValues((v) => ({ ...v, upiPayeeName }))} editable={edits} />
       <Field label={t('Last line of WhatsApp messages (optional)')} value={asText(values.whatsAppFooter)} onChangeText={(whatsAppFooter) => setValues((v) => ({ ...v, whatsAppFooter }))} editable={edits} multiline />
       <ErrorBox message={save.error ? t(messageOf(save.error)) : null} />
-      {save.isSuccess && <Notice tone="success" message={t('Saved.')} />}
-      {edits && <Button label={t('Save billing settings')} busy={save.isPending} onPress={() => save.mutate()} />}
+            {edits && <Button label={t('Save billing settings')} busy={save.isPending} onPress={() => save.mutate()} />}
     </Card>
   )
 }
@@ -385,7 +385,7 @@ function EditProduct({ product, onDone }: { product: ProductDetail; onDone: () =
   )
 }
 
-const styles = StyleSheet.create({
+const styles = sheet({
   flex: { flex: 1 },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.xs },
   switchLabel: { fontSize: font.body, color: colors.text },

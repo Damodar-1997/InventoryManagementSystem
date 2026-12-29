@@ -1,17 +1,18 @@
 import { formatMoney, type SaleProduct } from '@ims/shared'
 import { useNavigation } from '@react-navigation/native'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useEffect, useMemo, useState } from 'react'
-import { Alert, Animated, FlatList, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Animated, FlatList, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native'
 import { useBill, useBillTotals, type BillLine } from '../billContext'
 import { browseSaleProducts, searchSaleProducts, useBillingSetup } from '../billing'
 import { loadErrorOf, messageOf } from '../errors'
 import { useDebounced } from '../hooks'
 import { ProductPicture } from '../ProductPicture'
-import { colors, font, radius, space } from '../theme'
-import { Button, Card, Empty, ErrorBox, Field, ListItem, ListScreen, Loading, Muted, Notice, Row, Screen, Segmented, Title } from '../ui'
+import { colors, font, radius, sheet, space } from '../theme'
+import { Button, Card, Empty, ErrorBox, Field, ListItem, ListScreen, Loading, Muted, Notice, Row, Screen, Segmented, TileSkeleton, Title } from '../ui'
 import { useKeyboardReveal } from '../keyboard'
 import { haptic } from '../haptics'
+import { Icon } from '../icons'
 import { setScanHandler } from '../scan'
 import { useOfflineSession } from '../authContext'
 import { useOnline } from '../offline/network'
@@ -51,6 +52,7 @@ export function BillScreen() {
     if (!warehouseId && first) setWarehouseId(first.id)
   }, [warehouseId, setWarehouseId, setupWarehouses])
 
+
   const products = useQuery({
     queryKey: searching ? ['sales', 'products', warehouseId, q, offline] : ['sales', 'browse', warehouseId, category, offline],
     queryFn: () => (searching ? searchSaleProducts(warehouseId!, q) : browseSaleProducts(warehouseId!, category)),
@@ -72,10 +74,13 @@ export function BillScreen() {
       setMessage(t('{name} needs its serial numbers chosen, which needs the internet.', { name: product.name }))
       return
     }
-    setMessage(product.available <= 0 ? t('{name} shows no stock. It is added; the server checks the stock when you save.', { name: product.name }) : null)
-    if (product.available <= 0) haptic.warn()
-    else haptic.tap()
-    bill.add(product, unitId, quantity)
+    setMessage(null)
+    // Stops at the stock (bill.tsx); when nothing more fits, a short message says so.
+    if (!bill.add(product, unitId, quantity)) {
+      haptic.warn()
+      return
+    }
+    haptic.tap()
   }
 
   function scan() {
@@ -104,7 +109,7 @@ export function BillScreen() {
   const items = products.data ?? []
   const tileWidth = (width - space.lg * 2 - gap) / 2
   const result = totals.result
-  const count = bill.lines.length
+  const count = bill.lines.filter((l) => l.quantity > 0).length
 
   const header = (
     <View style={styles.header}>
@@ -123,6 +128,9 @@ export function BillScreen() {
       )}
       <View style={styles.searchRow}>
         <View style={styles.flex}>
+          <View style={styles.searchIcon} pointerEvents="none">
+            <Icon name="search" size={18} color={colors.muted} />
+          </View>
           <TextInput
             accessibilityLabel={t('Search a product')}
             value={text}
@@ -138,11 +146,14 @@ export function BillScreen() {
           />
           {text !== '' && (
             <Pressable accessibilityRole="button" accessibilityLabel={t('Clear search')} onPress={() => setText('')} style={styles.clearSearch} hitSlop={8}>
-              <Text style={styles.clearSearchText}>✕</Text>
+              <Icon name="close" size={18} color={colors.muted} />
             </Pressable>
           )}
         </View>
-        <Button label={t('Scan')} onPress={scan} style={styles.scan} />
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Scan')} onPress={scan} style={({ pressed }) => [styles.scan, pressed && styles.pressed]}>
+          <Icon name="scan" size={22} color={colors.white} />
+          <Text style={styles.scanText}>{t('Scan')}</Text>
+        </Pressable>
       </View>
       {message && <Notice tone="warning" message={message} />}
       {categories.length > 0 && (
@@ -153,7 +164,7 @@ export function BillScreen() {
           ))}
         </ScrollView>
       )}
-      {searching ? <Muted>{t('Results for “{text}”', { text: q })}</Muted> : <Muted>{t('Tap a product to add one. Hold it to type the quantity.')}</Muted>}
+      {searching ? <Muted>{t('Results for “{text}”', { text: q })}</Muted> : <Muted>{t('Tap + Add under a product. Hold it to type the quantity.')}</Muted>}
     </View>
   )
 
@@ -172,11 +183,13 @@ export function BillScreen() {
         style={products.isPlaceholderData && styles.faded}
         ListEmptyComponent={
           products.isPending ? (
-            <Muted>{t('Loading products…')}</Muted>
+            <TileSkeleton width={tileWidth} />
           ) : products.error ? (
             <ErrorBox message={loadErrorOf(products.error)} />
+          ) : searching ? (
+            <Empty icon="search" message={t('No product matches.')} hint={t('Check the spelling, or scan the barcode.')} />
           ) : (
-            <Empty message={searching ? t('No product matches.') : t('No active products here yet. Add them on the web under Products.')} />
+            <Empty icon="stock" message={t('No active products here yet.')} hint={t('Add them on the web under Products.')} />
           )
         }
         renderItem={({ item }) => {
@@ -191,7 +204,7 @@ export function BillScreen() {
                 haptic.select()
                 setHolding(item)
               }}
-              onQuantity={(quantity) => (line ? bill.setQuantity(line.key, quantity) : quantity > 0 && addProduct(item))}
+              onQuantity={(quantity, typing) => (line ? bill.setQuantity(line.key, quantity, typing) : quantity > 0 && addProduct(item))}
             />
           )
         }}
@@ -276,8 +289,9 @@ function Chip({ label, active, onPress }: { label: string; active: boolean; onPr
 }
 
 /**
- * One product: its picture, name, price and stock. Tapping the tile adds one (it pops and the phone vibrates); holding
- * it opens the quantity box. Once on the bill, the − quantity + row below changes it too.
+ * One product: its picture, name, price and stock. Only "+ Add" adds it (it pops and the phone vibrates), so a tap
+ * while scrolling never adds by mistake; holding the tile opens the quantity box. Once on the bill, the − quantity +
+ * row below changes it.
  */
 function ProductTile({ product, width, line, onAdd, onHold, onQuantity }: {
   product: SaleProduct
@@ -285,7 +299,7 @@ function ProductTile({ product, width, line, onAdd, onHold, onQuantity }: {
   line: BillLine | undefined
   onAdd: () => void
   onHold: () => void
-  onQuantity: (quantity: number) => void
+  onQuantity: (quantity: number, typing?: boolean) => void
 }) {
   const t = useT()
   const unit = product.units.find((u) => u.isDefault) ?? product.units[0]
@@ -302,21 +316,15 @@ function ProductTile({ product, width, line, onAdd, onHold, onQuantity }: {
   return (
     <Animated.View style={[styles.tile, { width, transform: [{ scale }] }, line && styles.tileOnBill]}>
       <Pressable
-        accessibilityRole="button"
         accessibilityLabel={t('{name}, {price} per {unit}', { name: product.name, price: formatMoney(unit?.price ?? 0), unit: unit?.code ?? '' })}
-        accessibilityHint={t('Tap to add one. Hold to type the quantity.')}
-        onPress={() => {
-          pop()
-          onAdd()
-        }}
+        accessibilityHint={t('Hold to type the quantity.')}
         onLongPress={onHold}
         delayLongPress={350}
-        android_ripple={{ color: colors.primarySoft }}
       >
         <View>
           <ProductPicture productId={product.id} imageId={product.imageId} name={product.name} style={styles.picture} />
           {out && <Text style={styles.out}>{t('Out of stock')}</Text>}
-          {line && <Text style={styles.onBill}>{line.quantity}</Text>}
+          {!!line && line.quantity > 0 && <Text style={styles.onBill}>{line.quantity}</Text>}
         </View>
         <View style={styles.tileBody}>
           <Text style={styles.tileName} numberOfLines={2}>
@@ -435,8 +443,7 @@ export function CartScreen() {
   if (bill.lines.length === 0)
     return (
       <Screen>
-        <Empty message={t('The bill is empty.')} />
-        <Button label={t('Add products')} onPress={() => navigation.goBack()} />
+        <Empty icon="bill" message={t('The bill is empty.')} hint={t('Tap + Add under a product.')} action={{ label: t('Add products'), onPress: () => navigation.goBack() }} />
       </Screen>
     )
 
@@ -445,15 +452,7 @@ export function CartScreen() {
       <Card>
         <View style={styles.headRow}>
           <Title>{t('Items')}</Title>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() =>
-              Alert.alert(t('Clear the bill?'), t('All items on this bill will be removed.'), [
-                { text: t('Keep'), style: 'cancel' },
-                { text: t('Clear'), style: 'destructive', onPress: bill.clear },
-              ])
-            }
-          >
+          <Pressable accessibilityRole="button" hitSlop={8} onPress={bill.discard}>
             <Text style={styles.link}>{t('Clear')}</Text>
           </Pressable>
         </View>
@@ -474,7 +473,7 @@ export function CartScreen() {
                 <View style={styles.lineFoot}>
                   <View style={styles.qty}>
                     <QtyButton label="−" name={line.product.name} onPress={() => bill.setQuantity(line.key, Math.max(0, fix(line.quantity - 1)))} />
-                    <QtyInput value={line.quantity} decimals={unit?.decimals ?? 0} name={line.product.name} onChange={(q) => bill.setQuantity(line.key, q)} />
+                    <QtyInput value={line.quantity} decimals={unit?.decimals ?? 0} name={line.product.name} onChange={(q, typing) => bill.setQuantity(line.key, q, typing)} />
                     <QtyButton label="+" name={line.product.name} onPress={() => bill.setQuantity(line.key, fix(line.quantity + 1))} />
                   </View>
                   <Text style={styles.lineTotal}>{formatMoney(result?.lines[index]?.lineTotal ?? 0)}</Text>
@@ -546,22 +545,43 @@ export function CartScreen() {
   )
 }
 
-/** The quantity, typed (0.5 kg) or changed with − and +. Kept as typed until the person leaves the box; 0 removes the line. */
-function QtyInput({ value, decimals, name, wide, onChange }: { value: number; decimals: number; name: string; wide?: boolean; onChange: (quantity: number) => void }) {
+/**
+ * The quantity, typed (0.5 kg) or changed with − and +. Each change counts at once, so the corner number, the price and
+ * the total follow the box while typing (and stop at the stock, bill.tsx). A cleared box (or 0) counts as 0 until the
+ * person leaves the box: then 0 removes the line (with Undo) and an empty box puts the quantity from before back.
+ */
+function QtyInput({ value, decimals, name, wide, onChange }: { value: number; decimals: number; name: string; wide?: boolean; onChange: (quantity: number, typing?: boolean) => void }) {
   const t = useT()
   const [text, setText] = useState<string | null>(null)
+  const before = useRef(value)
   const reveal = useKeyboardReveal()
+  const parse = (raw: string) => {
+    const typed = Number(raw.replace(',', '.'))
+    return raw.trim() !== '' && Number.isFinite(typed) && typed >= 0 ? Number(typed.toFixed(decimals)) : null
+  }
+  const type = (raw: string) => {
+    if (text === null && value > 0) before.current = value
+    setText(raw)
+    const typed = parse(raw)
+    if (raw.trim() === '' || typed === 0) {
+      if (value !== 0) onChange(0, true)
+    } else if (typed !== null && typed !== value) onChange(typed, true)
+  }
   const commit = () => {
     if (text === null) return
-    const typed = Number(text.replace(',', '.'))
-    if (Number.isFinite(typed) && typed >= 0) onChange(Number(typed.toFixed(decimals)))
+    const typed = parse(text)
+    if (typed === 0) onChange(0)
+    else if (typed === null && value === 0) onChange(before.current)
     setText(null)
   }
+  // What was typed, unless the bill holds another number for it (stopped at the stock): then that number.
+  const typed = text === null ? null : parse(text)
+  const shown = text === null || (typed !== null && typed > 0 && typed !== value) ? String(value) : text
   return (
     <TextInput
       accessibilityLabel={t('Quantity of {name}', { name })}
-      value={text ?? String(value)}
-      onChangeText={setText}
+      value={shown}
+      onChangeText={type}
       onEndEditing={commit}
       onSubmitEditing={commit}
       onFocus={reveal}
@@ -586,7 +606,7 @@ function QtyButton({ label, name, onPress }: { label: string; name: string; onPr
   )
 }
 
-const styles = StyleSheet.create({
+const styles = sheet({
   flex: { flex: 1 },
   pressed: { opacity: 0.6 },
   faded: { opacity: 0.6 },
@@ -598,6 +618,7 @@ const styles = StyleSheet.create({
   search: {
     minHeight: 48,
     paddingHorizontal: space.md,
+    paddingLeft: 40,
     paddingRight: 40,
     borderRadius: radius.md,
     borderWidth: 1,
@@ -607,8 +628,9 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   clearSearch: { position: 'absolute', right: 12, top: 0, bottom: 0, justifyContent: 'center' },
-  clearSearchText: { fontSize: 16, color: colors.muted },
-  scan: { minWidth: 80 },
+  searchIcon: { position: 'absolute', left: 12, top: 0, bottom: 0, justifyContent: 'center', zIndex: 1 },
+  scan: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space.md, borderRadius: radius.md, backgroundColor: colors.primary },
+  scanText: { color: colors.white, fontSize: font.body, fontWeight: '700' },
   chips: { gap: space.sm, paddingRight: space.lg },
   chip: { minHeight: 40, paddingHorizontal: space.lg, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, justifyContent: 'center' },
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },

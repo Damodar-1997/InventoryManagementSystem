@@ -10,7 +10,7 @@ import { useDebounced } from '../hooks'
 import { ProductPicture } from '../ProductPicture'
 import type { RootScreenProps } from '../navigation'
 import { api } from '../session'
-import { space } from '../theme'
+import { colors, sheet, space } from '../theme'
 import { Badge, Button, Card, Empty, ErrorBox, Field, ListItem, Loading, Muted, Row, Screen, Segmented, Title, ListScreen } from '../ui'
 import { setScanHandler } from '../scan'
 import { allowedStockChanges } from '../stock'
@@ -96,7 +96,7 @@ export function ProductsScreen() {
         onRefresh={() => void list.refetch()}
         onEndReached={() => list.hasNextPage && !list.isFetchingNextPage && void list.fetchNextPage()}
         onEndReachedThreshold={0.5}
-        ListEmptyComponent={list.isPending ? <Loading /> : <Empty message="No products found." />}
+        ListEmptyComponent={list.isPending ? <Loading /> : <Empty icon="stock" message="No products found." />}
         renderItem={({ item }) => {
           if ('productId' in item) {
             const badge = levelBadge[item.level]
@@ -203,14 +203,14 @@ export function ProductScreen({ route }: RootScreenProps<'Product'>) {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = sheet({
   flex: { flex: 1 },
   filters: { padding: space.lg, paddingBottom: space.sm, gap: space.sm },
   actions: { flexDirection: 'row', gap: space.sm },
   searchRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm },
   scan: { minWidth: 80 },
   list: { paddingHorizontal: space.lg, paddingBottom: space.xl * 2 },
-  thumb: { width: 52, height: 52, borderRadius: 8, borderWidth: StyleSheet.hairlineWidth, borderColor: '#e5e7eb' },
+  thumb: { width: 52, height: 52, borderRadius: 8, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   picture: { width: '100%', height: 200, borderRadius: 12, marginBottom: space.sm },
   stockHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
 })

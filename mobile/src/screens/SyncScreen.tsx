@@ -2,7 +2,7 @@ import { formatDateTime, formatMoney, whatsAppUrl } from '@ims/shared'
 import { useNavigation } from '@react-navigation/native'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native'
+import { Linking, Pressable, Switch, Text, View } from 'react-native'
 import { useAuth, useMe } from '../authContext'
 import { BillDone } from '../BillDone'
 import type { RootScreenProps } from '../navigation'
@@ -10,7 +10,7 @@ import { fingerprintAvailable, fingerprintOn, hasPin, setFingerprint, setPin, va
 import { useOnline } from '../offline/network'
 import { recentRows, type OutboxRow } from '../offline/outbox'
 import { syncNow, useSyncState } from '../offline/sync'
-import { colors, font, radius, space } from '../theme'
+import { colors, font, radius, sheet, space } from '../theme'
 import { Badge, Button, Card, Empty, ErrorBox, Field, ListItem, Muted, Notice, Row, Screen, Title } from '../ui'
 import { useT } from '../i18n'
 
@@ -80,7 +80,7 @@ export function SyncScreen() {
       <Card>
         <Title>Made on this phone</Title>
         {!rows.data || rows.data.length === 0 ? (
-          <Empty message="Nothing made offline yet." />
+          <Empty icon="offline" message="Nothing made offline yet." />
         ) : (
           rows.data.map((row) => <OutboxItem key={row.id} row={row} />)
         )}
@@ -185,7 +185,7 @@ export function OfflineBillScreen({ route, navigation }: RootScreenProps<'Offlin
   )
 }
 
-const styles = StyleSheet.create({
+const styles = sheet({
   badge: { marginRight: space.md, paddingHorizontal: space.sm, paddingVertical: 4, borderRadius: radius.sm },
   info: { backgroundColor: colors.primarySoft },
   warning: { backgroundColor: colors.warningSoft },

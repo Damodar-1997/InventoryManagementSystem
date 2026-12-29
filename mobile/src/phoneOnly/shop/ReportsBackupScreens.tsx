@@ -57,7 +57,7 @@ export function ShopReportsScreen() {
         {formatDate(range.from)} – {formatDate(range.to)}
       </Muted>
       <ErrorBox message={report.error ? messageOf(report.error) : null} />
-      {report.isPending && <Loading />}
+      {report.isPending && <Loading kind="lines" />}
       {r?.sales && (
         <Card>
           <Title>{t('Sales')}</Title>

@@ -169,7 +169,7 @@ function LiveProvider({ children }: { children: ReactNode }) {
 
 function LiveGate() {
   const session = useShopSession()
-  if (session.status === 'starting') return <Loading />
+  if (session.status === 'starting') return <Loading kind="spinner" />
   if (session.status === 'signedIn' && session.context) {
     if (session.user?.mustChangePassword) return <ForcedPasswordScreen />
     return <ShopWorkspace key={session.user?.id} />

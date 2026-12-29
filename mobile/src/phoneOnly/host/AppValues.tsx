@@ -1,6 +1,6 @@
-import { StyleSheet, Text } from 'react-native'
+import { Text } from 'react-native'
 import { useT } from '../../i18n'
-import { colors, font } from '../../theme'
+import { colors, font, sheet } from '../../theme'
 import { Button, Muted, Title } from '../../ui'
 import { shareText } from '../platform'
 import type { HostKeys } from './store'
@@ -25,6 +25,6 @@ export function AppValues({ keys }: { keys: HostKeys }) {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = sheet({
   code: { fontFamily: 'monospace', fontSize: font.small, color: colors.text, backgroundColor: colors.background, padding: 8 },
 })

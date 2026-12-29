@@ -17,6 +17,9 @@ import { LiveApp } from './src/phoneOnly/shop/phones/LiveApp'
 import { ShopApp } from './src/phoneOnly/shop/ShopApp'
 import { StartScreen } from './src/phoneOnly/StartScreen'
 import { Loading } from './src/ui'
+import { navTheme } from './src/navTheme'
+import { isDark } from './src/theme'
+import { ToastHost } from './src/toast'
 import { setNativePbkdf2 } from '@ims/shared/licence'
 import { nativePbkdf2Sha256 } from './modules/fast-kdf'
 
@@ -54,14 +57,15 @@ export default function App() {
       <AppModeProvider>
         <ModeGate />
       </AppModeProvider>
-      <StatusBar style="dark" />
+      <ToastHost />
+      <StatusBar style={isDark ? 'light' : 'dark'} />
     </SafeAreaProvider>
   )
 }
 
 function ModeGate() {
   const { mode } = useAppMode()
-  if (mode === null) return <Loading />
+  if (mode === null) return <Loading kind="spinner" />
   if (mode === 'shop') return <ShopApp />
   if (mode === 'host') return <HostApp />
   if (mode === 'live') return <LiveApp />
@@ -70,7 +74,7 @@ function ModeGate() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <BillProvider>
-          <NavigationContainer>
+          <NavigationContainer theme={navTheme}>
             <RootNavigator />
           </NavigationContainer>
         </BillProvider>

@@ -27,14 +27,14 @@ import { useNavigation } from '@react-navigation/native'
 import { Image } from 'expo-image'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Alert, FlatList, StyleSheet, Switch, Text, View } from 'react-native'
+import { Alert, FlatList, Switch, Text, View } from 'react-native'
 import { useAuth, useMe } from '../authContext'
 import { loadErrorOf, messageOf } from '../errors'
 import { useDebounced } from '../hooks'
 import type { RootScreenProps } from '../navigation'
 import { pickPicture, type PictureSource, uploadBusinessLogo } from '../pictures'
 import { api } from '../session'
-import { colors, font, space } from '../theme'
+import { colors, font, sheet, space } from '../theme'
 import { Badge, type BadgeTone, Button, Card, Chips, Empty, ErrorBox, Field, ListItem, ListScreen, Loading, Muted, Notice, Row, Screen, Title } from '../ui'
 
 /*
@@ -64,7 +64,7 @@ export function PlatformHomeScreen() {
   const navigation = useNavigation()
   const dashboard = useQuery({ queryKey: ['platform', 'dashboard'], queryFn: () => api.getJson<PlatformDashboard>('/api/v1/platform/dashboard') })
   const data = dashboard.data
-  if (dashboard.isPending) return <Loading />
+  if (dashboard.isPending) return <Loading kind="home" />
 
   const open = (t: TenantSummary) => navigation.navigate('Business', { tenantId: t.id, name: t.displayName })
   return (
@@ -174,7 +174,7 @@ export function BusinessesScreen() {
         onRefresh={() => void list.refetch()}
         onEndReached={() => list.hasNextPage && !list.isFetchingNextPage && void list.fetchNextPage()}
         onEndReachedThreshold={0.5}
-        ListEmptyComponent={list.isPending ? <Loading /> : <Empty message="No business found." />}
+        ListEmptyComponent={list.isPending ? <Loading /> : <Empty icon="businesses" message="No business found." />}
         renderItem={({ item }) => (
           <ListItem
             title={item.displayName}
@@ -575,7 +575,7 @@ export function SystemScreen() {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = sheet({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   figure: { flexBasis: '47%', flexGrow: 1, backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.border, padding: space.md, gap: 2 },
   figureLabel: { fontSize: font.small, color: colors.muted },

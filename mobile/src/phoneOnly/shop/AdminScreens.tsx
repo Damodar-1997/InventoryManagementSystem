@@ -5,7 +5,7 @@ import { Alert, Pressable, StyleSheet, Text, View } from 'react-native'
 import { messageOf } from '../../errors'
 import { useT } from '../../i18n'
 import type { RootScreenProps } from '../../navigation'
-import { colors, font, radius, space } from '../../theme'
+import { colors, font, radius, sheet, space } from '../../theme'
 import { Badge, Button, Card, Empty, ErrorBox, Field, ListItem, Loading, Muted, Notice, Screen, Segmented, Title } from '../../ui'
 import {
   createRole,
@@ -159,7 +159,7 @@ function NewUser({ onSaved }: { onSaved: (user: UserDetail) => void }) {
       </Card>
       <Card>
         <Title>{t('Roles')}</Title>
-        {roles.data ? <RolePicker roles={roles.data} chosen={chosen} onChange={setChosen} /> : <Loading />}
+        {roles.data ? <RolePicker roles={roles.data} chosen={chosen} onChange={setChosen} /> : <Loading kind="lines" />}
       </Card>
       <ErrorBox message={save.error ? t(messageOf(save.error)) : null} />
       <Button label={t('Add user')} busy={save.isPending} disabled={!fullName.trim() || !userName.trim() || !password || chosen.size === 0} onPress={() => save.mutate()} />
@@ -452,7 +452,7 @@ function RoleEditor({ role, copy, onDone, onCopy }: { role: RoleView | null; cop
   )
 }
 
-const styles = StyleSheet.create({
+const styles = sheet({
   flex: { flex: 1 },
   disabled: { opacity: 0.6 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },

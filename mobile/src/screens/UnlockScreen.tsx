@@ -1,10 +1,10 @@
 import { formatDateTime } from '@ims/shared'
 import { useEffect, useState } from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { Text, View } from 'react-native'
 import { useAuth } from '../authContext'
 import { fingerprintOn } from '../offline/lock'
 import { endSession } from '../session'
-import { colors, font, space } from '../theme'
+import { colors, font, sheet, space } from '../theme'
 import { Button, ErrorBox, Field, Muted, Screen } from '../ui'
 
 /** No internet when the app opened: the PIN (or fingerprint) opens it with the access saved at the last sign-in. */
@@ -52,7 +52,7 @@ export function UnlockScreen() {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = sheet({
   head: { gap: space.xs, marginTop: space.xl },
   title: { fontSize: font.big, fontWeight: '700', color: colors.text },
 })

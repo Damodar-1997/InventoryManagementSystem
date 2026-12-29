@@ -20,7 +20,7 @@ import { loadErrorOf, messageOf } from '../errors'
 import { useDebounced } from '../hooks'
 import type { RootScreenProps } from '../navigation'
 import { api } from '../session'
-import { colors, font, space } from '../theme'
+import { colors, font, sheet, space } from '../theme'
 import { Badge, Button, Card, Chips, Empty, ErrorBox, Field, ListItem, Loading, Muted, Notice, Row, Screen, Segmented, Title, ListScreen } from '../ui'
 import { useT } from '../i18n'
 
@@ -245,7 +245,7 @@ export function InvoicesScreen({ navigation }: RootScreenProps<'Invoices'>) {
         onRefresh={() => void list.refetch()}
         onEndReached={() => list.hasNextPage && !list.isFetchingNextPage && void list.fetchNextPage()}
         onEndReachedThreshold={0.5}
-        ListEmptyComponent={list.isPending ? <Loading /> : <Empty message={t('No bills found.')} />}
+        ListEmptyComponent={list.isPending ? <Loading /> : <Empty icon="bills" message={t('No bills found.')} />}
         renderItem={({ item }) => (
           <ListItem
             title={`${item.invoiceNo} · ${formatMoney(item.grandTotal)}`}
@@ -265,7 +265,7 @@ export function InvoicesScreen({ navigation }: RootScreenProps<'Invoices'>) {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = sheet({
   flex: { flex: 1 },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   line: { flexDirection: 'row', gap: space.sm, paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },

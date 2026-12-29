@@ -81,6 +81,7 @@ Status: **Draft for review** · Covers item 14 of the First Task.
 | expo-image-picker, expo-image-manipulator | Take or choose a product picture on the phone, made smaller before upload | MIT |
 | expo-device | Phone model name (Phones list) | MIT |
 | expo-haptics | A short vibration when a product is added or a bill is saved | MIT |
+| lucide-react-native | The app's icons, the same set as the website (each icon imported on its own) | ISC |
 | expo-print, expo-sharing | Print / share PDF | MIT |
 | expo-network | Connectivity events | MIT |
 | TanStack Query, Zod, decimal.js, packages/shared | Shared with web | MIT |

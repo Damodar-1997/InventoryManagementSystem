@@ -2,7 +2,7 @@ import { formatMoney, type CustomerPick } from '@ims/shared'
 import { useNavigation } from '@react-navigation/native'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { FlatList, StyleSheet, View } from 'react-native'
+import { FlatList, View } from 'react-native'
 import { useAuth, useMe } from '../authContext'
 import { useBill } from '../billContext'
 import { useBillingSetup } from '../billing'
@@ -12,7 +12,7 @@ import { addOfflineCustomer, saveOfflinePayment } from '../offline/actions'
 import { localCustomer, searchLocalCustomers, toPick } from '../offline/store'
 import { useSyncState } from '../offline/sync'
 import { newTransactionId } from '../session'
-import { space } from '../theme'
+import { sheet, space } from '../theme'
 import { Badge, Button, Card, Empty, ErrorBox, Field, ListItem, Loading, Muted, Notice, Row, Screen, Segmented, Title, ListScreen } from '../ui'
 import { useT } from '../i18n'
 
@@ -43,7 +43,7 @@ export function OfflineCustomersList() {
         data={list.data ?? []}
         keyExtractor={(row) => row.id}
         contentContainerStyle={styles.list}
-        ListEmptyComponent={list.isPending ? <Loading /> : <Empty message="No customers found." />}
+        ListEmptyComponent={list.isPending ? <Loading /> : <Empty icon="customers" message="No customers found." />}
         renderItem={({ item }) => (
           <ListItem
             title={item.name}
@@ -195,7 +195,7 @@ export function OfflinePickCustomer({ onPicked }: { onPicked: () => void }) {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = sheet({
   filters: { padding: space.lg, paddingBottom: space.sm, gap: space.sm },
   list: { paddingHorizontal: space.lg, paddingBottom: space.xl * 2 },
 })

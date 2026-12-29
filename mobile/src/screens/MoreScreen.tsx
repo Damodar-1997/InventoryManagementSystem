@@ -7,6 +7,7 @@ import { useSyncState } from '../offline/sync'
 import { Button, Card, ListItem, Muted, Row, Screen, Title } from '../ui'
 import { useT } from '../i18n'
 import { LanguageChooser } from '../LanguageChooser'
+import { LookSettings } from '../LookSettings'
 
 /** The signed-in person and business, recent bills, and signing out. */
 export function MoreScreen() {
@@ -32,6 +33,8 @@ export function MoreScreen() {
         <LanguageChooser signedIn />
         <Muted>{t('The language of the screens, for you only. It is the same on the website and the phone app.')}</Muted>
       </Card>
+
+      <LookSettings />
 
       {me.user.isPlatformAdmin && (
         <Card>

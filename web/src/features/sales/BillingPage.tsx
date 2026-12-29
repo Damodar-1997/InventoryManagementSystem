@@ -7,6 +7,7 @@ import {
   type CustomerPick,
   type CustomerView,
   type InvoiceView,
+  maxLineQuantity,
   type MessagingStatus,
   type SaleCategory,
   type SaleProduct,
@@ -91,6 +92,18 @@ const number = (value: string) => {
 
 const defaultUnit = (product: SaleProduct) => product.units.find((u) => u.isDefault) ?? product.units[0]!
 
+/**
+ * What a quantity box keeps of what was typed: digits only, plus one decimal point (a comma counts as one) and at most
+ * as many decimals as the unit allows (kg: 0.5). Letters and other signs never go in.
+ */
+function numericQuantity(typed: string, decimals: number): string {
+  const digits = typed.replace(',', '.').replace(/[^\d.]/g, '')
+  if (decimals <= 0) return digits.replace(/\./g, '')
+  const point = digits.indexOf('.')
+  if (point < 0) return digits
+  return `${digits.slice(0, point)}.${digits.slice(point + 1).replace(/\./g, '').slice(0, decimals)}`
+}
+
 const shortcuts = 'Add products from the tiles, or: F2 search/scan · Enter add · +/− quantity · F4 customer · F6 discount · F8 pay · F12 save · Esc clear'
 
 function Counter({ setup }: { setup: BillingSetup }) {
@@ -123,6 +136,18 @@ function Counter({ setup }: { setup: BillingSetup }) {
   const [saved, setSaved] = useState<{ invoice: InvoiceView; change: number; email: string | null } | null>(null)
   const [printFormat, setPrintFormat] = useState<PrintFormat>(savedPrintFormat)
   const priceEditable = setup.canOverridePrice || setup.settings.allowPriceEdit
+  // A quantity never goes above the stock (packages/shared stockLimit.ts).
+  const [stockNote, setStockNote] = useState<string | null>(null)
+  const maxFor = (all: CartLine[], line: { key: string | null; product: SaleProduct; unitId: string; batchId: string }) =>
+    maxLineQuantity(
+      line.product,
+      { key: line.key, unitId: line.unitId, batchId: line.batchId || null },
+      all.map((l) => ({ key: l.key, productId: l.product.id, unitId: l.unitId, batchId: l.batchId || null, quantity: number(l.quantity) })),
+    )
+  const stockText = (product: SaleProduct, unitId: string, max: number) =>
+    max <= 0
+      ? t('{name} is out of stock.', { name: product.name })
+      : t('Only {qty} {unit} of {name} in stock.', { qty: formatQty(max, 3), unit: product.units.find((u) => u.unitId === unitId)?.code ?? '', name: product.name })
 
   // ---- Totals: the same calculation as the server (packages/shared bill.ts) ----
   const interstate = setup.chargeTax && !!customer?.stateCode && !!setup.sellerStateCode && customer.stateCode !== setup.sellerStateCode
@@ -225,6 +250,7 @@ function Counter({ setup }: { setup: BillingSetup }) {
     setAutoFill(false)
     setShowOther(false)
     setPaying(false)
+    setStockNote(null)
     setTxnId(newTransactionId())
   }
 
@@ -371,18 +397,52 @@ function Counter({ setup }: { setup: BillingSetup }) {
     const unit = product.units.find((u) => u.unitId === unitId) ?? defaultUnit(product)
     const existing = lines.find((l) => l.product.id === product.id && l.unitId === unit.unitId && l.price === null && !l.batchId)
     if (existing) {
-      setLines(lines.map((l) => (l === existing ? { ...l, quantity: String(round3(number(l.quantity) + 1)) } : l)))
+      const next = round3(number(existing.quantity) + 1)
+      const max = maxFor(lines, existing)
       setSelected(existing.key)
+      if (next > max) {
+        setStockNote(stockText(product, existing.unitId, max))
+        return
+      }
+      setLines(lines.map((l) => (l === existing ? { ...l, quantity: String(next) } : l)))
+      setStockNote(null)
+      return
+    }
+    const max = maxFor(lines, { key: null, product, unitId: unit.unitId, batchId: '' })
+    if (max <= 0) {
+      setStockNote(stockText(product, unit.unitId, max))
       return
     }
     const key = crypto.randomUUID()
-    setLines([...lines, { key, product, unitId: unit.unitId, batchId: '', quantity: '1', price: null, discount: '' }])
+    // Less than one left (0.5 kg): the line starts with what is left.
+    setLines([...lines, { key, product, unitId: unit.unitId, batchId: '', quantity: String(Math.min(1, max)), price: null, discount: '' }])
     setSelected(key)
+    setStockNote(null)
   }
 
-  const update = (key: string, change: Partial<CartLine>) => setLines((all) => all.map((l) => (l.key === key ? { ...l, ...change } : l)))
-  const step = (key: string, by: number) =>
-    setLines((all) => all.map((l) => (l.key === key ? { ...l, quantity: String(Math.max(1, round3(number(l.quantity) + by))) } : l)))
+  const update = (key: string, change: Partial<CartLine>) => {
+    const line = lines.find((l) => l.key === key)
+    if (!line) return
+    let next = { ...line, ...change }
+    if (change.quantity !== undefined) {
+      const unit = next.product.units.find((u) => u.unitId === next.unitId) ?? defaultUnit(next.product)
+      next = { ...next, quantity: numericQuantity(change.quantity, unit.decimals) }
+    }
+    if ('quantity' in change || 'unitId' in change || 'batchId' in change) {
+      const max = maxFor(lines, next)
+      if (number(next.quantity) > max) {
+        setStockNote(stockText(next.product, next.unitId, max))
+        // No stock at all in the new unit or batch: keep the line as it was.
+        if (max <= 0) return
+        next = { ...next, quantity: String(max) }
+      } else setStockNote(null)
+    }
+    setLines(lines.map((l) => (l.key === key ? next : l)))
+  }
+  const step = (key: string, by: number) => {
+    const line = lines.find((l) => l.key === key)
+    if (line) update(key, { quantity: String(Math.max(1, round3(number(line.quantity) + by))) })
+  }
   const remove = (key: string) => {
     setLines((all) => all.filter((l) => l.key !== key))
     if (selected === key) setSelected(null)
@@ -394,8 +454,14 @@ function Counter({ setup }: { setup: BillingSetup }) {
     for (const line of lines) if (!map.has(line.product.id)) map.set(line.product.id, line)
     return map
   }, [lines])
+  /** Whether one more of the product fits in the stock (the tile's + and Add). */
+  const fitsOneMore = (product: SaleProduct) => {
+    const line = lineFor.get(product.id)
+    return line ? maxFor(lines, line) >= round3(number(line.quantity) + 1) : maxFor(lines, { key: null, product, unitId: defaultUnit(product).unitId, batchId: '' }) > 0
+  }
   const tile: TileActions = {
     lineFor,
+    fitsOneMore,
     add: (product) => add(product),
     step: (product, by) => {
       const line = lineFor.get(product.id)
@@ -486,6 +552,11 @@ function Counter({ setup }: { setup: BillingSetup }) {
               </Button>
             )}
           </div>
+          {stockNote && (
+            <p role="status" className="px-3 pt-2 text-xs font-medium text-warning">
+              {stockNote}
+            </p>
+          )}
           <div className="min-h-32 flex-1 overflow-y-auto p-3">
             <OrderLines
               lines={lines}
@@ -712,6 +783,7 @@ function Counter({ setup }: { setup: BillingSetup }) {
 /** Search or scan at the top, category tabs, and a grid of product tiles to tap. */
 interface TileActions {
   lineFor: Map<string, CartLine>
+  fitsOneMore: (product: SaleProduct) => boolean
   add: (product: SaleProduct) => void
   step: (product: SaleProduct, by: number) => void
   type: (product: SaleProduct, value: string) => void
@@ -747,7 +819,7 @@ function ProductBrowser({ inputRef, warehouseId, categories, tile, onPick, onSte
 
   const pick = (product: SaleProduct, unitId?: string | null) => {
     onPick(product, unitId)
-    setMessage(product.available <= 0 ? t('{name} shows no stock here.', { name: product.name }) : null)
+    setMessage(null)
   }
 
   async function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -824,9 +896,10 @@ function ProductBrowser({ inputRef, warehouseId, categories, tile, onPick, onSte
               key={product.id}
               product={product}
               line={tile.lineFor.get(product.id)}
+              canAdd={tile.fitsOneMore(product)}
               onAdd={() => {
                 tile.add(product)
-                setMessage(product.available <= 0 ? t('{name} shows no stock here.', { name: product.name }) : null)
+                setMessage(null)
               }}
               onStep={(by) => tile.step(product, by)}
               onQuantity={(value) => tile.type(product, value)}
@@ -855,8 +928,10 @@ function CategoryChip({ active, onClick, children }: { active: boolean; onClick:
   )
 }
 
-function ProductTile({ product, line, onAdd, onStep, onQuantity, onSettle }: {
+function ProductTile({ product, line, canAdd, onAdd, onStep, onQuantity, onSettle }: {
   product: SaleProduct
+  /** One more fits in the stock (otherwise + and Add are off). */
+  canAdd: boolean
   /** The product's line in the order, if it is in it: the tile's quantity box drives it. */
   line: CartLine | undefined
   onAdd: () => void
@@ -918,12 +993,12 @@ function ProductTile({ product, line, onAdd, onStep, onQuantity, onSettle }: {
               onFocus={(e) => e.target.select()}
               onBlur={onSettle}
             />
-            <Button ref={plusRef} variant="outline" size="icon" className="size-10 shrink-0" aria-label={t('One more {name}', { name: product.name })} onClick={() => onStep(1)}>
+            <Button ref={plusRef} variant="outline" size="icon" className="size-10 shrink-0" aria-label={t('One more {name}', { name: product.name })} disabled={!canAdd} onClick={() => onStep(1)}>
               <Plus aria-hidden />
             </Button>
           </div>
         ) : (
-          <Button ref={addRef} className="h-10 w-full" aria-label={t('Add {name}', { name: product.name })} onClick={onAdd}>
+          <Button ref={addRef} className="h-10 w-full" aria-label={t('Add {name}', { name: product.name })} disabled={!canAdd} onClick={onAdd}>
             <Plus aria-hidden /> {t('Add')}
           </Button>
         )}

@@ -59,7 +59,7 @@ export function PhonesScreen() {
         <Button label={t('Add a phone')} disabled={(left.data ?? 0) <= 0} onPress={() => navigation.navigate('ShopAddPhone')} />
       </Card>
 
-      {active.length === 0 ? <Empty message={t('No staff phones yet.')} /> : null}
+      {active.length === 0 ? <Empty icon="phone" message={t('No staff phones yet.')} /> : null}
       {active.map((p) => (
         <PhoneCard key={p.id} phone={p} onRemoved={() => void queryClient.invalidateQueries({ queryKey: ['shop', 'phones'] })} />
       ))}
@@ -253,7 +253,7 @@ export function NewProductsScreen() {
   return (
     <Screen refreshing={waiting.isRefetching} onRefresh={() => void waiting.refetch()}>
       <ErrorBox message={error ?? (waiting.error ? t(messageOf(waiting.error)) : null)} />
-      {(waiting.data ?? []).length === 0 ? <Empty message={t('No new products are waiting.')} /> : null}
+      {(waiting.data ?? []).length === 0 ? <Empty icon="good" message={t('No new products are waiting.')} /> : null}
       {(waiting.data ?? []).map((p) => (
         <Card key={p.id}>
           <Title>{p.name}</Title>

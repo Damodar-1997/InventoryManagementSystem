@@ -111,9 +111,10 @@ The app is shown only to tenants with `MOBILE_APP`, and the offline bits only wi
 
 The first step of the phone UI redesign. The same screens serve server mode and the phone-only shop.
 
-- **Tap a product tile to add one.** The tile pops (React Native's own `Animated`, native driver) and the phone gives
-  a light vibration (`mobile/src/haptics.ts`, expo-haptics). A product with no stock still adds, with a warning
-  vibration and the old notice. **Holding a tile** opens a quantity sheet from the bottom: type the number (0.5 kg)
+- **"+ Add" under a tile adds one** (since 2026-12-30 a tap on the picture itself does nothing, so scrolling never
+  adds by mistake; the owner asked for it). The tile pops (React Native's own `Animated`, native driver) and the phone gives
+  a light vibration (`mobile/src/haptics.ts`, expo-haptics). A product with no stock cannot be added (§6.5):
+  a short message and a warning vibration say so. **Holding a tile** opens a quantity sheet from the bottom: type the number (0.5 kg)
   or tap 1 / 2 / 3 / 5 / 10; **Remove** takes it off. The − / + row under a tile on the bill stays.
 - **Cart bar** stays at the bottom: items and total (it bumps when it changes). Its left side opens the bill
   (customer, discount); **Take payment →** goes straight to payment for a walk-in customer.
@@ -138,5 +139,50 @@ The first step of the phone UI redesign. The same screens serve server mode and 
 - **Last 7 days**: bars drawn with plain views (no chart library); tap a bar for that day.
 - Then week, month, profit and stock value, and the top 3 best sellers. The Everyone / Only mine switch stays.
 
-Next steps offered: icons, tab bar and SIMS colours; disappearing messages, loading placeholders, large text and dark
-mode.
+### 6.3 Icons, tab bar and SIMS colours (2026-12-30)
+
+- **Icons: Lucide** (`lucide-react-native`, ISC), the same set as the website, drawn with the react-native-svg already
+  in the app. `mobile/src/icons.tsx` imports **each icon on its own** (`lucide-react-native/icons/<name>`, about
+  0.5 KB each), so only the ~26 icons used are in the app, never the 1 600 of the set (checked in the bundle: about
+  +50 KB). A name must be added there before use.
+- **Tab bar** (`tabBar.tsx`, `tabOptions.tsx`), the same in server mode, the phone-only shop and the app owner side:
+  Home · Stock · **Bill** · Customers · More. Bill is a **round navy ₹ button raised in the middle** (a light vibration
+  on tap); it still opens the Bill tab. A cashier without the dashboard starts on Bill.
+- **Badges:** Stock shows how many products are low or out (from the dashboard answer Home already loads; none without
+  the dashboard permission); on the owner's phone More shows the staff products waiting for approval.
+- **Colours:** `colors.navy` (#0b1f4d, the logo's navy) for the Home top card and the Bill button; the rest keeps the
+  web's Classic Blue.
+- Icons also on Home (quick buttons, Needs attention, the change arrow), billing (search, Scan), the payment buttons
+  (cash, UPI QR, card, split, credit) and the bill-saved tick.
+
+### 6.4 Short messages, placeholders, empty screens, dark mode, large text (2026-12-30)
+
+- **Short messages with Undo** (`toastStore.ts` `showToast`, drawn by `ToastHost` in `toast.tsx`, once in App.tsx): a
+  dark bar above the tab bar that goes by itself (about 3 s, 5 s with Undo). Taking a product off the bill shows
+  "Removed …  Undo" (the line goes back to its place); **Clear** on the bill clears at once with Undo instead of a
+  "Clear the bill?" pop-up (`bill.discard`). "Saved." in the shop settings and "Product saved" (when there is nothing
+  to choose) are short messages too. Pop-ups stay only for questions that cannot be undone (sign out, remove a phone,
+  replace everything, delete a role).
+- **Loading placeholders** (`Loading` in `ui.tsx`): grey shapes that softly pulse in the shape of what comes, `list`
+  rows (default), `home` (Home's cards), `lines` (inside a card) and the Bill screen's product tiles (`TileSkeleton`).
+  A spinner stays only while the app starts. The pulse runs on the native driver and stops when the data is there.
+- **Empty screens** (`Empty`): a round picture, what it means, a hint and, where there is one thing to do, a button.
+- **Dark mode and large text:** chosen in **More → Look** (Same as phone / Light / Dark; Normal / Large ×1.15 /
+  Larger ×1.3). See [ADR 0024](../adr/0024-look-chosen-at-start.md): `theme.ts` reads the choice synchronously from
+  SecureStore before any screen module runs, picks the light or dark palette, and every style is made with `sheet()`
+  (StyleSheet.create plus the text size). Navigators get `navTheme`; the status bar follows. Changing the look saves
+  it and starts the app again (`reloadAppAsync`). Dark uses dark grey surfaces (#0f1117 / #1a1c25), not pure black.
+
+### 6.5 A quantity stops at the stock (website and phone, 2026-12-30)
+
+- The owner asked that a bill never takes more than the stock, **always**: the billing screens stop it while it is
+  typed, also when **Allow stock below zero** is on (that switch still counts for stock adjustments and offline sync).
+  The server refuses a bill over the stock on save (`409 insufficient_stock`) unless that switch is on.
+- One rule for both: `maxLineQuantity` in `packages/shared/src/stockLimit.ts` (tested). Stock is counted in the base unit
+  (a box of 12 takes 12), lines of the same product share it, a chosen batch also stays within that batch, and the
+  result is rounded down to the unit's decimals.
+- **Website** (`BillingPage`): Add, +, typing, a new unit or batch stop at the stock; a line under **Order** says
+  "Only 4 PCS of Soap in stock." or "… is out of stock."; Add and + are off when nothing more fits.
+- **Phone** (`bill.tsx`): `add` and `setQuantity` stop at the stock and show a short message (toast); `add` returns
+  false when nothing fits, so the Bill screen gives the warning vibration. Offline it uses the stock of the saved copy.
+- The server and the phone-only shop still check on save (stock may change between screen and save).

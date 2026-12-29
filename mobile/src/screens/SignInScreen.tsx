@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+import { KeyboardAvoidingView, Platform, Pressable, Text, View } from 'react-native'
 import { useAuth } from '../authContext'
 import { apiBaseUrl } from '../config'
 import { codeOf, messageOf } from '../errors'
-import { colors, font, space } from '../theme'
+import { colors, font, sheet, space } from '../theme'
 import { AppLogo } from '../AppLogo'
 import { useT } from '../i18n'
 import { LanguageChooser } from '../LanguageChooser'
@@ -252,7 +252,7 @@ export function ChangePasswordScreen() {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = sheet({
   flex: { flex: 1 },
   header: { marginTop: space.xl * 2, marginBottom: space.md, gap: space.xs },
   brand: { fontSize: font.big, fontWeight: '700', color: colors.primary },

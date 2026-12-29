@@ -2,9 +2,9 @@ import { formatDateTime } from '@ims/shared'
 import { useFocusEffect, useNavigation } from '@react-navigation/native'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { View } from 'react-native'
 import { useT } from '../../../i18n'
-import { space } from '../../../theme'
+import { sheet, space } from '../../../theme'
 import { Button, Card, ErrorBox, Muted, Notice, Row, Screen, Title } from '../../../ui'
 import { useLicence } from '../licenceContext'
 import { pickTextFile } from './files'
@@ -146,6 +146,6 @@ export function SyncReminder() {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = sheet({
   reminder: { paddingHorizontal: space.lg, paddingTop: space.sm, gap: space.sm },
 })

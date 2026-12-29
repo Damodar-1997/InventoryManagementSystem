@@ -3,7 +3,7 @@ import { CameraView, useCameraPermissions, type BarcodeType } from 'expo-camera'
 import { useRef } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { handOverScan } from '../scan'
-import { colors, font, space } from '../theme'
+import { colors, font, sheet, space } from '../theme'
 import { Button, Loading, Muted, Screen } from '../ui'
 
 /** The barcode scanner: the first code read goes to the screen that opened it (scan.ts), then the scanner closes. */
@@ -14,7 +14,7 @@ export function ScanScreen() {
   const [permission, requestPermission] = useCameraPermissions()
   const done = useRef(false)
 
-  if (!permission) return <Loading />
+  if (!permission) return <Loading kind="spinner" />
 
   if (!permission.granted) {
     return (
@@ -49,7 +49,7 @@ export function ScanScreen() {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = sheet({
   full: { flex: 1, backgroundColor: '#000' },
   title: { fontSize: font.title, fontWeight: '700', color: colors.text },
   frame: { position: 'absolute', top: '30%', left: '12%', right: '12%', height: '22%', borderWidth: 3, borderColor: colors.white, borderRadius: 12 },

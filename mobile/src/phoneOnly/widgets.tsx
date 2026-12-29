@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+import { KeyboardAvoidingView, Platform, Pressable, Text, View } from 'react-native'
 import { AppLogo } from '../AppLogo'
 import { useT } from '../i18n'
-import { colors, font, radius, space } from '../theme'
+import { colors, font, radius, sheet, space } from '../theme'
 import { Button, Muted, Screen } from '../ui'
 import { shareText } from './platform'
 
@@ -46,7 +46,7 @@ export function CodeBox({ label, code, shareMessage }: { label: string; code: st
   )
 }
 
-const styles = StyleSheet.create({
+const styles = sheet({
   flex: { flex: 1 },
   header: { marginTop: space.xl * 2, marginBottom: space.md, gap: space.xs },
   brand: { fontSize: font.big, fontWeight: '700', color: colors.primary },

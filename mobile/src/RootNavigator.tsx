@@ -2,7 +2,6 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
-import { Text } from 'react-native'
 import { useAuth } from './authContext'
 import { useBill } from './billContext'
 import type { RootStackParamList, TabParamList } from './navigation'
@@ -21,37 +20,38 @@ import { OfflineBillScreen, SyncBadge, SyncScreen } from './screens/SyncScreen'
 import { UnlockScreen } from './screens/UnlockScreen'
 import { ChangePasswordScreen, SignInScreen } from './screens/SignInScreen'
 import { colors } from './theme'
+import { BillTabButton } from './tabBar'
+import { tabBarBase, tabIcon, useStockBadge } from './tabOptions'
 import { useServerLanguage, useT } from './i18n'
 import { Loading } from './ui'
 
 const Stack = createNativeStackNavigator<RootStackParamList>()
 const Tab = createBottomTabNavigator<TabParamList>()
 
-/** A simple text icon, so the app needs no icon font. */
-function TabIcon({ symbol, color }: { symbol: string; color: string }) {
-  return <Text style={{ color, fontSize: 18, fontWeight: '700' }}>{symbol}</Text>
-}
-
 function Tabs() {
   const t = useT()
   const { can } = useAuth()
+  const stockBadge = useStockBadge()
+  const home = can({ permission: 'dashboard.view' })
+  const bill = can({ feature: 'SALES', permission: 'sales.invoice.create' })
+  // Bill sits in the middle as the round ₹ button; a cashier without the dashboard starts on it.
   return (
-    <Tab.Navigator
-      screenOptions={{ tabBarActiveTintColor: colors.primary, tabBarInactiveTintColor: colors.muted, headerTitleStyle: { fontWeight: '700' }, headerRight: () => <SyncBadge /> }}
-    >
-      {can({ permission: 'dashboard.view' }) && (
-        <Tab.Screen name="Home" component={HomeScreen} options={{ title: t('Dashboard'), tabBarLabel: t('Home'), tabBarIcon: ({ color }) => <TabIcon symbol="⌂" color={color} /> }} />
-      )}
-      {can({ feature: 'SALES', permission: 'sales.invoice.create' }) && (
-        <Tab.Screen name="Bill" component={BillScreen} options={{ title: t('New bill'), tabBarLabel: t('Bill'), tabBarIcon: ({ color }) => <TabIcon symbol="₹" color={color} /> }} />
-      )}
+    <Tab.Navigator initialRouteName={home ? 'Home' : bill ? 'Bill' : undefined} screenOptions={{ ...tabBarBase, headerRight: () => <SyncBadge /> }}>
+      {home && <Tab.Screen name="Home" component={HomeScreen} options={{ title: t('Dashboard'), tabBarLabel: t('Home'), tabBarIcon: tabIcon('home') }} />}
       {can({ feature: 'PRODUCTS', permission: 'products.view' }) && (
-        <Tab.Screen name="Products" component={ProductsScreen} options={{ title: t('Products & stock'), tabBarLabel: t('Stock'), tabBarIcon: ({ color }) => <TabIcon symbol="▦" color={color} /> }} />
+        <Tab.Screen name="Products" component={ProductsScreen} options={{ title: t('Products & stock'), tabBarLabel: t('Stock'), tabBarIcon: tabIcon('stock'), tabBarBadge: stockBadge }} />
+      )}
+      {bill && (
+        <Tab.Screen
+          name="Bill"
+          component={BillScreen}
+          options={{ title: t('New bill'), tabBarLabel: t('Bill'), tabBarButton: (props) => <BillTabButton {...props} label={t('Bill')} /> }}
+        />
       )}
       {can({ feature: 'CUSTOMERS', permission: 'customers.view' }) && (
-        <Tab.Screen name="Customers" component={CustomersScreen} options={{ title: t('Customers'), tabBarIcon: ({ color }) => <TabIcon symbol="☺" color={color} /> }} />
+        <Tab.Screen name="Customers" component={CustomersScreen} options={{ title: t('Customers'), tabBarIcon: tabIcon('customers') }} />
       )}
-      <Tab.Screen name="More" component={MoreScreen} options={{ title: t('More'), tabBarIcon: ({ color }) => <TabIcon symbol="≡" color={color} /> }} />
+      <Tab.Screen name="More" component={MoreScreen} options={{ title: t('More'), tabBarIcon: tabIcon('more') }} />
     </Tab.Navigator>
   )
 }
@@ -61,14 +61,14 @@ function PlatformTabs() {
   const t = useT()
   const { can } = useAuth()
   return (
-    <Tab.Navigator screenOptions={{ tabBarActiveTintColor: colors.primary, tabBarInactiveTintColor: colors.muted, headerTitleStyle: { fontWeight: '700' } }}>
+    <Tab.Navigator screenOptions={tabBarBase}>
       {can({ permission: 'platform.tenants.view' }) && (
         <>
-          <Tab.Screen name="Platform" component={PlatformHomeScreen} options={{ title: t('Platform'), tabBarLabel: t('Home'), tabBarIcon: ({ color }) => <TabIcon symbol="⌂" color={color} /> }} />
-          <Tab.Screen name="Businesses" component={BusinessesScreen} options={{ title: t('Businesses'), tabBarIcon: ({ color }) => <TabIcon symbol="▦" color={color} /> }} />
+          <Tab.Screen name="Platform" component={PlatformHomeScreen} options={{ title: t('Platform'), tabBarLabel: t('Home'), tabBarIcon: tabIcon('home') }} />
+          <Tab.Screen name="Businesses" component={BusinessesScreen} options={{ title: t('Businesses'), tabBarIcon: tabIcon('businesses') }} />
         </>
       )}
-      <Tab.Screen name="More" component={MoreScreen} options={{ title: t('More'), tabBarIcon: ({ color }) => <TabIcon symbol="≡" color={color} /> }} />
+      <Tab.Screen name="More" component={MoreScreen} options={{ title: t('More'), tabBarIcon: tabIcon('more') }} />
     </Tab.Navigator>
   )
 }
@@ -89,7 +89,7 @@ export function RootNavigator() {
     }
   }, [state.status, queryClient, clear])
 
-  if (state.status === 'starting') return <Loading />
+  if (state.status === 'starting') return <Loading kind="spinner" />
 
   return (
     <Stack.Navigator screenOptions={{ headerTintColor: colors.primary, headerTitleStyle: { color: colors.text }, contentStyle: { backgroundColor: colors.background } }}>

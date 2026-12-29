@@ -55,6 +55,7 @@
 29. [Change your password](#29-change-your-password)
 30. [Change your picture or colours](#30-change-your-picture-or-colours)
 30a. [Change the language (Telugu, Hindi)](#30a-change-the-language-telugu-hindi)
+30b. [Dark colours and bigger text (phone)](#30b-dark-colours-and-bigger-text-phone)
 31. [Turn on two-factor sign-in](#31-turn-on-two-factor-sign-in)
 31a. [Make backup codes](#31a-make-backup-codes)
 31b. [Sign in when your phone is lost](#31b-sign-in-when-your-phone-is-lost)
@@ -273,8 +274,9 @@ Do this once a month or once a year, to make the app match the shelf.
 2. Add products:
    - Scan the barcode, **or**
    - Press **F2**, type the name, press **Enter**, **or**
-   - Tap the product tile.
+   - Press **Add** under the product.
 3. Change the quantity with **+** and **−**, or type it.
+   - You cannot sell more than the stock. If you type more, the quantity stops at the stock and a line under **Order** says **Only … in stock**. **Add** and **+** turn grey when there is no more.
 4. **Discount** (if needed): type a **Discount %** on one item, or an **Overall discount** for the whole bill.
 5. **Customer** (if needed): press **F4** and choose the customer. Leave it empty for a walk-in customer.
 6. To send the bill on WhatsApp, type the customer's **Mobile / WhatsApp** number.
@@ -586,6 +588,20 @@ On the sign-in screen the language buttons are under the app name.
 >
 > The printed bill and the bill message on WhatsApp or e-mail stay in English. They go to your customer, not to you.
 
+### 30b. Dark colours and bigger text (phone)
+
+1. Tap **More** at the bottom.
+2. Find the **Look** card.
+3. **Colours:** tap **Same as phone**, **Light** or **Dark**.
+4. **Text size:** tap **Normal**, **Large** or **Larger**. The line under it shows how big the text will be.
+5. Tap **Apply**. The app closes and opens again with the new look.
+
+> Make the bill first: a bill that is not saved yet is lost when the app opens again.
+>
+> **Same as phone** follows your phone's dark mode. If you change the phone's dark mode later, the app changes the next time you open it.
+>
+> The phone's own font size (in the phone's Settings) still works too, on top of this.
+
 ## 31. Turn on two-factor sign-in
 
 This gives extra safety. You need an authenticator app on your phone (like Google Authenticator or Microsoft Authenticator).
@@ -748,22 +764,27 @@ The mobile app works on Android phones. It can also make bills without internet 
 
 **The Home tab** (you see only what your role allows):
 
-- **The blue card at the top:** today's sales in big numbers, the number of bills, and the change from yesterday (green ▲ more, red ▼ less).
+- **The dark blue card at the top:** today's sales in big numbers, the number of bills, and the change from yesterday (green arrow up: more, red arrow down: less).
 - **Quick buttons:** **New bill**, **Recent bills**, **Record stock**, **Add product** or **Customers**. Tap one to go there.
 - **Needs attention:** products out of stock (red), products running low (yellow), and money customers owe. Tap a line to go there. A green tick means nothing needs you.
 - **Last 7 days:** one bar for each day. Tap a bar to see that day's sales.
 - Then this week, this month, profit and stock value, and the **3 best sellers**.
 - Pull the screen down to refresh it.
 
+**The bottom bar:** **Home**, **Stock**, the big round **₹ Bill** button in the middle, **Customers** and **More**. A red number on **Stock** tells how many products are low or out of stock. On the shop owner's phone, a red number on **More** tells how many new products from staff phones wait for you.
+
 ## 38. Make a bill on the phone
 
-1. Tap the **Bill** tab.
-2. **Tap a product picture** to add one. The phone gives a small shake and a blue number shows how many are on the bill. Tap again for one more. To find a product:
+1. Tap the big round **₹ Bill** button in the middle of the bottom bar.
+2. Tap **+ Add** under the product's picture. The phone gives a small shake and a blue number shows how many are on the bill. Then use **+** for one more. (Tapping the picture itself does not add, so nothing is added by mistake while you scroll.) To find a product:
    - tap a **category** at the top, or
    - type the name in **Search**, or
    - tap **Scan** and point the camera at the barcode.
 3. **Many of one product** (or 0.5 kg): **hold your finger** on the picture. A box comes up from the bottom. Type the number, or tap **1, 2, 3, 5 or 10**, then tap **Done**. **Remove** takes it off the bill.
+   - Took off the wrong one? A black message comes at the bottom: **Removed …  Undo**. Tap **Undo** within 5 seconds to put it back. **Clear** on the bill works the same way.
 4. You can also use **+** and **−** under the picture.
+   - You cannot sell more than the stock. If you try, the quantity stops at the stock and a black message says **Only … in stock** (or **… is out of stock**).
+   - You can also tap the number and type a new one. The number in the corner and the total change while you type. If you clear the box and close the keyboard, the old number comes back. If you type **0**, the product comes off the bill (with **Undo**).
 5. A blue bar stays at the bottom with the **number of items** and the **total**.
    - Walk-in customer, no discount: tap **Take payment →** on the bar. Go to step 8.
    - Otherwise tap the left side of the bar (**View bill**).
@@ -984,10 +1005,10 @@ Only the app owner phone shows these buttons. Your customers' phones never show 
 At the bottom of the screen you see these tabs (you see only what your role allows):
 
 - **Home**: today's sales, quick buttons, what needs you (low stock, money to collect, new products from staff phones) and the last 7 days. See [Home](#37-sign-in-on-the-phone).
-- **Bill**: make a bill. It works like [step 38](#38-make-a-bill-on-the-phone).
-- **Stock**: products and their stock. Tap a product to see it.
+- **Stock**: products and their stock. Tap a product to see it. A red number shows how many are low or out.
+- **₹ Bill** (the big round button in the middle): make a bill. It works like [step 38](#38-make-a-bill-on-the-phone).
 - **Customers**: customers, what they owe, and taking a payment.
-- **More**: recent bills, reports, categories, users, settings, backup, licence, language and **Sign out**.
+- **More**: recent bills, reports, categories, users, settings, backup, licence, language, **Look** (dark colours, bigger text, see [30b](#30b-dark-colours-and-bigger-text-phone)) and **Sign out**.
 
 **Cancel a wrong bill:**
 1. **More** → **Recent bills**. Tap the bill.
@@ -1182,7 +1203,7 @@ shop…** or **Import a package file…** (under **General**). For one person on
 | No UPI QR code on the bill. | Add your **UPI ID** in **Business Settings → Billing**. |
 | WhatsApp bill did not reach the customer. | Check the number. Check **Business Settings → WhatsApp** says **Connected**. Send a test. |
 | E-mail did not reach the customer. | Check **Business Settings → E-mail** and send a test e-mail. Check the customer's spam folder. |
-| "Not enough stock" when billing. | Record the stock first ([step 7](#7-add-or-remove-stock-by-hand)). Or the Owner can tick **Allow stock below zero** in **Business Settings → Inventory**. |
+| "Not enough stock" or "Only … in stock" when billing. | The bill cannot take more than the stock. Record the stock first ([step 7](#7-add-or-remove-stock-by-hand)), then bill again. |
 | The price will not go lower. | The product has a **minimum selling price**, or the discount is more than allowed. Ask a manager. |
 | A customer cannot buy on credit. | Give the customer a **credit limit**, or the limit is used up. |
 | I billed the wrong item. | **Cancel** the bill ([step 16](#16-cancel-a-bill)) and make a new one. |

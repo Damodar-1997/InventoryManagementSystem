@@ -919,4 +919,36 @@ export const hi: Readonly<Record<string, string>> = {
   '{n}% less than yesterday': 'कल से {n}% कम',
   '{n} new products wait for you': '{n} नए सामान आपकी मंज़ूरी का इंतज़ार कर रहे हैं',
   'Added on staff phones. Approve them to sell.': 'स्टाफ़ फ़ोन पर जोड़े गए। बेचने के लिए मंज़ूरी दें।',
+
+  // Undo messages, empty screens and the Look card (mobile)
+  'Removed {name}': '{name} हटाया गया',
+  'Bill cleared': 'बिल खाली किया गया',
+  'Undo': 'वापस लें',
+  'Could not change the look. Close the app and open it again.': 'रूप नहीं बदल सका। ऐप बंद करके फिर खोलें।',
+  'Look': 'रूप',
+  'Colours': 'रंग',
+  'Same as phone': 'फ़ोन जैसा',
+  'Light': 'हल्का',
+  'Dark': 'गहरा',
+  'Text size': 'अक्षरों का आकार',
+  'Normal': 'सामान्य',
+  'Large': 'बड़ा',
+  'Larger': 'और बड़ा',
+  'Rice 1 kg ₹ 60.00': 'चावल 1 किलो ₹ 60.00',
+  'Dark colours are easy on the eyes at night and save battery on many phones.': 'गहरे रंग रात में आँखों को आराम देते हैं और कई फ़ोन में बैटरी बचाते हैं।',
+  'The app starts again to show the new look. A bill not saved yet is lost.': 'नया रूप दिखाने के लिए ऐप फिर से शुरू होगा। जो बिल सेव नहीं हुआ वह हट जाएगा।',
+  'Apply': 'लागू करें',
+  'Check the spelling, or scan the barcode.': 'स्पेलिंग जाँचें, या बारकोड स्कैन करें।',
+  'No active products here yet.': 'यहाँ अभी कोई सामान नहीं है।',
+  'Add them on the web under Products.': 'वेब पर Products में जोड़ें।',
+  'Tap a product to add it.': 'जोड़ने के लिए सामान पर टैप करें।',
+
+  // Bill screen: only + Add adds (mobile)
+  'Hold to type the quantity.': 'संख्या लिखने के लिए दबाकर रखें।',
+  'Tap + Add under a product. Hold it to type the quantity.': 'सामान के नीचे + जोड़ें पर टैप करें। संख्या लिखने के लिए उसे दबाकर रखें।',
+  'Tap + Add under a product.': 'सामान के नीचे + जोड़ें पर टैप करें।',
+
+  // Billing: a quantity stops at the stock (website and phone)
+  'Only {qty} {unit} of {name} in stock.': '{name} स्टॉक में सिर्फ़ {qty} {unit} है।',
+  '{name} is out of stock.': '{name} स्टॉक में नहीं है।',
 }

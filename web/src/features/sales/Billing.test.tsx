@@ -188,6 +188,46 @@ describe('billing counter', () => {
     expect(within(order).getByText(/Press Add on a product/)).toBeInTheDocument()
   })
 
+  it('stops a quantity at the stock', async () => {
+    counterApi()
+    renderApp('/billing')
+
+    // No stock: Add is off.
+    expect(await screen.findByRole('button', { name: 'Add Assam Tea 250 g' })).toBeDisabled()
+
+    // 40 in stock: typing 50 stops at 40, says so, and + is off.
+    await userEvent.click(screen.getByRole('button', { name: 'Add Bath Soap' }))
+    await userEvent.clear(screen.getByLabelText('Quantity of Bath Soap'))
+    await userEvent.type(screen.getByLabelText('Quantity of Bath Soap'), '50')
+    expect(screen.getByLabelText('Quantity of Bath Soap')).toHaveValue('40')
+    expect(screen.getByRole('status')).toHaveTextContent('Only 40 PCS of Bath Soap in stock.')
+    expect(screen.getByRole('button', { name: 'One more Bath Soap' })).toBeDisabled()
+  })
+
+  it('stops at the stock when it is typed in one go, like 2000 with 40 in stock', async () => {
+    counterApi()
+    renderApp('/billing')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Add Bath Soap' }))
+    const quantity = screen.getByLabelText('Quantity of Bath Soap')
+    await userEvent.tripleClick(quantity)
+    await userEvent.paste('2000')
+    expect(quantity).toHaveValue('40')
+    expect(within(screen.getByRole('complementary', { name: 'Order' })).getByText(/40 × ₹30\.00/)).toBeInTheDocument()
+  })
+
+  it('takes only numbers in the quantity box', async () => {
+    counterApi()
+    renderApp('/billing')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Add Bath Soap' }))
+    const quantity = screen.getByLabelText('Quantity of Bath Soap')
+    await userEvent.tripleClick(quantity)
+    await userEvent.keyboard('1a2b-.')
+    // Pieces have no decimals: the letters, the minus and the point are left out.
+    expect(quantity).toHaveValue('12')
+  })
+
   it('bills from the keyboard, gives change from the notes given, retries with the same request id and prints', async () => {
     const { posted } = counterApi(() => (posted.length === 1 ? problem(503, 'unavailable', 'The server is busy. Try again.') : json(invoice, 201)))
     renderApp('/billing')

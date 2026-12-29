@@ -3,7 +3,7 @@ import { StackActions, useNavigation } from '@react-navigation/native'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Image } from 'expo-image'
 import { useState } from 'react'
-import { Alert, StyleSheet, View } from 'react-native'
+import { Alert, View } from 'react-native'
 import { useAuth } from '../authContext'
 import { fieldErrorsOf, loadErrorOf, messageOf } from '../errors'
 import { useOnline } from '../offline/network'
@@ -11,7 +11,8 @@ import { pickPicture, type PictureSource, uploadPicture } from '../pictures'
 import { setScanHandler } from '../scan'
 import { api } from '../session'
 import { allowedStockChanges } from '../stock'
-import { colors, radius, space } from '../theme'
+import { colors, radius, sheet, space } from '../theme'
+import { showToast } from '../toastStore'
 import { Button, Card, Chips, ErrorBox, Field, Loading, Muted, Notice, Screen, Segmented, Title } from '../ui'
 
 /** The boxes of this form, so a server message for one of them shows under it (others show at the top). */
@@ -80,6 +81,12 @@ export function AddProductScreen() {
       void queryClient.invalidateQueries({ queryKey: ['mobile-stock-grid'] })
       const message = pictureFailed ? `${product.name} is saved as ${product.sku}, but the picture was not sent: ${pictureFailed}` : `${product.name} is saved as ${product.sku}.`
       const open = () => navigation.dispatch(StackActions.replace('Product', { productId: product.id, name: product.name }))
+      // Nothing to choose and nothing went wrong: a short message, no pop-up to close.
+      if (!recordsStock && !pictureFailed) {
+        showToast(message)
+        open()
+        return
+      }
       Alert.alert(
         'Product saved',
         recordsStock ? `${message}\n\nRecord its stock now?` : message,
@@ -220,7 +227,7 @@ export function AddProductScreen() {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = sheet({
   flex: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm },
   scan: { minWidth: 80 },

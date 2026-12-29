@@ -1,6 +1,7 @@
 import { NavigationContainer } from '@react-navigation/native'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { QueryClientProvider } from '@tanstack/react-query'
+import { navTheme } from '../../navTheme'
 import { colors } from '../../theme'
 import { Loading } from '../../ui'
 import { LicenceProvider } from './LicenceProvider'
@@ -33,16 +34,16 @@ export function ShopApp() {
 function ShopGate() {
   const session = useShopSession()
   const licence = useLicence()
-  if (session.status === 'starting' || !licence.ready) return <Loading />
+  if (session.status === 'starting' || !licence.ready) return <Loading kind="spinner" />
 
   if (session.status === 'signedIn') {
-    if (!session.context) return <Loading />
+    if (!session.context) return <Loading kind="spinner" />
     if (session.user?.mustChangePassword) return <ForcedPasswordScreen />
     return <ShopWorkspace key={session.user?.id} />
   }
 
   return (
-    <NavigationContainer>
+    <NavigationContainer theme={navTheme}>
       <Entry.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
         <Entry.Screen name="Entry" component={session.status === 'setUp' ? ShopSetUpScreen : ShopSignInScreen} />
       </Entry.Navigator>

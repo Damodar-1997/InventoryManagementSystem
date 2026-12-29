@@ -12,7 +12,7 @@ import { ProductPicture } from '../ProductPicture'
 import { setScanHandler } from '../scan'
 import { api, newTransactionId } from '../session'
 import { allowedStockChanges, isIncoming, needsReason, stockChangeHints, stockChangeLabels, type StockChangeType } from '../stock'
-import { colors, font, radius, space } from '../theme'
+import { colors, font, radius, sheet, space } from '../theme'
 import { Button, Card, Chips, Empty, ErrorBox, Field, Loading, Muted, Notice, Screen, Segmented, Title } from '../ui'
 
 /** A product on the list being recorded. */
@@ -234,7 +234,7 @@ export function RecordStockScreen({ route }: RootScreenProps<'RecordStock'>) {
           )
         })}
       </View>
-      {!grid.isPending && rows.length === 0 && <Empty message={q ? 'No product matches.' : 'No products yet.'} />}
+      {!grid.isPending && rows.length === 0 && <Empty icon="stock" message={q ? 'No product matches.' : 'No products yet.'} />}
       {q && (grid.data?.totalCount ?? 0) > rows.length && <Muted>More products match. Type more words to find the right one.</Muted>}
 
       <Card>
@@ -312,7 +312,7 @@ function QtyButton({ label, name, onPress }: { label: string; name: string; onPr
   )
 }
 
-const styles = StyleSheet.create({
+const styles = sheet({
   flex: { flex: 1 },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   search: { minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, paddingHorizontal: space.md, fontSize: font.body, color: colors.text, backgroundColor: colors.card },

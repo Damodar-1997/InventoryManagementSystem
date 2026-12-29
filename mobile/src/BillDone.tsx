@@ -1,9 +1,10 @@
 import { formatMoney } from '@ims/shared'
 import { useEffect, useState } from 'react'
-import { Animated, StyleSheet, Text, View } from 'react-native'
+import { Animated, Text, View } from 'react-native'
 import { haptic } from './haptics'
+import { Icon } from './icons'
 import { useT } from './i18n'
-import { colors, font, radius, space } from './theme'
+import { colors, font, radius, sheet, space } from './theme'
 
 /**
  * The top of the screen right after a bill is saved: a green tick that pops in, the amount, the bill number and the
@@ -21,7 +22,7 @@ export function BillDone({ title, total, number, note, change }: { title: string
   return (
     <View style={styles.box} accessibilityRole="summary" accessibilityLabel={`${title}. ${formatMoney(total)}. ${number}`}>
       <Animated.View style={[styles.tick, { transform: [{ scale: pop }], opacity: pop }]}>
-        <Text style={styles.tickMark}>✓</Text>
+        <Icon name="check" size={44} color={colors.success} strokeWidth={3} />
       </Animated.View>
       <Text style={styles.title}>{title}</Text>
       <Text style={styles.amount}>{formatMoney(total)}</Text>
@@ -36,10 +37,9 @@ export function BillDone({ title, total, number, note, change }: { title: string
   )
 }
 
-const styles = StyleSheet.create({
+const styles = sheet({
   box: { alignItems: 'center', gap: space.xs, paddingVertical: space.lg, borderRadius: radius.lg, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
   tick: { width: 76, height: 76, borderRadius: 38, backgroundColor: colors.successSoft, alignItems: 'center', justifyContent: 'center', marginBottom: space.sm },
-  tickMark: { fontSize: 42, fontWeight: '700', color: colors.success, lineHeight: 50 },
   title: { fontSize: font.title, fontWeight: '700', color: colors.text },
   amount: { fontSize: 32, fontWeight: '700', color: colors.text },
   number: { fontSize: font.small, color: colors.muted },

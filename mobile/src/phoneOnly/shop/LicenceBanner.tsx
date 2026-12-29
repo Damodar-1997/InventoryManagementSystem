@@ -1,6 +1,6 @@
-import { Linking, StyleSheet, Text, View } from 'react-native'
+import { Linking, Text, View } from 'react-native'
 import { useT } from '../../i18n'
-import { colors, font, radius, space } from '../../theme'
+import { colors, font, radius, sheet, space } from '../../theme'
 import { Button } from '../../ui'
 import { useLicence } from './licenceContext'
 import { stopMessage, warningMessage } from './licenceText'
@@ -40,7 +40,7 @@ export function LicenceBanner() {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = sheet({
   box: { borderRadius: radius.md, padding: space.md, gap: space.sm, marginBottom: space.md },
   stopped: { backgroundColor: colors.dangerSoft },
   warning: { backgroundColor: colors.warningSoft },

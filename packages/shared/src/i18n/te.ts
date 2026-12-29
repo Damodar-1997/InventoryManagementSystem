@@ -920,4 +920,36 @@ export const te: Readonly<Record<string, string>> = {
   '{n}% less than yesterday': 'నిన్నటి కంటే {n}% తక్కువ',
   '{n} new products wait for you': '{n} కొత్త వస్తువులు మీ కోసం వేచి ఉన్నాయి',
   'Added on staff phones. Approve them to sell.': 'స్టాఫ్ ఫోన్లలో చేర్చారు. అమ్మడానికి ఆమోదించండి.',
+
+  // Undo messages, empty screens and the Look card (mobile)
+  'Removed {name}': '{name} తీసేశారు',
+  'Bill cleared': 'బిల్ ఖాళీ చేశారు',
+  'Undo': 'వెనక్కి',
+  'Could not change the look. Close the app and open it again.': 'రూపం మార్చలేకపోయాం. యాప్ మూసి మళ్ళీ తెరవండి.',
+  'Look': 'రూపం',
+  'Colours': 'రంగులు',
+  'Same as phone': 'ఫోన్ లాగే',
+  'Light': 'లేత',
+  'Dark': 'చీకటి',
+  'Text size': 'అక్షరాల పరిమాణం',
+  'Normal': 'సాధారణం',
+  'Large': 'పెద్దది',
+  'Larger': 'ఇంకా పెద్దది',
+  'Rice 1 kg ₹ 60.00': 'బియ్యం 1 కిలో ₹ 60.00',
+  'Dark colours are easy on the eyes at night and save battery on many phones.': 'చీకటి రంగులు రాత్రి కళ్ళకు సులువుగా ఉంటాయి, చాలా ఫోన్లలో బ్యాటరీ ఆదా చేస్తాయి.',
+  'The app starts again to show the new look. A bill not saved yet is lost.': 'కొత్త రూపం చూపడానికి యాప్ మళ్ళీ మొదలవుతుంది. సేవ్ చేయని బిల్ పోతుంది.',
+  'Apply': 'వర్తింపజేయండి',
+  'Check the spelling, or scan the barcode.': 'స్పెల్లింగ్ చూడండి, లేదా బార్‌కోడ్ స్కాన్ చేయండి.',
+  'No active products here yet.': 'ఇక్కడ ఇంకా వస్తువులు లేవు.',
+  'Add them on the web under Products.': 'వెబ్‌లో Products లో చేర్చండి.',
+  'Tap a product to add it.': 'చేర్చడానికి వస్తువును తాకండి.',
+
+  // Bill screen: only + Add adds (mobile)
+  'Hold to type the quantity.': 'సంఖ్య టైప్ చేయడానికి నొక్కి పట్టుకోండి.',
+  'Tap + Add under a product. Hold it to type the quantity.': 'వస్తువు కింద + జోడించు తాకండి. సంఖ్య టైప్ చేయడానికి దాన్ని నొక్కి పట్టుకోండి.',
+  'Tap + Add under a product.': 'వస్తువు కింద + జోడించు తాకండి.',
+
+  // Billing: a quantity stops at the stock (website and phone)
+  'Only {qty} {unit} of {name} in stock.': '{name} స్టాక్‌లో {qty} {unit} మాత్రమే ఉంది.',
+  '{name} is out of stock.': '{name} స్టాక్‌లో లేదు.',
 }

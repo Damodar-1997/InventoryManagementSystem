@@ -1,6 +1,8 @@
 import { type ComponentRef, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ActivityIndicator,
+  Animated,
+  type DimensionValue,
   Keyboard,
   Platform,
   Pressable,
@@ -17,8 +19,9 @@ import {
 import { formatDate } from '@ims/shared'
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker'
 import { useT } from './i18n'
+import { Icon, type IconName } from './icons'
 import { KeyboardReveal, useKeyboardReveal } from './keyboard'
-import { colors, font, radius, space } from './theme'
+import { colors, font, radius, sheet, space } from './theme'
 
 /** A full screen holding a list that scrolls by itself (FlatList). */
 export function ListScreen({ children }: { children: ReactNode }) {
@@ -79,7 +82,7 @@ export function Screen({ children, refreshing, onRefresh }: { children: ReactNod
           keyboardShouldPersistTaps="handled"
           onScroll={(event) => (offset.current = event.nativeEvent.contentOffset.y)}
           scrollEventThrottle={16}
-          refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined}
+          refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} colors={[colors.primary]} tintColor={colors.primary} progressBackgroundColor={colors.card} /> : undefined}
         >
           {children}
         </ScrollView>
@@ -290,18 +293,113 @@ export function Notice({ message, tone = 'info' }: { message: string; tone?: 'in
   )
 }
 
-export function Loading() {
+/**
+ * Grey shapes that softly pulse while the data comes, in the shape of what will be there, so the screen does not jump.
+ * The pulse runs on the phone's own animation thread and stops as soon as the data is there.
+ */
+export function Skeleton({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const [pulse] = useState(() => new Animated.Value(0.45))
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0.45, duration: 700, useNativeDriver: true }),
+      ]),
+    )
+    loop.start()
+    return () => loop.stop()
+  }, [pulse])
   return (
-    <View style={styles.center}>
-      <ActivityIndicator size="large" color={colors.primary} />
-    </View>
+    <Animated.View accessibilityLabel="Loading" accessibilityRole="progressbar" style={[style, { opacity: pulse }]}>
+      {children}
+    </Animated.View>
   )
 }
 
-export function Empty({ message }: { message: string }) {
+/** One grey block of a skeleton. */
+export function Bone({ width = '100%', height = 14, round, style }: { width?: DimensionValue; height?: number; round?: boolean; style?: StyleProp<ViewStyle> }) {
+  return <View style={[styles.bone, { width, height }, round && { borderRadius: height / 2 }, style]} />
+}
+
+/**
+ * While a screen loads: `list` (rows, the default), `home` (the Home screen's cards), `lines` (a few lines inside a
+ * card) or `spinner` (the app starting, where the next screen is not known yet).
+ */
+export function Loading({ kind = 'list' }: { kind?: 'list' | 'home' | 'lines' | 'spinner' }) {
+  if (kind === 'spinner')
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    )
+  if (kind === 'lines')
+    return (
+      <Skeleton style={styles.skeletonLines}>
+        <Bone width="70%" />
+        <Bone width="90%" />
+        <Bone width="50%" />
+      </Skeleton>
+    )
+  if (kind === 'home')
+    return (
+      <Skeleton style={styles.skeletonScreen}>
+        <Bone height={128} style={styles.boneCard} />
+        <View style={styles.skeletonRow}>
+          {[0, 1, 2, 3].map((i) => (
+            <View key={i} style={styles.skeletonAction}>
+              <Bone width={44} height={44} round />
+              <Bone width={48} height={10} />
+            </View>
+          ))}
+        </View>
+        <Bone height={150} style={styles.boneCard} />
+        <Bone height={170} style={styles.boneCard} />
+      </Skeleton>
+    )
+  return (
+    <Skeleton style={styles.skeletonScreen}>
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <View key={i} style={styles.skeletonItem}>
+          <Bone width={44} height={44} style={styles.boneThumb} />
+          <View style={styles.skeletonText}>
+            <Bone width={i % 2 ? '55%' : '75%'} />
+            <Bone width="40%" height={11} />
+          </View>
+          <Bone width={56} />
+        </View>
+      ))}
+    </Skeleton>
+  )
+}
+
+/** The Bill screen's product tiles while they load: two columns of grey tiles. */
+export function TileSkeleton({ width }: { width: number }) {
+  return (
+    <Skeleton style={styles.tileGrid}>
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <View key={i} style={[styles.tile, { width }]}>
+          <Bone height={width * 0.62} style={styles.boneThumb} />
+          <Bone width="80%" />
+          <Bone width="45%" height={12} />
+        </View>
+      ))}
+    </Skeleton>
+  )
+}
+
+/**
+ * Nothing to show: a picture, what it means, and what to do next (with a button when there is one thing to do), in
+ * place of a bare grey sentence.
+ */
+export function Empty({ message, hint, icon = 'empty', action }: { message: string; hint?: string; icon?: IconName; action?: { label: string; onPress: () => void } }) {
   return (
     <View style={styles.empty}>
-      <Text style={styles.muted}>{message}</Text>
+      <View style={styles.emptyIcon}>
+        <Icon name={icon} size={30} color={colors.primary} strokeWidth={1.8} />
+      </View>
+      <Text style={styles.emptyTitle}>{message}</Text>
+      {hint ? <Text style={styles.emptyHint}>{hint}</Text> : null}
+      {action ? <Button label={action.label} onPress={action.onPress} style={styles.emptyAction} /> : null}
     </View>
   )
 }
@@ -398,13 +496,13 @@ export function Chips<T extends string>({ label, options, value, onChange }: { l
   )
 }
 
-const buttonStyles = StyleSheet.create({
+const buttonStyles = sheet({
   primary: { backgroundColor: colors.primary },
   outline: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.primary },
   danger: { backgroundColor: colors.danger },
 })
 
-const styles = StyleSheet.create({
+const styles = sheet({
   screen: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   screenContent: { padding: space.lg, gap: space.md, paddingBottom: space.xl * 2 },
@@ -436,7 +534,22 @@ const styles = StyleSheet.create({
   notice: { borderRadius: radius.sm, padding: space.md },
   noticeText: { fontSize: font.body },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl, backgroundColor: colors.background },
-  empty: { padding: space.xl, alignItems: 'center' },
+  empty: { paddingVertical: space.xl * 1.5, paddingHorizontal: space.xl, alignItems: 'center', gap: space.sm },
+  emptyIcon: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft, marginBottom: space.xs },
+  emptyTitle: { fontSize: font.body, fontWeight: '700', color: colors.text, textAlign: 'center' },
+  emptyHint: { fontSize: font.small, color: colors.muted, textAlign: 'center' },
+  emptyAction: { alignSelf: 'stretch', marginTop: space.sm },
+  bone: { borderRadius: 6, backgroundColor: colors.skeleton },
+  boneCard: { borderRadius: radius.lg },
+  boneThumb: { borderRadius: radius.sm },
+  skeletonScreen: { flex: 1, padding: space.lg, gap: space.md, backgroundColor: colors.background },
+  skeletonLines: { gap: space.sm, paddingVertical: space.xs },
+  skeletonRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  skeletonAction: { alignItems: 'center', gap: space.xs, flex: 1 },
+  skeletonItem: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm },
+  skeletonText: { flex: 1, gap: space.sm },
+  tileGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+  tile: { gap: space.sm, padding: space.sm, borderRadius: radius.md, backgroundColor: colors.card },
   badge: { fontSize: 12, fontWeight: '600', paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: 999, overflow: 'hidden' },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md, paddingVertical: 2 },
   rowLabel: { fontSize: font.body, color: colors.muted, flexShrink: 1 },

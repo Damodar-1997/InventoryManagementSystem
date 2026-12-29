@@ -16,7 +16,7 @@ import {
 import { useNavigation } from '@react-navigation/native'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { FlatList, Linking, StyleSheet, View } from 'react-native'
+import { FlatList, Linking, View } from 'react-native'
 import { useAuth, useMe } from '../authContext'
 import { useBill } from '../billContext'
 import { useBillingSetup, useMessaging } from '../billing'
@@ -26,7 +26,7 @@ import type { RootScreenProps } from '../navigation'
 import { api, newTransactionId } from '../session'
 import { useOfflineMode } from '../offline/mode'
 import { OfflineCustomer, OfflineCustomersList, OfflinePickCustomer } from './OfflineCustomers'
-import { space } from '../theme'
+import { sheet, space } from '../theme'
 import { Badge, Button, Card, Empty, ErrorBox, Field, ListItem, Loading, Muted, Notice, Row, Screen, Segmented, Title, ListScreen } from '../ui'
 import { useT } from '../i18n'
 
@@ -83,7 +83,7 @@ function OnlineCustomers() {
         onRefresh={() => void list.refetch()}
         onEndReached={() => list.hasNextPage && !list.isFetchingNextPage && void list.fetchNextPage()}
         onEndReachedThreshold={0.5}
-        ListEmptyComponent={list.isPending ? <Loading /> : <Empty message="No customers found." />}
+        ListEmptyComponent={list.isPending ? <Loading /> : <Empty icon="customers" message="No customers found." />}
         renderItem={({ item }) => (
           <ListItem
             title={item.name}
@@ -132,7 +132,7 @@ function OnlineCustomer({ customerId }: { customerId: string }) {
       <Card>
         <Title>Account</Title>
         {data.entries.items.length === 0 ? (
-          <Empty message="No entries yet." />
+          <Empty icon="bills" message="No entries yet." />
         ) : (
           data.entries.items.map((entry) => (
             <ListItem
@@ -315,7 +315,7 @@ function OnlinePickCustomer({ navigation }: { navigation: RootScreenProps<'PickC
   )
 }
 
-const styles = StyleSheet.create({
+const styles = sheet({
   filters: { padding: space.lg, paddingBottom: space.sm, gap: space.sm },
   list: { paddingHorizontal: space.lg, paddingBottom: space.xl * 2 },
 })

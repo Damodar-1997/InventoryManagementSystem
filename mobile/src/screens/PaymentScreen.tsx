@@ -1,19 +1,20 @@
 import { formatMoney, upiLink, type CreateInvoiceRequest, type InvoiceView, type PaymentLineRequest, type PaymentMethodView } from '@ims/shared'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import { useMe, useOfflineSession } from '../authContext'
 import { round2, useBill, useBillTotals } from '../billContext'
 import { useBillingSetup } from '../billing'
 import { messageOf } from '../errors'
 import { haptic } from '../haptics'
+import { Icon, type IconName } from '../icons'
 import { OfflineNotReady, saveOfflineBill, type OfflineBill } from '../offline/actions'
 import { isNetworkError, isOnline, useOnline } from '../offline/network'
 import { getSyncState, useSyncState } from '../offline/sync'
 import type { RootScreenProps } from '../navigation'
 import { QrCode } from '../QrCode'
 import { api } from '../session'
-import { colors, font, radius, space } from '../theme'
+import { colors, font, radius, sheet, space } from '../theme'
 import { Button, Card, ErrorBox, Field, Loading, Muted, Notice, Row, Screen, Segmented, Title } from '../ui'
 import { useT } from '../i18n'
 
@@ -152,19 +153,19 @@ export function PaymentScreen({ navigation }: RootScreenProps<'Payment'>) {
       customerId: customer?.id ?? null,
       customerName: customer ? null : bill.walkInName.trim() || null,
       customerPhone: customer ? null : bill.walkInPhone.trim() || null,
-      lines: bill.lines.map((line) => ({ productId: line.product.id, unitId: line.unitId, quantity: line.quantity, discountPercent: line.discountPercent || null })),
+      lines: bill.lines.filter((line) => line.quantity > 0).map((line) => ({ productId: line.product.id, unitId: line.unitId, quantity: line.quantity, discountPercent: line.discountPercent || null })),
       invoiceDiscount: bill.billDiscount || null,
       payments,
       useCredit: !!customer && useCredit,
     })
   }
 
-  const modes: { value: Mode; label: string; mark: string }[] = [
-    ...(cash ? [{ value: 'cash' as const, label: t('Cash'), mark: '₹' }] : []),
-    ...(upi ? [{ value: 'upi' as const, label: 'UPI', mark: '▦' }] : []),
-    ...(others.length > 0 ? [{ value: 'other' as const, label: t('Card/Bank'), mark: '▭' }] : []),
-    ...(methods.length > 1 ? [{ value: 'split' as const, label: t('Split'), mark: '⇄' }] : []),
-    ...(customer ? [{ value: 'credit' as const, label: t('Credit'), mark: '✎' }] : []),
+  const modes: { value: Mode; label: string; icon: IconName }[] = [
+    ...(cash ? [{ value: 'cash' as const, label: t('Cash'), icon: 'cash' as const }] : []),
+    ...(upi ? [{ value: 'upi' as const, label: 'UPI', icon: 'upi' as const }] : []),
+    ...(others.length > 0 ? [{ value: 'other' as const, label: t('Card/Bank'), icon: 'card' as const }] : []),
+    ...(methods.length > 1 ? [{ value: 'split' as const, label: t('Split'), icon: 'split' as const }] : []),
+    ...(customer ? [{ value: 'credit' as const, label: t('Credit'), icon: 'credit' as const }] : []),
   ]
   const cashGiven = amount(cashGivenText)
   const referenceLabel = t(otherMethod?.requiresReference ? '{method} reference' : '{method} reference (optional)', { method: otherMethod?.name ?? t('Payment') })
@@ -193,7 +194,7 @@ export function PaymentScreen({ navigation }: RootScreenProps<'Payment'>) {
               }}
               style={({ pressed }) => [styles.method, on && styles.methodOn, pressed && styles.pressed]}
             >
-              <Text style={[styles.methodMark, on && styles.methodTextOn]}>{m.mark}</Text>
+              <Icon name={m.icon} size={26} color={on ? colors.white : colors.primary} />
               <Text style={[styles.methodText, on && styles.methodTextOn]} numberOfLines={1}>{m.label}</Text>
             </Pressable>
           )
@@ -312,7 +313,7 @@ function quickCash(toPay: number): number[] {
   return [toPay, ...Array.from(new Set(ups)).slice(0, 3)]
 }
 
-const styles = StyleSheet.create({
+const styles = sheet({
   toPay: { fontSize: 36, fontWeight: '700', color: colors.primary, marginTop: space.sm },
   change: { fontSize: font.big, fontWeight: '700', color: colors.warning },
   changeBox: { alignItems: 'center', paddingVertical: space.sm, borderRadius: radius.md, backgroundColor: colors.warningSoft },
@@ -321,7 +322,6 @@ const styles = StyleSheet.create({
   methods: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   method: { flexGrow: 1, flexBasis: '30%', minHeight: 72, gap: 2, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   methodOn: { borderColor: colors.primary, backgroundColor: colors.primary },
-  methodMark: { fontSize: 22, fontWeight: '700', color: colors.primary },
   methodText: { fontSize: font.body, fontWeight: '700', color: colors.text },
   methodTextOn: { color: colors.white },
   notes: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },

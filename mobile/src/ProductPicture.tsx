@@ -6,6 +6,7 @@ import { isLocalMode, localHandler, localPlace } from './localApi'
 import { shopPictureUri } from './phoneOnly/shop/engine/catalog'
 import { livePictureUri } from './phoneOnly/shop/phones/live'
 import { currentAccessToken } from './session'
+import { sheet } from './theme'
 
 /**
  * A product's picture, like the tiles of the web billing counter. Pictures are served only with the user's token. The
@@ -97,7 +98,7 @@ function Initials({ name, small }: { name: string; small: boolean }) {
   )
 }
 
-const styles = StyleSheet.create({
+const styles = sheet({
   box: { overflow: 'hidden', backgroundColor: '#ffffff' },
   fill: StyleSheet.absoluteFill,
   center: { alignItems: 'center', justifyContent: 'center' },
