@@ -56,6 +56,43 @@ export function hashNeedsUpgrade(stored: string, settings: ScryptSettings = DEFA
 
 const LOCK_PREFIX = 'IMSLOCK1'
 
+function readLockHeader(header: string): ScryptSettings {
+  const [prefix, log2N, r, p, ...rest] = header.split('.')
+  const settings = { log2N: Number(log2N), r: Number(r), p: Number(p) }
+  if (rest.length > 0 || prefix !== LOCK_PREFIX || ![settings.log2N, settings.r, settings.p].every((n) => Number.isInteger(n) && n > 0) || settings.log2N > 20) {
+    throw new LicenceError('bad_format', 'This is not a file made by this app.')
+  }
+  return settings
+}
+
+/**
+ * Bytes locked with a password, like lockWithPassword but without base64 (for big files such as the shop package).
+ * Form: header length (1 byte), header text, salt (16), nonce (24), sealed box.
+ */
+export async function lockBytesWithPassword(data: Uint8Array, password: string, random: RandomBytes, settings: ScryptSettings = DEFAULT_SCRYPT): Promise<Uint8Array> {
+  const salt = random(16)
+  const nonce = random(24)
+  const key = await derive(password, salt, settings)
+  const header = utf8(`${LOCK_PREFIX}.${settings.log2N}.${settings.r}.${settings.p}`)
+  const box = xchacha20poly1305(key, nonce, header).encrypt(data)
+  return concatBytes(Uint8Array.of(header.length), header, salt, nonce, box)
+}
+
+/** Opens bytes locked by lockBytesWithPassword. A wrong password, or changed bytes, throws LicenceError('wrong_password'). */
+export async function unlockBytesWithPassword(locked: Uint8Array, password: string): Promise<Uint8Array> {
+  const length = locked[0] ?? 0
+  if (length === 0 || locked.length < 1 + length + 40 + 16) throw new LicenceError('bad_format', 'This is not a file made by this app.')
+  const header = locked.subarray(1, 1 + length)
+  const settings = readLockHeader(fromUtf8(header))
+  const start = 1 + length
+  try {
+    const key = await derive(password, locked.slice(start, start + 16), settings)
+    return xchacha20poly1305(key, locked.slice(start + 16, start + 40), header).decrypt(locked.slice(start + 40))
+  } catch {
+    throw new LicenceError('wrong_password', 'The password is wrong, or the file was changed.')
+  }
+}
+
 /** Locks text with a password: scrypt makes the key, XChaCha20-Poly1305 locks and seals it. */
 export async function lockWithPassword(text: string, password: string, random: RandomBytes, settings: ScryptSettings = DEFAULT_SCRYPT): Promise<string> {
   const salt = random(16)

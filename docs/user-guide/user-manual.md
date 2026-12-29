@@ -89,6 +89,17 @@
 44d. [Become the app owner (app owner, once)](#44d-become-the-app-owner-app-owner-once)
 44e. [Add a shop, switch it on or off (app owner)](#44e-add-a-shop-switch-it-on-or-off-app-owner)
 44f. [Back up the app owner phone (app owner)](#44f-back-up-the-app-owner-phone-app-owner)
+44g. [Use the shop every day (shop)](#44g-use-the-shop-every-day-shop)
+44h. [Add products and change them (shop)](#44h-add-products-and-change-them-shop)
+44i. [Add staff and give them roles (shop)](#44i-add-staff-and-give-them-roles-shop)
+44j. [Change the shop settings (shop)](#44j-change-the-shop-settings-shop)
+44k. [See reports (shop)](#44k-see-reports-shop)
+44l. [Save a backup, and bring it back (shop)](#44l-save-a-backup-and-bring-it-back-shop)
+44m. [More phones in one shop (app owner)](#44m-more-phones-in-one-shop-app-owner)
+44n. [Add a staff phone (shop owner)](#44n-add-a-staff-phone-shop-owner)
+44o. [Work on a staff phone (staff)](#44o-work-on-a-staff-phone-staff)
+44p. [Sync a staff phone (staff and shop owner)](#44p-sync-a-staff-phone-staff-and-shop-owner)
+44q. [Export or import the whole shop (package)](#44q-export-or-import-the-whole-shop-package)
 
 **Part J: Help**
 45. [Problems and solutions](#45-problems-and-solutions)
@@ -858,8 +869,8 @@ When the internet comes back, the bill is sent **by itself**. You do not need to
 A **phone-only shop** uses the app on **one phone**, with **no server**. All the shop's data stays on that phone.
 The **app owner** (the person who gives the app to shops) switches each shop on or off.
 
-> **Being built.** Today a phone-only shop can be activated, set up, and signed in to. Products, stock, billing and
-> customers come in the next updates.
+> **Only on this phone.** If the phone is lost and there is no backup, the shop's data is lost. Save a backup often
+> ([step 44l](#44l-save-a-backup-and-bring-it-back-shop)).
 
 ## 44a. Start a phone-only shop (shop)
 
@@ -932,6 +943,186 @@ If you see **Some changes are not published yet**, connect to the internet and t
 
 > **Very important.** If you lose this phone **and** the backup, every shop needs a new app and a new activation code.
 > On a new phone: **I am the app owner** → **From a host backup**.
+
+## 44g. Use the shop every day (shop)
+
+At the bottom of the screen you see these tabs (you see only what your role allows):
+
+- **Home**: today's sales, money to collect, low stock.
+- **Bill**: make a bill. It works like [step 38](#38-make-a-bill-on-the-phone).
+- **Stock**: products and their stock. Tap a product to see it.
+- **Customers**: customers, what they owe, and taking a payment.
+- **More**: recent bills, reports, categories, users, settings, backup, licence, language and **Sign out**.
+
+**Cancel a wrong bill:**
+1. **More** → **Recent bills**. Tap the bill.
+2. Tap **Cancel this bill**. Type **why**.
+3. If money was paid, choose **Give money back** or **Keep as credit** (for a customer).
+4. Tap **Cancel the bill**. The products go back into stock. The bill stays, marked **Cancelled**.
+
+Only bills of **this month** can be cancelled.
+
+## 44h. Add products and change them (shop)
+
+**Add a product:** tab **Stock** → **+ Add product**. Fill in the name and price. Tap **Save product**.
+
+**Change a product:** tab **Stock** → tap the product → **Change product**. Change the price, GST, minimum stock and
+other details. Tap **Save product**.
+
+**Stop selling a product:** open it → **Change product** → **Stop selling this product**. Nothing is deleted. Tap
+**Sell this product again** to bring it back.
+
+**Add stock:** tab **Stock** → **Record stock**. Choose the product, type the quantity, tap the **Save** button at the bottom.
+
+**Categories** (the tabs on the billing screen): **More** → **Categories** → **+ New category**.
+
+## 44i. Add staff and give them roles (shop)
+
+1. **More** → **Users and roles** → **+ Add user**.
+2. Type the **Full name**, a **User name** and a **Temporary password**.
+3. Tick the **Roles**, for example **Billing Operator** for a cashier.
+4. Tap **Add user**. Tell the person the user name and the temporary password.
+5. When they first sign in, they choose their own password.
+
+**Other things on a person's page:** **Reset password**, **Unlock** (after too many wrong passwords), **Switch off**
+(they cannot sign in; nothing is deleted), **Roles**, and **Extra permissions** (allow or block one thing for one
+person).
+
+**Make your own role:** **Users and roles** → **Roles** → **+ New role**. Give it a name. For each part (Sales, Products,
+…) choose **No access**, **View only** or **Full access**. Tap **Create role**. Built-in roles cannot be changed, but
+you can tap **Copy this role** and change the copy.
+
+## 44j. Change the shop settings (shop)
+
+**More** → **Shop settings**:
+
+- **Shop details**: name, address, phone. They are printed on the bills.
+- **GST**: registered or not, GSTIN, state.
+- **Billing**: round off, the highest discount a cashier may give, your **UPI ID** (the payment screen then shows a QR
+  code), and the last line of WhatsApp messages.
+- **Stock**: **Allow selling without stock**. Keep it off if you are not sure.
+
+## 44k. See reports (shop)
+
+**More** → **Reports**. Choose **Today**, **This week**, **This month** or **Last month**. You see:
+
+- sales and GST, profit (if your role can see cost prices), money received by cash, UPI or card;
+- best-selling products, low stock, and customers who owe money.
+
+## 44l. Save a backup, and bring it back (shop)
+
+Only the shop owner can do this.
+
+**Save a backup:**
+1. **More** → **Backup**.
+2. The first time, choose a **backup password** and type it two times. Write it down. It is **not** your sign-in
+   password.
+3. Tap **Make backup and share it**. Save the file to Google Drive, or send it to yourself on WhatsApp or e-mail.
+
+Home shows a yellow reminder if there is no backup for 3 days.
+
+**Bring a backup back on a new phone:**
+1. Ask the app owner to move your shop to the new phone's code ([step 44e](#44e-add-a-shop-switch-it-on-or-off-app-owner)).
+2. On the new phone, activate the shop ([step 44a](#44a-start-a-phone-only-shop-shop), steps 1 to 4).
+3. On the **Your shop** screen, go down to **Restore a backup**. Tap **Choose the backup file**.
+4. Type the **backup password**. Tap **Open the backup**. Check the shop name and date.
+5. Tap **Restore this backup**. Sign in with your old user name and password.
+
+> A restore **replaces everything** on the phone with the backup. It needs internet the first time (an active licence).
+
+## 44m. More phones in one shop (app owner)
+
+A shop can have **staff phones** besides the owner's phone. There are two kinds:
+
+- **Live over Wi-Fi**: the staff phone keeps no data. It works on the owner's phone over the shop's Wi-Fi. Stock and
+  bill numbers are always right. The owner's phone must stay on, with the shop app open.
+- **Work alone, sync later**: the staff phone keeps its own copy and works without Wi-Fi. At the end of the day it
+  syncs with the owner's phone.
+
+To allow them, open the shop's page (tab **Shops**):
+1. Under **Plan and features**, switch on **More phones: live over Wi-Fi** and/or **More phones: work alone, sync later**.
+2. Type **Phones allowed**: the owner's phone and the staff phones together (from 1 to 20).
+3. Tap **Save and publish**. The shop gets it at its next check-in.
+
+## 44n. Add a staff phone (shop owner)
+
+1. On the owner's phone: **More** → **Phones** → **Add a phone**.
+2. Choose the **Kind of phone**. Type a **Phone name**, like "Counter 2".
+3. Tap **Show the QR code**. (No Wi-Fi? Tap **Send as a file instead**, and send the file. The screen shows a code:
+   tell it to the staff person, do not send it with the file.)
+4. On the staff phone: open the app → **No server? Use on this phone only** → **Join a shop (staff phone)**.
+5. Tap **Scan the owner's phone** and point it at the QR code. Or tap **Choose the phone file**, type the code, and tap
+   **Join the shop**.
+6. Staff sign in with their own user name and password. Add users first ([step 44i](#44i-add-staff-and-give-them-roles-shop)).
+
+> Both phones must be on the **same Wi-Fi**, or the staff phone on the owner's **hotspot**. No internet is needed.
+
+**Remove a staff phone:** **More** → **Phones** → the phone → **Remove**. Sync it first: bills on it that were never
+synced are lost.
+
+## 44o. Work on a staff phone (staff)
+
+A staff phone can make bills, take payments, record stock and add customers. It sees **only the bills made on it**,
+and their dues. The owner's phone sees everything.
+
+- **New product:** add it as usual. It shows **Not sold now** until the owner approves it.
+- **Prices, products, categories, users, settings and backup** are changed on the owner's phone only.
+
+**Live phone:** if you see **Can't reach the owner's phone**, check the Wi-Fi and that the shop app is open on the
+owner's phone. If the owner's Wi-Fi address changed, tap **Can't reach the owner's phone? Scan it again** and scan the
+code under **This phone's address** on the owner's **Phones** page.
+
+## 44p. Sync a staff phone (staff and shop owner)
+
+Sync every day. Home shows a yellow reminder after 2 days.
+
+**Over Wi-Fi (fastest):**
+1. Both phones on the same Wi-Fi (or the owner's hotspot). The shop app is open on the owner's phone.
+2. Staff phone: **More** → **Sync with owner's phone** → **Sync now**.
+
+**By file (when Wi-Fi does not work):**
+1. Staff phone: **More** → **Sync with owner's phone** → **Send as a file**. Send it to the owner (Quick Share works
+   without internet; WhatsApp works from anywhere).
+2. Owner's phone: **More** → **Phones** → **Open a sync file**. Choose the file. The app makes a **reply file**: send it
+   back.
+3. Staff phone: **Open the reply file**.
+
+After a sync both phones show what came in. Look at:
+- **Below zero**: two phones sold the same last piece. Correct it with **Record stock**.
+- **Over their credit limit**: a customer bought on two phones.
+
+**Approve new products (owner):** **More** → **Phones** → **Waiting for you**. Check the price and GST. Tap **Approve**
+(it gets a normal code and is sold on every phone) or **Reject** (it stays off).
+
+> Bill numbers: the owner's phone and live phones use INV/26-27/0001. A sync phone has its own series, like
+> S01/26-27/0001, so numbers never clash.
+
+## 44q. Export or import the whole shop (package)
+
+A **package** is one **.zip** file with the whole shop: users, roles, products, categories, pictures, stock,
+customers, bills and payments. It is compressed (small) and locked with a password.
+
+You see **More** → **Export or import package** only if your role allows it. The shop owner can do both. The owner can
+give it to others: **Users and roles** → **Roles** → a role → **Choose single permissions** → turn on **Export the whole
+shop…** or **Import a package file…** (under **General**). For one person only, use their **Extra permissions**.
+
+**Export:**
+1. **More** → **Export or import package**.
+2. Under **Export package**, type a **Package password** two times (at least 8 characters). Write it down.
+3. Tap **Export package and share it**. Save the file to Google Drive, or send it to yourself.
+
+**Import on the same phone:**
+1. **More** → **Export or import package** → **Choose the package file**.
+2. Type the **Package password**. Tap **Open the package**. Check the shop name, date and numbers.
+3. Tap **Import this package**, then **Import**. Sign in again with the user names and passwords of the package.
+
+**Import on a new phone:**
+1. Ask the app owner to move your shop to the new phone's code ([step 44e](#44e-add-a-shop-switch-it-on-or-off-app-owner)).
+2. On the new phone, activate the shop ([step 44a](#44a-start-a-phone-only-shop-shop), steps 1 to 4).
+3. On the **Your shop** screen, go down to **Import package** and follow steps 1 to 3 above.
+
+> An import **replaces everything** on the phone. It needs an active licence. Without the package password, nobody can
+> open the package. Staff phones cannot export or import: use the owner's phone.
 
 ---
 

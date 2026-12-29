@@ -57,6 +57,7 @@ const entry: LicenceEntry = {
   features: ['PRODUCTS', 'SALES'],
   resetCodes: [],
   message: null,
+  phonesAllowed: 1,
 }
 
 function makeList(key: string, shops: { code: string; entry: LicenceEntry }[], sequence = 1, issuedAt = '2026-12-28T10:00:00.000Z'): LicenceList {
@@ -142,6 +143,14 @@ describe('the licence list', () => {
     expect(openEntry(otherCode, list)?.shopName).toBe('Ravi Traders')
     expect(openEntry(newActivationCode(random), list)).toBeNull()
     expect(JSON.stringify(list)).not.toContain('Ravi')
+  })
+
+  it('reads the phones allowed, and 1 from a list written before it existed', () => {
+    const { phonesAllowed: _left, ...older } = entry
+    const list = makeList(key.secretKey, [{ code, entry: older as LicenceEntry }])
+    expect(openEntry(code, list)?.phonesAllowed).toBe(1)
+    expect(openEntry(code, makeList(key.secretKey, [{ code, entry: { ...entry, phonesAllowed: 4 } }]))?.phonesAllowed).toBe(4)
+    expect(openEntry(code, makeList(key.secretKey, [{ code, entry: { ...entry, phonesAllowed: 500 } }]))?.phonesAllowed).toBe(20)
   })
 
   it('refuses an entry moved to another shop or changed', () => {
@@ -239,6 +248,12 @@ describe('the catalogue on the phone', () => {
     expect(normalizeFeatures(['SALES', 'MOBILE_APP', 'OFFLINE_BILLING', 'GST', 'EXPIRY'])).toEqual(['PRODUCTS', 'SALES', 'GST'])
     expect(shopFeatures(['PRODUCTS', 'INVENTORY', 'BATCH_TRACKING', 'SALES'], ['CUSTOMERS'], ['INVENTORY'])).toEqual(['PRODUCTS', 'CUSTOMERS', 'SALES'])
     for (const plan of catalog.plans) expect(normalizeFeatures(plan.features).length).toBeGreaterThan(0)
+  })
+
+  it('has the phone-only features for more phones, which need sales', () => {
+    expect(normalizeFeatures(['SALES', 'PHONE_LIVE', 'PHONE_SYNC'])).toEqual(['PRODUCTS', 'SALES', 'PHONE_LIVE', 'PHONE_SYNC'])
+    expect(normalizeFeatures(['PHONE_LIVE'])).toEqual(['PRODUCTS'])
+    expect(catalog.features.some((f) => f.code === 'PHONE_LIVE')).toBe(false)
   })
 
   it('works out permissions like the server, and a stopped shop keeps only looking', () => {

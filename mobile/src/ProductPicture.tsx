@@ -1,7 +1,10 @@
 import { Image } from 'expo-image'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 import { apiBaseUrl } from './config'
+import { isLocalMode, localHandler, localPlace } from './localApi'
+import { shopPictureUri } from './phoneOnly/shop/engine/catalog'
+import { livePictureUri } from './phoneOnly/shop/phones/live'
 import { currentAccessToken } from './session'
 
 /**
@@ -19,18 +22,39 @@ export function ProductPicture({ productId, imageId, name, size = 'tile', style 
 }) {
   const [failed, setFailed] = useState<string | null>(null)
   const token = currentAccessToken()
-  const show = !!imageId && failed !== imageId
+  // The phone-only shop keeps its pictures in the app's own files (ADR 0020); a live staff phone fetches them from the
+  // owner's phone and keeps them (design 11 §4).
+  const local = isLocalMode()
+  const live = localPlace() === 'live'
+  const [liveUri, setLiveUri] = useState<{ imageId: string; uri: string | null } | null>(null)
+  useEffect(() => {
+    const handler = localHandler()
+    if (!live || !imageId || !handler) return
+    let current = true
+    void livePictureUri(handler, productId, imageId).then((uri) => {
+      if (current) setLiveUri({ imageId, uri })
+    })
+    return () => {
+      current = false
+    }
+  }, [live, productId, imageId])
+  const liveFile = live && liveUri?.imageId === imageId ? liveUri.uri : null
+  const show = !!imageId && failed !== imageId && (!live || !!liveFile)
 
   return (
     <View style={[styles.box, style]}>
       {show ? (
         <Image
-          source={{
-            uri: `${apiBaseUrl}/api/v1/products/${productId}/image?v=${encodeURIComponent(imageId)}`,
-            headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-            cacheKey: `product:${productId}:${imageId}`,
-          }}
-          cachePolicy="disk"
+          source={
+            local
+              ? { uri: liveFile ?? shopPictureUri(imageId) }
+              : {
+                  uri: `${apiBaseUrl}/api/v1/products/${productId}/image?v=${encodeURIComponent(imageId)}`,
+                  headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+                  cacheKey: `product:${productId}:${imageId}`,
+                }
+          }
+          cachePolicy={local ? 'none' : 'disk'}
           contentFit="contain"
           recyclingKey={productId}
           transition={150}

@@ -1,6 +1,7 @@
 # ADR 0020: Phone-only mode and a licence list in a secret gist
 
-**Status:** Accepted (2026-12-28). Stage 1 built, waiting for the owner's test.
+**Status:** Accepted (2026-12-28). Stage 1 built and committed; stages 2–5 built 2026-12-29. Waiting for the owner's
+test.
 **Design:** [docs/design/10-phone-only-mode.md](../design/10-phone-only-mode.md).
 
 ## Context
@@ -56,6 +57,13 @@ The owner answered these questions (2026-12-28):
    licence code lives in `@ims/shared` under its own entry (`@ims/shared/licence`), so the website does not load it.
 7. **Stages** as in design §8. Stage 1 is the licence and both sides' foundation; the shop's data screens come in
    stages 2 to 5.
+8. **A local engine instead of new screens** (stages 3–5, design §4.8). The server phone's billing, products, stock,
+   customer and dashboard screens are reused unchanged. On a shop phone their `/api/v1` requests go to a handler on
+   the phone (`mobile/src/localApi.ts` → `mobile/src/phoneOnly/shop/engine/`) that follows the server's rules and
+   answers with the server's shapes and error codes. Only pages the phone app never had (users and roles, settings,
+   categories, changing a product, reports, backup, licence) are new.
+9. **Backup** (design §4.7) is a file locked with a separate backup password, shared with `expo-sharing` (MIT). Only an
+   Owner makes or restores one; restore needs an active licence and keeps this phone's own licence state.
 
 ## Alternatives not taken
 
@@ -74,6 +82,9 @@ The owner answered these questions (2026-12-28):
   every shop. Host backup is part of stage 1.
 - The phone-only engine repeats business rules that the server has (stock ledger, GST, bill numbers). Each rule that
   exists in both places gets shared test vectors, as the bill maths already does (`bill-vectors.json`).
+- With the local engine, one set of screens serves both kinds of phone, so a fix to a billing screen helps both. The
+  cost: the engine must keep answering like the server; when a server rule or response shape changes, the engine
+  must change with it.
 - A changed app could skip the licence check. That is accepted for small shops; it cannot be prevented without a server.
 - Server mode, the website and the backend do not change, apart from the catalogue test.
 - Testing both sides on one phone: while the app runs from the developer's PC (`__DEV__`), test-only cards let one

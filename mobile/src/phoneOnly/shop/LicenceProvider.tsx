@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { appVersion } from '../platform'
 import { checkInNow, licenceMemory, phoneCode, saveLicenceMemory } from './licence'
 import { LicenceContext, type LicenceValue } from './licenceContext'
+import { syncRole } from './phones/role'
 
 const CHECK_EVERY = 3 * 3_600_000
 const DECIDE_EVERY = 60_000
@@ -20,6 +21,7 @@ export function LicenceProvider({ children }: { children: ReactNode }) {
   const [now, setNow] = useState(() => new Date())
   const [checking, setChecking] = useState(false)
   const [lastError, setLastError] = useState<string | null>(null)
+  const [syncPhone, setSyncPhone] = useState(false)
   const running = useRef<Promise<boolean> | null>(null)
   const latest = useRef<LicenceMemory | null>(null)
 
@@ -47,10 +49,13 @@ export function LicenceProvider({ children }: { children: ReactNode }) {
     return running.current
   }, [remember])
 
-  // Start: the saved licence decides at once; the check-in runs behind it.
+  // Start: the saved licence decides at once; the check-in runs behind it. A sync phone is licensed through the
+  // owner's main phone: its entry names the main phone's code (design 11 §7).
   useEffect(() => {
     void (async () => {
-      setCode(await phoneCode())
+      const role = await syncRole()
+      setSyncPhone(role !== null)
+      setCode(role?.mainPhoneCode ?? (await phoneCode()))
       remember(await licenceMemory())
       void checkNow()
     })()
@@ -86,17 +91,21 @@ export function LicenceProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<LicenceValue>(() => {
     const current = memory ?? emptyLicenceMemory
+    let state = memory && code ? decideLicence(current, { now, phoneCode: code, appVersion }) : notActivated
+    // A sync phone whose kind the app owner switched off keeps looking and syncing, nothing more.
+    if (syncPhone && !state.stopped && !current.entry?.features.includes('PHONE_SYNC')) state = { ...state, stopped: 'phone_off' }
     return {
       ready: memory !== null && code !== '',
       phoneCode: code,
       memory: current,
-      state: memory && code ? decideLicence(current, { now, phoneCode: code, appVersion }) : notActivated,
+      state,
       entry: current.entry,
       checking,
       lastError,
       checkNow,
+      reload: async () => remember(await licenceMemory()),
     }
-  }, [memory, code, now, checking, lastError, checkNow])
+  }, [memory, code, now, checking, lastError, checkNow, syncPhone, remember])
 
   return <LicenceContext.Provider value={value}>{children}</LicenceContext.Provider>
 }

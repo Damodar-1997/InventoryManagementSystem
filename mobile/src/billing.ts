@@ -1,6 +1,7 @@
 import type { BillingSetup, MessagingStatus, SaleProduct } from '@ims/shared'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from './authContext'
+import { isLocalMode } from './localApi'
 import { isNetworkError, isOnline } from './offline/network'
 import { browseLocalProducts, cachedSetup, saveSetup, searchLocalProducts } from './offline/store'
 import { getSyncState } from './offline/sync'
@@ -17,7 +18,8 @@ export function useBillingSetup() {
     queryFn: async () => {
       try {
         const setup = await api.getJson<BillingSetup>('/api/v1/sales/billing/setup')
-        await saveSetup(setup)
+        // A phone-only shop has no server copy to keep for offline billing.
+        if (!isLocalMode()) await saveSetup(setup)
         return setup
       } catch (error) {
         const saved = isNetworkError(error) ? await cachedSetup() : null

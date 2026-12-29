@@ -11,6 +11,7 @@ import { endSession } from './src/session'
 import { HostApp } from './src/phoneOnly/host/HostApp'
 import { AppModeProvider } from './src/phoneOnly/mode'
 import { useAppMode } from './src/phoneOnly/modeContext'
+import { LiveApp } from './src/phoneOnly/shop/phones/LiveApp'
 import { ShopApp } from './src/phoneOnly/shop/ShopApp'
 import { StartScreen } from './src/phoneOnly/StartScreen'
 import { Loading } from './src/ui'
@@ -54,6 +55,7 @@ function ModeGate() {
   if (mode === null) return <Loading />
   if (mode === 'shop') return <ShopApp />
   if (mode === 'host') return <HostApp />
+  if (mode === 'live') return <LiveApp />
   if (mode === 'start') return <StartScreen />
   return (
     <QueryClientProvider client={queryClient}>

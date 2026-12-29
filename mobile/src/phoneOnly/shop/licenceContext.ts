@@ -12,6 +12,8 @@ export interface LicenceValue {
   /** The last check-in's problem (no internet…), shown under Check now. */
   lastError: string | null
   checkNow: () => Promise<boolean>
+  /** Reads the saved licence again (a sync phone took the owner's phone's newer one). */
+  reload: () => Promise<void>
 }
 
 export const LicenceContext = createContext<LicenceValue | null>(null)

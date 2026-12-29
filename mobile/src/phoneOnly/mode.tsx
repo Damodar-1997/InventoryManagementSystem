@@ -12,7 +12,7 @@ export function AppModeProvider({ children }: { children: ReactNode }) {
     void (async () => {
       try {
         const saved = await SecureStore.getItemAsync(MODE_KEY)
-        setModeState(saved === 'shop' || saved === 'host' ? saved : 'server')
+        setModeState(saved === 'shop' || saved === 'host' || saved === 'live' ? saved : 'server')
       } catch {
         setModeState('server')
       }
@@ -20,7 +20,7 @@ export function AppModeProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const setMode = useCallback(async (next: AppMode) => {
-    if (next === 'shop' || next === 'host') await SecureStore.setItemAsync(MODE_KEY, next)
+    if (next === 'shop' || next === 'host' || next === 'live') await SecureStore.setItemAsync(MODE_KEY, next)
     else await SecureStore.deleteItemAsync(MODE_KEY)
     setModeState(next)
   }, [])

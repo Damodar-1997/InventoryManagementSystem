@@ -30,6 +30,8 @@ export type LicenceStopReason =
   | 'other_phone'
   | 'clock_back'
   | 'update_required'
+  /** A staff phone whose kind (live or sync) the app owner switched off (design 11 §7). */
+  | 'phone_off'
 
 export type LicenceWarning =
   | { kind: 'check_in_soon'; by: string }

@@ -42,6 +42,27 @@ export type RootStackParamList = {
   NewBusiness: undefined
   /** A new plan, or the plan with this code. */
   PlanEditor: { code: string } | undefined
+  /** Phone-only shop (ADR 0020): its people, roles, settings, reports and backup, kept on the phone. */
+  ShopUsers: undefined
+  /** One person; without userId, a new one. */
+  ShopUser: { userId?: string; name: string }
+  ShopRoles: undefined
+  /** A role to change (code), or a new one, maybe copied from another (copyFrom). */
+  ShopRole: { code?: string; copyFrom?: string } | undefined
+  ShopSettings: undefined
+  ShopCategories: undefined
+  ShopEditProduct: { productId: string; name: string }
+  ShopReports: undefined
+  ShopBackup: undefined
+  ShopPackage: undefined
+  ShopLicence: undefined
+  ShopChangePassword: undefined
+  ShopPhones: undefined
+  ShopAddPhone: undefined
+  ShopNewProducts: undefined
+  ShopSync: undefined
+  /** Scans the QR code on the owner's Phones page; the address goes back to the screen that asked. */
+  ShopScanQr: { purpose: 'syncAddress' | 'liveAddress' }
 }
 
 export type RootScreenProps<T extends keyof RootStackParamList> = NativeStackScreenProps<RootStackParamList, T>

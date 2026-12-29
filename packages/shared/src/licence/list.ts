@@ -30,7 +30,11 @@ export interface LicenceEntry {
   resetCodes: { hash: string; expiresAt: string }[]
   /** A note from the host shown on the shop's phone, or null. */
   message: string | null
+  /** How many phones the shop may use, the owner's phone included (design 11 §7). 1 when the list does not say. */
+  phonesAllowed: number
 }
+
+export const MAX_PHONES = 20
 
 /** The newest app version, for the "A new version is ready" notice. */
 export interface AppNotice {
@@ -55,7 +59,7 @@ export interface LicenceList {
 
 export type UnsignedLicenceList = Omit<LicenceList, 'signature'>
 
-export type LicenceErrorCode = 'bad_format' | 'bad_signature' | 'bad_entry' | 'wrong_password'
+export type LicenceErrorCode = 'bad_format' | 'bad_signature' | 'bad_entry' | 'wrong_password' | 'expired'
 
 export class LicenceError extends Error {
   constructor(
@@ -144,6 +148,8 @@ function parseEntry(value: unknown): LicenceEntry {
     features: [...v.features!],
     resetCodes: v.resetCodes!.filter((r) => !!r && typeof r.hash === 'string' && typeof r.expiresAt === 'string'),
     message: v.message ?? null,
+    // Added later (design 11): lists written before it allow only the owner's phone.
+    phonesAllowed: Number.isInteger(v.phonesAllowed) ? Math.min(MAX_PHONES, Math.max(1, v.phonesAllowed!)) : 1,
   }
 }
 

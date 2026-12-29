@@ -52,10 +52,35 @@ export const catalog = catalogJson as Catalog
  */
 export const SERVER_ONLY_FEATURES: ReadonlySet<string> = new Set(['MULTI_BRANCH', 'MULTI_WAREHOUSE', 'STOCK_TRANSFER', 'MOBILE_APP', 'OFFLINE_BILLING', 'TWO_FACTOR'])
 
-/** The features a host may give a phone-only shop, in display order. */
-export const phoneFeatures: readonly CatalogFeature[] = catalog.features.filter((f) => !SERVER_ONLY_FEATURES.has(f.code))
+/**
+ * Features only a phone-only shop has (design 11): more phones in the shop, working live on the owner's phone or
+ * synced later. The server has no such features, so they are not in catalog.json.
+ */
+export const PHONE_FEATURES: readonly CatalogFeature[] = [
+  {
+    code: 'PHONE_LIVE',
+    name: 'More phones: live over Wi-Fi',
+    module: 'Mobile',
+    description: 'Staff phones work live on the owner’s phone over the shop Wi-Fi or the owner’s hotspot.',
+    isCore: false,
+    sortOrder: 1000,
+    requiresAll: [['SALES']],
+  },
+  {
+    code: 'PHONE_SYNC',
+    name: 'More phones: work alone, sync later',
+    module: 'Mobile',
+    description: 'Staff phones keep their own copy, work without any connection, and sync with the owner’s phone later.',
+    isCore: false,
+    sortOrder: 1001,
+    requiresAll: [['SALES']],
+  },
+]
 
-const featureByCode = new Map(catalog.features.map((f) => [f.code, f]))
+/** The features a host may give a phone-only shop, in display order. */
+export const phoneFeatures: readonly CatalogFeature[] = [...catalog.features.filter((f) => !SERVER_ONLY_FEATURES.has(f.code)), ...PHONE_FEATURES]
+
+const featureByCode = new Map([...catalog.features, ...PHONE_FEATURES].map((f) => [f.code, f]))
 
 /**
  * A whole, valid feature list for a phone-only shop: only phone features, the core ones always in, and every feature
@@ -84,7 +109,27 @@ export function shopFeatures(planFeatures: readonly string[], switchedOn: readon
   return normalizeFeatures([...planFeatures, ...switchedOn].filter((c) => !off.has(c)))
 }
 
-const permissionByCode = new Map(catalog.permissions.map((p) => [p.code, p]))
+/**
+ * Permissions only a phone-only shop has: the shop package (design 10 §4.7a). Administration permissions (no feature).
+ * The server has no such permissions, so they are not in catalog.json.
+ */
+export const PHONE_PERMISSIONS: readonly CatalogPermission[] = [
+  { code: 'shop.package.export', feature: null, description: 'Export the whole shop (users, products, stock, customers, bills) as a package file.' },
+  { code: 'shop.package.import', feature: null, description: 'Import a package file. This replaces everything on the phone.' },
+]
+
+/** Every permission a phone-only shop knows, in display order. */
+export const phonePermissions: readonly CatalogPermission[] = [...catalog.permissions, ...PHONE_PERMISSIONS]
+
+/** The phone-only permissions each built-in role has besides the server's (the Owner has them all). */
+const PHONE_ROLE_PERMISSIONS: Readonly<Record<string, readonly string[]>> = { TENANT_ADMIN: PHONE_PERMISSIONS.map((p) => p.code) }
+
+/** A built-in role's permissions on a phone-only shop: the server's, plus the phone-only ones. */
+export function phoneRolePermissions(role: CatalogRole): string[] {
+  return [...role.permissions, ...(PHONE_ROLE_PERMISSIONS[role.code] ?? [])]
+}
+
+const permissionByCode = new Map(phonePermissions.map((p) => [p.code, p]))
 
 /**
  * The same rule as the server's EffectivePermissions: (role permissions ∪ the user's grants) − the user's denials,
@@ -95,11 +140,11 @@ export function effectivePermissions(roleGrants: Iterable<string>, overrides: re
   const result = new Set(roleGrants)
   for (const o of overrides) if (o.isGranted) result.add(o.code)
   for (const o of overrides) if (!o.isGranted) result.delete(o.code)
-  return catalog.permissions.filter((p) => result.has(p.code) && (!p.feature || on.has(p.feature))).map((p) => p.code)
+  return phonePermissions.filter((p) => result.has(p.code) && (!p.feature || on.has(p.feature))).map((p) => p.code)
 }
 
 /** Permissions that only look, export or print again: what a stopped shop keeps (design 10 §4.5). */
-const LOOK_ONLY = new Set(['reports.all_users', 'inventory.all_branches', 'sales.invoice.reprint', 'products.export', 'inventory.export', 'reports.export'])
+const LOOK_ONLY = new Set(['reports.all_users', 'inventory.all_branches', 'sales.invoice.reprint', 'products.export', 'inventory.export', 'reports.export', 'shop.package.export'])
 
 export function viewOnlyPermissions(permissions: readonly string[]): string[] {
   return permissions.filter((code) => code.endsWith('.view') || LOOK_ONLY.has(code))

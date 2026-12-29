@@ -10,7 +10,7 @@ import {
   type WhatsAppStatusView,
 } from '@ims/shared'
 import { StackActions } from '@react-navigation/native'
-import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { FlatList, Linking, StyleSheet, Text, View } from 'react-native'
 import { useAuth } from '../authContext'
@@ -20,7 +20,7 @@ import { useDebounced } from '../hooks'
 import type { RootScreenProps } from '../navigation'
 import { api } from '../session'
 import { colors, font, space } from '../theme'
-import { Badge, Button, Card, Empty, ErrorBox, Field, ListItem, Loading, Muted, Notice, Row, Screen, Title, ListScreen } from '../ui'
+import { Badge, Button, Card, Chips, Empty, ErrorBox, Field, ListItem, Loading, Muted, Notice, Row, Screen, Segmented, Title, ListScreen } from '../ui'
 import { useT } from '../i18n'
 
 const paymentBadge = { unpaid: { label: 'Unpaid', tone: 'danger' }, partial: { label: 'Part paid', tone: 'warning' }, paid: { label: 'Paid', tone: 'success' } } as const
@@ -84,6 +84,8 @@ export function InvoiceScreen({ route, navigation }: RootScreenProps<'Invoice'>)
 
       <SendBill invoice={bill} />
 
+      {bill.canCancel && can({ feature: 'SALES', permission: 'sales.invoice.cancel' }) && <CancelBill key={bill.status} invoice={bill} />}
+
       {can({ feature: 'SALES', permission: 'sales.invoice.create' }) && (
         <Button
           label={t('New bill')}
@@ -94,6 +96,62 @@ export function InvoiceScreen({ route, navigation }: RootScreenProps<'Invoice'>)
         />
       )}
     </Screen>
+  )
+}
+
+/**
+ * Cancels a bill of this month (same rules as the website): the stock goes back, and money paid is given back now or
+ * kept as the customer's credit. The bill is kept, marked cancelled; it is never deleted.
+ */
+function CancelBill({ invoice }: { invoice: InvoiceView }) {
+  const t = useT()
+  const setup = useBillingSetup()
+  const queryClient = useQueryClient()
+  const [open, setOpen] = useState(false)
+  const [reason, setReason] = useState('')
+  const [refund, setRefund] = useState(!invoice.customerId)
+  const methods = setup.data?.paymentMethods ?? []
+  const [methodId, setMethodId] = useState('')
+  const paid = invoice.amountPaid > 0
+  const cancel = useMutation({
+    mutationFn: () =>
+      api.send<InvoiceView>('POST', `/api/v1/sales/invoices/${invoice.id}/cancel`, {
+        reason: reason.trim(),
+        refund: refund && paid,
+        refundMethodId: refund && paid ? methodId || methods[0]?.id || null : null,
+      }),
+    onSuccess: (view) => {
+      queryClient.setQueryData(['sales', 'invoice', invoice.id], view)
+      void queryClient.invalidateQueries({ queryKey: ['sales'] })
+      void queryClient.invalidateQueries({ queryKey: ['mobile-stock-grid'] })
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+    },
+  })
+
+  if (!open) return <Button label={t('Cancel this bill')} variant="outline" onPress={() => setOpen(true)} />
+  return (
+    <Card>
+      <Title>{t('Cancel this bill')}</Title>
+      <Muted>{t('The products go back into stock. The bill is kept and marked cancelled.')}</Muted>
+      <Field label={t('Why is it cancelled?')} value={reason} onChangeText={setReason} maxLength={300} />
+      {paid && invoice.customerId ? (
+        <Segmented
+          options={[
+            { value: 'credit', label: t('Keep as credit') },
+            { value: 'refund', label: t('Give money back') },
+          ]}
+          value={refund ? 'refund' : 'credit'}
+          onChange={(value) => setRefund(value === 'refund')}
+        />
+      ) : null}
+      {paid && refund && methods.length > 0 ? (
+        <Chips label={t('Give back by')} options={methods.map((m) => ({ value: m.id, label: t(m.name) }))} value={methodId || methods[0]!.id} onChange={setMethodId} />
+      ) : null}
+      {paid && <Muted>{refund ? t('Give back {amount}.', { amount: formatMoney(invoice.amountPaid) }) : t('{amount} stays with the customer as credit for the next bill.', { amount: formatMoney(invoice.amountPaid) })}</Muted>}
+      <ErrorBox message={cancel.error ? t(messageOf(cancel.error)) : null} />
+      <Button label={t('Cancel the bill')} variant="danger" busy={cancel.isPending} disabled={!reason.trim()} onPress={() => cancel.mutate()} />
+      <Button label={t('Keep the bill')} variant="outline" onPress={() => setOpen(false)} />
+    </Card>
   )
 }
 

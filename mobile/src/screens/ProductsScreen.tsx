@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { FlatList, StyleSheet, View } from 'react-native'
 import { useAuth } from '../authContext'
 import { loadErrorOf } from '../errors'
+import { localPlace } from '../localApi'
 import { useDebounced } from '../hooks'
 import { ProductPicture } from '../ProductPicture'
 import type { RootScreenProps } from '../navigation'
@@ -166,6 +167,11 @@ export function ProductScreen({ route }: RootScreenProps<'Product'>) {
           {p.barcodes.length > 0 && <Row label="Barcode" value={p.barcodes.map((b) => b.code).join(', ')} />}
           {p.description ? <Muted>{p.description}</Muted> : null}
           {p.units.length > 1 && <Row label="Units" value={p.units.map((u) => `${u.unitCode}${u.conversionFactor !== 1 ? ` (${u.conversionFactor} ${p.baseUnitCode})` : ''}`).join(', ')} />}
+          {p.status !== 'active' && <Badge label="Not sold now" tone="neutral" />}
+          {/* A phone-only shop has no website, so products are changed here (ADR 0020), on the owner's phone (design 11). */}
+          {localPlace() === 'main' && can({ feature: 'PRODUCTS', permission: 'products.manage' }) && (
+            <Button label="Change product" variant="outline" onPress={() => navigation.navigate('ShopEditProduct', { productId: p.id, name: p.name })} />
+          )}
         </Card>
       )}
       {withStock && (

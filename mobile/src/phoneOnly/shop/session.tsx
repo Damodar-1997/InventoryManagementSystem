@@ -1,13 +1,16 @@
 import { isLanguage, languageStore, type MeContext } from '@ims/shared'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { chooseLanguage } from '../../i18n'
-import { localContext, savedSession, setUserLanguage, shopBusiness, signInLocal, signOutLocal, type ShopBusiness, type SignedInUser } from './identity'
+import { setEnginePhone, shopEngine } from './engine'
+import { changeOwnPassword, localContext, savedSession, setUserLanguage, shopBusiness, signInLocal, signOutLocal, type ShopBusiness, type SignedInUser } from './identity'
 import { useLicence } from './licenceContext'
+import { enginePhoneOf, syncRole } from './phones/role'
 import { ShopSessionContext, type ShopSessionValue } from './sessionContext'
 
 /**
  * Who is signed in on the shop phone. What they may do is worked out again whenever the licence changes: new
- * features, or the shop stopping (then only looking is allowed).
+ * features, or the shop stopping (then only looking is allowed). On a sync phone (design 11) the engine works with the
+ * phone's own number series and the staff phone's limits.
  */
 export function ShopSessionProvider({ children }: { children: ReactNode }) {
   const licence = useLicence()
@@ -15,9 +18,12 @@ export function ShopSessionProvider({ children }: { children: ReactNode }) {
   const [business, setBusiness] = useState<ShopBusiness | null>(null)
   const [user, setUser] = useState<SignedInUser | null>(null)
   const [computed, setComputed] = useState<MeContext | null>(null)
+  const [place, setPlace] = useState<'main' | 'sync'>('main')
 
   const reload = useCallback(async () => {
-    const [nextBusiness, nextUser] = await Promise.all([shopBusiness(), savedSession()])
+    const [nextBusiness, nextUser, role] = await Promise.all([shopBusiness(), savedSession(), syncRole()])
+    setEnginePhone(enginePhoneOf(role))
+    setPlace(role ? 'sync' : 'main')
     setBusiness(nextBusiness)
     setUser(nextUser)
     setLoaded(true)
@@ -53,6 +59,8 @@ export function ShopSessionProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<ShopSessionValue>(
     () => ({
+      place,
+      handler: shopEngine,
       status: !loaded ? 'starting' : !business ? 'setUp' : !user ? 'signedOut' : 'signedIn',
       business,
       user,
@@ -63,6 +71,9 @@ export function ShopSessionProvider({ children }: { children: ReactNode }) {
       signOut: async () => {
         if (user) await signOutLocal(user.id)
         setUser(null)
+      },
+      changePassword: async (current, next) => {
+        if (user) await changeOwnPassword(user.id, current, next)
       },
       reload,
       can: ({ feature, permission }) =>
@@ -76,7 +87,7 @@ export function ShopSessionProvider({ children }: { children: ReactNode }) {
         }
       },
     }),
-    [loaded, business, user, context, reload],
+    [place, loaded, business, user, context, reload],
   )
 
   return <ShopSessionContext.Provider value={value}>{children}</ShopSessionContext.Provider>

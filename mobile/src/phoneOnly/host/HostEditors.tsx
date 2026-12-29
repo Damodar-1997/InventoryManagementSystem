@@ -78,6 +78,7 @@ export function ShopScreen() {
   const [phoneCode, setPhoneCode] = useState('')
   const [planCode, setPlanCode] = useState('')
   const [checkInDays, setCheckInDays] = useState(String(DEFAULT_CHECK_IN_DAYS))
+  const [phonesAllowed, setPhonesAllowed] = useState('1')
   const [activeUntil, setActiveUntil] = useState('')
   const [status, setStatus] = useState<'active' | 'inactive'>('active')
   const [message, setMessage] = useState('')
@@ -99,6 +100,7 @@ export function ShopScreen() {
         setPhoneCode(existing.phoneCode)
         setPlanCode(existing.planCode)
         setCheckInDays(String(existing.checkInDays))
+        setPhonesAllowed(String(existing.phonesAllowed))
         setActiveUntil(existing.activeUntil ?? '')
         setStatus(existing.status)
         setMessage(existing.message ?? '')
@@ -133,6 +135,7 @@ export function ShopScreen() {
         featuresOn: features!.filter((f) => !planFeatures.includes(f)),
         featuresOff: planFeatures.filter((f) => !chosen.has(f)),
         message: message || null,
+        phonesAllowed: Number(phonesAllowed),
       })
       setShop(saved)
       setStatus(saved.status)
@@ -186,6 +189,14 @@ export function ShopScreen() {
         />
         <Muted>{t('Switching a feature off hides its screens on the shop’s phone. Its data is never deleted.')}</Muted>
         <FeatureSwitches selected={features} onChange={setFeatures} />
+        <Field
+          label={t('Phones allowed')}
+          value={phonesAllowed}
+          onChangeText={setPhonesAllowed}
+          keyboardType="number-pad"
+          maxLength={2}
+          hint={t('The owner’s phone and the staff phones together, from 1 to 20. Staff phones need "More phones" switched on above.')}
+        />
       </Card>
 
       <ErrorBox message={error} />

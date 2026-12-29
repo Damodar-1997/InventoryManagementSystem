@@ -1,6 +1,7 @@
 import { ApiError, createApiClient, type ForgotPasswordRequest, type ResetPasswordWithCodeRequest, type TokenResponse } from '@ims/shared'
 import * as SecureStore from 'expo-secure-store'
 import { apiBaseUrl } from './config'
+import { localHandler } from './localApi'
 import { fetchWithTimeout, isNetworkError } from './offline/network'
 
 /**
@@ -20,10 +21,16 @@ const endListeners = new Set<(reason: SessionEndReason) => void>()
 /** Why the app went back to the sign-in screen. */
 export type SessionEndReason = { code: string; message: string } | null
 
+// A weak signal must not hang the app: after 30 seconds a request counts as offline.
+const timedFetch = fetchWithTimeout(30_000)
+
 export const api = createApiClient({
   baseUrl: apiBaseUrl,
-  // A weak signal must not hang the app: after 30 seconds a request counts as offline.
-  fetch: fetchWithTimeout(30_000),
+  // A phone-only shop answers on the phone (localApi.ts); otherwise the server.
+  fetch: (input, init) => {
+    const local = localHandler()
+    return local ? local(String(input), init) : timedFetch(input, init)
+  },
   getAccessToken: () => accessToken,
   onUnauthorized: () => refreshSession(),
 })

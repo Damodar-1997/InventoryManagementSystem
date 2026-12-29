@@ -10,6 +10,7 @@ import {
   newRecoveryCode,
   normalizeCode,
   verifySecret,
+  phoneRolePermissions,
   viewOnlyPermissions,
 } from '@ims/shared/licence'
 import * as SecureStore from 'expo-secure-store'
@@ -113,7 +114,7 @@ export async function setUpShop(input: SetUpInput): Promise<string> {
       if (role.code === 'TENANT_ADMIN') ownerRoleId = id
       await txn.runAsync(
         'INSERT INTO roles (id, code, name, description, is_system, permissions, created_at, updated_at) VALUES (?, ?, ?, ?, 1, ?, ?, ?)',
-        id, role.code, role.name, role.description, JSON.stringify(role.permissions), now, now,
+        id, role.code, role.name, role.description, JSON.stringify(phoneRolePermissions(role)), now, now,
       )
     }
     await txn.runAsync(
@@ -162,6 +163,16 @@ const toUser = (row: UserRow): SignedInUser => ({
 })
 
 export async function signInLocal(userName: string, password: string): Promise<SignedInUser> {
+  const user = await checkSignIn(userName, password)
+  await SecureStore.setItemAsync(SESSION_KEY, user.id)
+  return user
+}
+
+/**
+ * Checks a user name and password with the shop's rules (lock after wrong passwords, switched-off users). Used for
+ * this phone's own sign-in, and on the owner's phone for a live staff phone (design 11 §4), which keeps no passwords.
+ */
+export async function checkSignIn(userName: string, password: string): Promise<SignedInUser> {
   const db = await shopDatabase()
   const row = await db.getFirstAsync<UserRow>('SELECT * FROM users WHERE user_name = ?', userName.trim())
   const wrong = new ShopError('The user name or password is wrong.')
@@ -185,8 +196,13 @@ export async function signInLocal(userName: string, password: string): Promise<S
   const upgraded = hashNeedsUpgrade(row.password_hash) ? await hashSecret(password, randomBytes) : row.password_hash
   await db.runAsync('UPDATE users SET failed_sign_ins = 0, locked_until = NULL, last_sign_in_at = ?, password_hash = ? WHERE id = ?', now, upgraded, row.id)
   await audit(db, 'user.signed_in', row.id)
-  await SecureStore.setItemAsync(SESSION_KEY, row.id)
   return toUser(row)
+}
+
+/** A user still allowed to work (for a live staff phone's saved session on the owner's phone). */
+export async function activeUser(userId: string): Promise<SignedInUser | null> {
+  const row = await (await shopDatabase()).getFirstAsync<UserRow>('SELECT * FROM users WHERE id = ? AND is_active = 1', userId)
+  return row ? toUser(row) : null
 }
 
 /** The user who stayed signed in on this phone, if they are still active. */

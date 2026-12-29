@@ -1,6 +1,7 @@
 # 10. Phone-only mode and the licence list
 
-**Status:** Draft, written 2026-12-28 from the owner's answers. Stage 1 is being built; later stages wait for review.
+**Status:** Written 2026-12-28 from the owner's answers. Stage 1 committed; stages 2–5 built 2026-12-29 (§4.7, §4.8),
+waiting for the owner's test.
 **Decision record:** [ADR 0020](../adr/0020-phone-only-mode-and-licence.md).
 
 ## 1. Why
@@ -183,10 +184,69 @@ Warnings, as a banner: the check-in deadline is within 2 days; the end date is w
 
 ### 4.7 Backup (stage 5)
 
-**Back up now** writes all the shop's data into one file locked with the **backup password** (scrypt +
-XChaCha20-Poly1305), then opens the phone's share box (WhatsApp, Drive). A reminder appears after 3 days without a
-backup. Restoring needs the file, its password and an active licence for this phone. A lost backup password means the
+**Make backup and share it** writes all the shop's data into one file locked with the **backup password** (scrypt +
+XChaCha20-Poly1305), then opens the phone's share box (WhatsApp, Drive). A reminder appears on Home after 3 days without
+a backup. Restoring needs the file, its password and an active licence for this phone. A lost backup password means the
 backup cannot be opened: the app says so plainly when the password is set.
+
+As built (`mobile/src/phoneOnly/shop/backup.ts`):
+
+- Only an Owner (`TENANT_ADMIN`) makes or restores a backup. The first backup sets the backup password (its hash is
+  kept in `meta`); later backups must use the same one, and it can be changed (old files keep their old password).
+- The file `shop-backup-{code}-{date}.imsbackup` holds every table of `ims-shop.db` and the product pictures (base64).
+- Restore replaces every table in one exclusive transaction, copying only the columns this app version has (so a
+  backup from an older version still opens). This phone's own `meta` keys (licence state, last backup) are kept. Every
+  user signs in again.
+- A new phone restores from the first set-up screen ("Moving your shop to this phone?") instead of setting up again.
+
+### 4.7a Export and import package ([ADR 0022](../adr/0022-shop-package.md))
+
+**More → Export or import package** puts the whole shop into one compressed **ZIP** file, and brings such a file back
+on the same phone or a new one. Unlike the backup it is for anyone the owner allows, by permission, and the password is
+chosen for each file.
+
+- **Who:** two phone-only permissions, `shop.package.export` and `shop.package.import` (`PHONE_PERMISSIONS` in
+  `@ims/shared/licence`; administration, no feature). The built-in Owner role has both (new shops at set-up, older
+  shops by database version 4). They can be given to other roles or people on **Users and roles** like any other
+  permission. Each card on the page, and the menu row, shows only with its permission. A stopped licence keeps
+  export (it only reads) and loses import. Staff phones (design 11) never show it: only the owner's phone holds the
+  whole shop.
+- **File:** `shop-package-{code}-{date}.zip`, a normal ZIP (fflate, MIT) with `manifest.json` (format, version, date,
+  shop name), `README.txt`, and `shop-data.locked`: a second ZIP (`about.json`, `tables/<table>.json` deflated,
+  `pictures/<id>.jpg` stored) locked with the package password (scrypt + XChaCha20-Poly1305, as the backup), because
+  it holds the users' password hashes and the customers' details. Code: `packages/shared/src/licence/shopPackage.ts`
+  (tested) and `mobile/src/phoneOnly/shop/shopPackage.ts`.
+- **What:** every table the backup has (users, roles, permissions, categories, products, barcodes, stock and its
+  ledger, customers and their ledger, bills, payments, numbering, staff phones, audit log) and the product pictures.
+- **Import:** choose the file (the app reads the manifest at once), type the password, see what it holds (users,
+  products, categories, customers, bills, pictures; a warning if it is another shop), confirm. Everything is replaced in
+  one transaction, as a restore; everybody signs in again with the package's passwords. On a new phone, the first
+  set-up screen offers the import before anybody exists, as for a backup. Needs an active licence.
+
+### 4.8 The shop's screens (stages 2–5)
+
+The server phone's screens for billing, products, stock, customers, bills and the dashboard are **used as they are**.
+They call the same `/api/v1/...` addresses; on a shop phone those calls never leave the phone:
+
+- `mobile/src/localApi.ts` holds a handler. When it is set, `api` in `session.ts` gives it every request instead of
+  `fetch`, and `isOnline()` says yes (the phone is the server).
+- The **shop engine** (`mobile/src/phoneOnly/shop/engine/`) is that handler. It answers with real `Response` objects and
+  the server's error shapes (RFC 9457 problem JSON, the same codes and field names), so the screens show the same
+  messages.
+- It follows the server's rules: SKUs `P00001`; bill, receipt and adjustment numbers `INV/26-27/0001` per financial year
+  (from April); the server's units and payment methods; bill maths from `@ims/shared` (`calculateBill`); price
+  override and discount limit permissions; walk-in bills paid in full; credit limits; no stock below zero unless the
+  shop allows it; a stock ledger with weighted average cost; customer ledger and payments allocated oldest bill first;
+  cancelling only bills of the same month, with stock back and money refunded or kept as credit; the dashboard's
+  windows (today, week from Monday, month, financial year).
+- Money is kept in paise (whole numbers) and quantities as numbers, as on the server.
+- Every request is checked against the signed-in person's permissions (`need()`), so a stopped licence (view only)
+  refuses every change in the engine too.
+- The shop's own pages, which have no server screen on the phone, call the logic directly: users and roles
+  (`admin.ts`, the web's rules: no changes to yourself, the last active Owner and the shop's first Owner stay, you can
+  only grant what you hold), shop settings, categories, changing a product, reports for a period, backup and licence.
+- Not on a shop phone: more units per product, batches, purchases, quotations, returns, sending bills by the WhatsApp
+  Business API or e-mail (the phone's own WhatsApp button still works).
 
 ## 5. The host phone
 
@@ -248,7 +308,8 @@ it and the phone together means: a new key pair, a new app version, and new acti
   server.
 - Replaying a captured list over a fake network counts as a check-in; it cannot bring back an older list, because of
   the sequence.
-- One phone per shop. Its data is only as safe as its backups.
+- One phone per shop. Its data is only as safe as its backups. (Several phones per shop, synced through the owner's
+  phone, are in [design 11](11-phone-sync.md).)
 
 ## 7. Keeping the move to a server possible
 
@@ -266,7 +327,9 @@ then replay them through the server's normal services, like offline sync does to
 | 3 | Products and stock on the phone (local engine with a stock ledger) | stage 2 |
 | 4 | Billing, customers and payments on the phone (the screens move to a data layer that is either the API or the local engine) | stage 3 |
 | 5 | Reports and dashboard on the phone; backup and restore of shop data; backup reminders | stage 4 |
-| Later | Move a shop to a server; encrypting the phone's database (SQLCipher, needs a development build) | |
+| Later | Move a shop to a server; encrypting the phone's database (SQLCipher, needs a development build); purchases, more units, batches on the phone | |
+
+Stage 1 was committed first; stages 2 to 5 were built together after it (§4.7, §4.8).
 
 ## 9. Dependencies
 
@@ -276,5 +339,9 @@ All MIT, no other dependencies, audited, pure JavaScript (they run on Hermes):
 - `@noble/hashes` (SHA-256, HKDF, scrypt)
 - `@noble/ciphers` (XChaCha20-Poly1305)
 
-Random bytes come from `expo-crypto`, which the app already has. React Native's own `Share` opens the share box, so no
-new package is needed for that.
+Random bytes come from `expo-crypto`, which the app already has. React Native's own `Share` opens the share box for
+text (codes).
+
+For the shop's backup file (stage 5): `expo-sharing` (MIT, an Expo package) shares a **file**, which React Native's
+`Share` cannot do on Android. It adds a config plugin, so the APK must be built again. Files are read and written with
+`expo-file-system`, which the app already has.

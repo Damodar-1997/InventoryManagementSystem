@@ -20,6 +20,8 @@ export function stopMessage(reason: LicenceStopReason, t: Translate, checkInDays
       return t('The phone’s date or time is wrong. Set the right date and time, then tap Check now.')
     case 'update_required':
       return t('Update the app to continue.')
+    case 'phone_off':
+      return t('Staff phones are switched off for this shop. You can still look, and sync what this phone has. Contact the shop owner.')
   }
 }
 

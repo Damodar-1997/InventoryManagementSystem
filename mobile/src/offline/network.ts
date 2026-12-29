@@ -1,6 +1,7 @@
 import { ApiError } from '@ims/shared'
 import * as Network from 'expo-network'
 import { useSyncExternalStore } from 'react'
+import { isLocalMode } from '../localApi'
 
 /**
  * Whether the server can be reached: the phone has a network, and the last request did not fail for lack of one.
@@ -16,7 +17,8 @@ function emit() {
 }
 
 export function isOnline(): boolean {
-  return networkUp && serverUp
+  // A phone-only shop needs no server: its own engine always answers.
+  return isLocalMode() || (networkUp && serverUp)
 }
 
 export function markServer(reachable: boolean): void {

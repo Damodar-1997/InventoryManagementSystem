@@ -1,10 +1,16 @@
 import type { MeContext } from '@ims/shared'
 import { createContext, useContext } from 'react'
 import type { Access } from '../../authContext'
+import type { LocalHandler, LocalPlace } from '../../localApi'
 import type { ShopBusiness, SignedInUser } from './identity'
 
-/** Who is signed in on the shop phone, and what they may do (ShopSessionProvider). */
+/** Who is signed in on the shop phone, and what they may do (ShopSessionProvider, or LiveApp on a live phone). */
 export interface ShopSessionValue {
+  /** Which phone of the shop this is (design 11): the owner's main phone, a sync phone or a live phone. */
+  place: LocalPlace
+  /** Answers the screens' /api/v1 requests: this phone's engine, or the owner's phone for a live phone. */
+  handler: LocalHandler
+  changePassword: (current: string, next: string) => Promise<void>
   status: 'starting' | 'setUp' | 'signedOut' | 'signedIn'
   business: ShopBusiness | null
   user: SignedInUser | null

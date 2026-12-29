@@ -7,6 +7,7 @@ import { hostIsSetUp } from './host/store'
 import { useAppMode } from './modeContext'
 import { licenceConfig } from './platform'
 import { activate, phoneCode } from './shop/licence'
+import { JoinScreen } from './shop/phones/JoinScreen'
 import { CodeBox, Page, TextLink } from './widgets'
 
 /**
@@ -21,6 +22,7 @@ export function StartScreen() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [host, setHost] = useState(false)
+  const [join, setJoin] = useState(false)
   const ready = licenceConfig() !== null
 
   useEffect(() => {
@@ -28,6 +30,7 @@ export function StartScreen() {
   }, [])
 
   if (host) return <HostSetUpScreen onCancel={() => setHost(false)} />
+  if (join) return <JoinScreen onCancel={() => setJoin(false)} />
 
   return (
     <Page title={t('Use on this phone only')} subtitle={t('No server needed. All your shop’s data stays on this phone.')}>
@@ -66,6 +69,7 @@ export function StartScreen() {
           }}
         />
       </Card>
+      <TextLink label={t('Join a shop (staff phone)')} onPress={() => setJoin(true)} />
       <TextLink label={t('Sign in to a server instead')} onPress={() => void setMode('server')} />
       <TextLink
         label={t('I am the app owner')}

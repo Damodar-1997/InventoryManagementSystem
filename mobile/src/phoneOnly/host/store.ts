@@ -4,6 +4,7 @@ import {
   hashSecret,
   LicenceError,
   lockWithPassword,
+  MAX_PHONES,
   newActivationCode,
   newResetCode,
   normalizeCode,
@@ -40,14 +41,16 @@ const RESET_CODE_DAYS = 3
 // ---- Database ----
 
 let opening: Promise<SQLite.SQLiteDatabase> | null = null
-const SCHEMA_VERSION = 1
+/** Version 2: phones allowed per shop (design 11 §7). */
+const SCHEMA_VERSION = 2
 
 function hostDatabase(): Promise<SQLite.SQLiteDatabase> {
   opening ??= (async () => {
     const db = await SQLite.openDatabaseAsync('ims-host.db')
     await db.execAsync('PRAGMA journal_mode = WAL;')
     const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version')
-    if ((row?.user_version ?? 0) < SCHEMA_VERSION) {
+    const version = row?.user_version ?? 0
+    if (version < 1) {
       await db.execAsync(`
         CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS plans (
@@ -76,6 +79,12 @@ function hostDatabase(): Promise<SQLite.SQLiteDatabase> {
           created_at TEXT NOT NULL,
           updated_at TEXT NOT NULL
         );
+        PRAGMA user_version = 1;
+      `)
+    }
+    if (version < 2) {
+      await db.execAsync(`
+        ALTER TABLE shops ADD COLUMN phones_allowed INTEGER NOT NULL DEFAULT 1;
         PRAGMA user_version = ${SCHEMA_VERSION};
       `)
     }
@@ -241,6 +250,8 @@ export interface HostShop {
   featuresOff: string[]
   resetCodes: { hash: string; expiresAt: string }[]
   message: string | null
+  /** Phones the shop may use, its owner's phone included (design 11). */
+  phonesAllowed: number
   updatedAt: string
 }
 
@@ -258,6 +269,7 @@ interface ShopRow {
   features_off: string
   reset_codes: string
   message: string | null
+  phones_allowed: number
   updated_at: string
 }
 
@@ -275,6 +287,7 @@ const toShop = (r: ShopRow): HostShop => ({
   featuresOff: JSON.parse(r.features_off) as string[],
   resetCodes: JSON.parse(r.reset_codes) as { hash: string; expiresAt: string }[],
   message: r.message,
+  phonesAllowed: r.phones_allowed ?? 1,
   updatedAt: r.updated_at,
 })
 
@@ -302,6 +315,7 @@ function checkShop(input: ShopInput): void {
   if (!input.name.trim()) throw new HostError('Type the shop’s name.')
   if (!findPhoneCode(input.phoneCode)) throw new HostError('A phone code has 8 letters and numbers, like 7KQ2-M9XD. The shop sees it on its phone.')
   if (!Number.isInteger(input.checkInDays) || input.checkInDays < 1 || input.checkInDays > 90) throw new HostError('Check-in days must be from 1 to 90.')
+  if (!Number.isInteger(input.phonesAllowed) || input.phonesAllowed < 1 || input.phonesAllowed > MAX_PHONES) throw new HostError(`Phones allowed must be from 1 to ${MAX_PHONES}.`)
   if (input.activeUntil && (!/^\d{4}-\d{2}-\d{2}$/.test(input.activeUntil) || Number.isNaN(Date.parse(input.activeUntil)))) throw new HostError('Type the end date like 2027-03-31, or leave it empty.')
 }
 
@@ -313,20 +327,20 @@ export async function saveShop(id: string | null, input: ShopInput): Promise<Hos
   const phone = findPhoneCode(input.phoneCode)!
   const values = [
     input.name.trim(), input.contact?.trim() || null, phone, input.status, input.checkInDays, input.activeUntil || null, input.planCode,
-    JSON.stringify(input.featuresOn), JSON.stringify(input.featuresOff), input.message?.trim() || null, now,
+    JSON.stringify(input.featuresOn), JSON.stringify(input.featuresOff), input.message?.trim() || null, input.phonesAllowed, now,
   ] as const
   let shopId = id
   if (shopId) {
     await db.runAsync(
       `UPDATE shops SET name = ?, contact = ?, phone_code = ?, status = ?, check_in_days = ?, active_until = ?, plan_code = ?,
-         features_on = ?, features_off = ?, message = ?, updated_at = ? WHERE id = ?`,
+         features_on = ?, features_off = ?, message = ?, phones_allowed = ?, updated_at = ? WHERE id = ?`,
       ...values, shopId,
     )
   } else {
     shopId = uuidv7()
     await db.runAsync(
-      `INSERT INTO shops (name, contact, phone_code, status, check_in_days, active_until, plan_code, features_on, features_off, message, updated_at,
-         id, activation_code, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO shops (name, contact, phone_code, status, check_in_days, active_until, plan_code, features_on, features_off, message, phones_allowed,
+         updated_at, id, activation_code, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ...values, shopId, normalizeCode(newActivationCode(randomBytes)), now,
     )
   }
@@ -404,6 +418,7 @@ function entryOf(shop: HostShop, plans: Map<string, HostPlan>): LicenceEntry {
     features: shopFeatures(plans.get(shop.planCode)?.features ?? [], shop.featuresOn, shop.featuresOff),
     resetCodes: shop.resetCodes.filter((r) => Date.parse(r.expiresAt) > now),
     message: shop.message,
+    phonesAllowed: shop.phonesAllowed,
   }
 }
 
@@ -514,9 +529,10 @@ export async function restoreHostBackup(locked: string, backupPassword: string, 
     for (const s of backup.shops) {
       await txn.runAsync(
         `INSERT INTO shops (id, name, contact, phone_code, activation_code, status, check_in_days, active_until, plan_code, features_on, features_off,
-           reset_codes, message, removed_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           reset_codes, message, removed_at, created_at, updated_at, phones_allowed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         s.id, s.name, s.contact, s.phone_code, s.activation_code, s.status, s.check_in_days, s.active_until, s.plan_code, s.features_on, s.features_off,
-        s.reset_codes, s.message, s.removed_at, s.created_at, s.updated_at,
+        // A backup made before phones allowed existed has none: only the owner's phone.
+        s.reset_codes, s.message, s.removed_at, s.created_at, s.updated_at, s.phones_allowed ?? 1,
       )
     }
   })
