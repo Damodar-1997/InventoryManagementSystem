@@ -53,7 +53,7 @@ export function ToastHost() {
   )
 }
 
-const styles = sheet({
+const styles = sheet(() => ({
   place: { position: 'absolute', left: space.lg, right: space.lg, alignItems: 'center' },
   // Always dark, in light and dark mode, so it stands out from the screen.
   toast: {
@@ -78,4 +78,4 @@ const styles = sheet({
   undo: { minHeight: 40, paddingHorizontal: space.md, justifyContent: 'center', borderRadius: radius.sm },
   undoText: { color: '#9db8ff', fontSize: 15, fontWeight: '700' },
   pressed: { opacity: 0.7 },
-})
+}))

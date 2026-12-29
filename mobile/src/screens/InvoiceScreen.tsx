@@ -265,7 +265,7 @@ export function InvoicesScreen({ navigation }: RootScreenProps<'Invoices'>) {
   )
 }
 
-const styles = sheet({
+const styles = sheet(() => ({
   flex: { flex: 1 },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   line: { flexDirection: 'row', gap: space.sm, paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
@@ -273,4 +273,4 @@ const styles = sheet({
   lineTotal: { fontSize: font.body, fontWeight: '600', color: colors.text },
   filters: { padding: space.lg, paddingBottom: space.sm },
   list: { paddingHorizontal: space.lg, paddingBottom: space.xl * 2 },
-})
+}))

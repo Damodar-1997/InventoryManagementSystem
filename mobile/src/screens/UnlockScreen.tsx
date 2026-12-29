@@ -52,7 +52,7 @@ export function UnlockScreen() {
   )
 }
 
-const styles = sheet({
+const styles = sheet(() => ({
   head: { gap: space.xs, marginTop: space.xl },
   title: { fontSize: font.big, fontWeight: '700', color: colors.text },
-})
+}))

@@ -146,6 +146,6 @@ export function SyncReminder() {
   )
 }
 
-const styles = sheet({
+const styles = sheet(() => ({
   reminder: { paddingHorizontal: space.lg, paddingTop: space.sm, gap: space.sm },
-})
+}))

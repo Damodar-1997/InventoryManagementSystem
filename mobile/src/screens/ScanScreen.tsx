@@ -49,10 +49,10 @@ export function ScanScreen() {
   )
 }
 
-const styles = sheet({
+const styles = sheet(() => ({
   full: { flex: 1, backgroundColor: '#000' },
   title: { fontSize: font.title, fontWeight: '700', color: colors.text },
   frame: { position: 'absolute', top: '30%', left: '12%', right: '12%', height: '22%', borderWidth: 3, borderColor: colors.white, borderRadius: 12 },
   bottom: { position: 'absolute', left: space.lg, right: space.lg, bottom: space.xl * 2, gap: space.md },
   help: { color: colors.white, fontSize: font.body, textAlign: 'center' },
-})
+}))

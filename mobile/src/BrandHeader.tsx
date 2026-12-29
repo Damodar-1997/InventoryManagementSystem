@@ -35,7 +35,7 @@ export function BrandHeader() {
 
 const brand = { navy: '#0b1f4d', teal: '#14b8a6', text: '#ffffff', soft: '#c9d6ee' }
 
-const styles = sheet({
+const styles = sheet(() => ({
   band: {
     marginTop: -space.lg,
     marginHorizontal: -space.lg,
@@ -58,4 +58,4 @@ const styles = sheet({
   heading: { color: brand.text, fontSize: font.big, fontWeight: '800', lineHeight: 30 },
   bar: { width: 56, height: 4, borderRadius: 2, backgroundColor: brand.teal },
   line: { color: brand.soft, fontSize: font.body },
-})
+}))

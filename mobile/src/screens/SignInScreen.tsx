@@ -254,11 +254,11 @@ export function ChangePasswordScreen() {
   )
 }
 
-const styles = sheet({
+const styles = sheet(() => ({
   flex: { flex: 1 },
   header: { marginTop: space.sm, marginBottom: space.xs, gap: space.xs },
   brand: { fontSize: font.big, fontWeight: '800', color: colors.text },
   server: { fontSize: 11, color: colors.muted, textAlign: 'center', marginTop: space.lg },
   forgot: { alignSelf: 'center', paddingVertical: space.sm },
   link: { color: colors.primary, fontWeight: '700', fontSize: font.body },
-})
+}))

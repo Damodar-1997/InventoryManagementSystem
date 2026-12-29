@@ -231,9 +231,9 @@ export function AddProductScreen() {
   )
 }
 
-const styles = sheet({
+const styles = sheet(() => ({
   flex: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm },
   scan: { minWidth: 80 },
   picture: { width: '100%', height: 220, borderRadius: radius.md, backgroundColor: colors.white },
-})
+}))

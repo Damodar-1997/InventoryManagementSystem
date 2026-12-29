@@ -35,7 +35,7 @@ export function BillTabButton({ onPress, onLongPress, accessibilityState, style,
   )
 }
 
-const styles = sheet({
+const styles = sheet(() => ({
   pressed: { opacity: 0.8 },
   billTab: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: space.xs },
   billCircle: {
@@ -57,4 +57,4 @@ const styles = sheet({
   billCircleOn: { backgroundColor: colors.primary },
   billLabel: { fontSize: 12, fontWeight: '600', color: colors.muted },
   billLabelOn: { color: colors.primary },
-})
+}))

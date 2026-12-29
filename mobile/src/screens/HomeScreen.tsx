@@ -9,7 +9,7 @@ import { haptic } from '../haptics'
 import { Icon, type IconName } from '../icons'
 import { api } from '../session'
 import { allowedStockChanges } from '../stock'
-import { colors, font, radius, sheet, space } from '../theme'
+import { colors, font, live, radius, sheet, space } from '../theme'
 import { Card, ErrorBox, Loading, Muted, Screen, Segmented, Title } from '../ui'
 import { useT } from '../i18n'
 
@@ -304,7 +304,7 @@ function Figure({ label, value, detail }: { label: string; value: string; detail
   )
 }
 
-const styles = sheet({
+const styles = sheet(() => ({
   flex: { flex: 1 },
   pressed: { opacity: 0.6 },
   hero: { gap: 2, padding: space.lg, borderRadius: radius.lg, backgroundColor: colors.navy },
@@ -347,12 +347,12 @@ const styles = sheet({
   figureLabel: { fontSize: font.small, color: colors.muted },
   figureValue: { fontSize: font.title, fontWeight: '700', color: colors.text },
   figureDetail: { fontSize: 12, color: colors.muted },
-})
+}))
 
-const markStyles = sheet({
+const markStyles = sheet(() => ({
   danger: { backgroundColor: colors.dangerSoft },
   warning: { backgroundColor: colors.warningSoft },
   info: { backgroundColor: colors.primarySoft },
-})
+}))
 
-const markColors = { danger: colors.danger, warning: colors.warning, info: colors.primary } as const
+const markColors = live(() => ({ danger: colors.danger, warning: colors.warning, info: colors.primary }) as const)

@@ -1,13 +1,13 @@
 import { formatDate, formatDateTime } from '@ims/shared'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
-import { NavigationContainer, useFocusEffect, useNavigation } from '@react-navigation/native'
+import { useFocusEffect, useNavigation } from '@react-navigation/native'
 import { createNativeStackNavigator, type NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useCallback, useEffect, useState } from 'react'
 import { Switch } from 'react-native'
 import { useT } from '../../i18n'
 import { LanguageChooser } from '../../LanguageChooser'
 import { LookSettings } from '../../LookSettings'
-import { navTheme } from '../../navTheme'
+import { LookNavigation } from '../../LookNavigation'
 import { colors } from '../../theme'
 import { tabBarBase, tabIcon } from '../../tabOptions'
 import { Badge, Button, Card, Empty, ErrorBox, Field, ListItem, Loading, Muted, Notice, Row, Screen, Title } from '../../ui'
@@ -74,9 +74,9 @@ export function HostApp() {
   if (!unlocked) return <HostUnlock onUnlock={() => setUnlocked(true)} />
 
   return (
-    <NavigationContainer theme={navTheme}>
+    <LookNavigation>
       <HostNavigator />
-    </NavigationContainer>
+    </LookNavigation>
   )
 }
 

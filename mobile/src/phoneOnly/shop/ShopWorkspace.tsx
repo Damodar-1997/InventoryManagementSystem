@@ -1,6 +1,6 @@
 import { formatDate, formatDateTime, languages } from '@ims/shared'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
-import { NavigationContainer, useNavigation } from '@react-navigation/native'
+import { useNavigation } from '@react-navigation/native'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
@@ -24,7 +24,7 @@ import { ScanScreen } from '../../screens/ScanScreen'
 import { colors, sheet, space } from '../../theme'
 import { BillTabButton } from '../../tabBar'
 import { LookSettings } from '../../LookSettings'
-import { navTheme } from '../../navTheme'
+import { LookNavigation } from '../../LookNavigation'
 import { tabBarBase, tabIcon, useStockBadge } from '../../tabOptions'
 import { Badge, Button, Card, Chips, ErrorBox, Field, ListItem, Muted, Notice, Row, Screen, Title } from '../../ui'
 import { SwitchCard } from '../appSwitch'
@@ -122,9 +122,9 @@ export function ShopWorkspace() {
     <AuthContext.Provider value={auth}>
       <BillProvider>
         {place === 'main' ? <MainPhoneLink /> : null}
-        <NavigationContainer theme={navTheme}>
+        <LookNavigation>
           <ShopStack />
-        </NavigationContainer>
+        </LookNavigation>
       </BillProvider>
     </AuthContext.Provider>
   )
@@ -407,7 +407,7 @@ export function ForcedPasswordScreen() {
   )
 }
 
-const styles = sheet({
+const styles = sheet(() => ({
   flex: { flex: 1 },
   reminder: { paddingHorizontal: space.lg, paddingTop: space.sm, gap: space.sm },
-})
+}))

@@ -1,14 +1,14 @@
-import { reloadAppAsync } from 'expo'
 import * as SecureStore from 'expo-secure-store'
+import { useSyncExternalStore } from 'react'
 import { Appearance, StyleSheet } from 'react-native'
 
 /**
  * Colours and sizes of the mobile app (docs/design/06-ui-navigation.md §6.4): light or dark, with one of four
  * colours taken from the web app's themes (Classic Blue, Emerald, Saffron, Royal Purple).
  *
- * The look (light or dark, the colour and the text size) is chosen once, when the app starts: this file reads the person's choice
- * from the phone before any screen is drawn, and every style is made with those values. Nothing is re-coloured while
- * the app runs, so dark mode and large text cost no battery. Changing the choice starts the app again (setLook).
+ * The look (light or dark, the colour and the text size) is read from the phone before any screen is drawn, and every
+ * style is made with it. Nothing is re-coloured while the app runs, so dark mode and large text cost no battery. A new
+ * choice (setLook) makes every style again at once and draws the open screens again, on the same screen: no restart.
  */
 
 export type ThemeChoice = 'system' | 'light' | 'dark'
@@ -36,21 +36,6 @@ function readLook(): Look {
     return { theme: 'system', text: 'normal', accent: 'blue' }
   }
 }
-
-/** The look this run of the app uses. */
-export const look: Look = readLook()
-
-// A chosen light or dark also goes to the phone's own parts (calendar, dialogs, keyboard).
-if (look.theme !== 'system') {
-  try {
-    Appearance.setColorScheme(look.theme)
-  } catch {
-    // An old phone without it: only the app's own screens change.
-  }
-}
-
-/** True when this run is dark. */
-export const isDark = look.theme === 'dark' || (look.theme === 'system' && Appearance.getColorScheme() === 'dark')
 
 const light = {
   primary: '#0037b0',
@@ -122,14 +107,34 @@ export const accents: Record<AccentChoice, { light: AccentColours; dark: AccentC
   },
 }
 
-export const colors: Readonly<typeof light> = { ...(isDark ? dark : light), ...accents[look.accent][isDark ? 'dark' : 'light'] }
+/** The look in use now. */
+export let look: Look = readLook()
+/** True while the app is dark. */
+export let isDark = false
+/** How much bigger text is: Normal, Large, Larger. The phone's own font size still applies on top. */
+export let textScale = 1
+
+const current = { ...light }
+/** The colours in use now (the same object for the whole run; its values change with the look). */
+export const colors: Readonly<typeof light> = current
+
+/** Works out isDark, the colours and the text size from `look`, and tells the phone's own parts (calendar, keyboard). */
+function takeChoice() {
+  try {
+    // 'unspecified' first, so "Same as phone" reads the phone's own setting, not an earlier choice of the app.
+    Appearance.setColorScheme(look.theme === 'system' ? 'unspecified' : look.theme)
+  } catch {
+    // An old phone without it: only the app's own screens change.
+  }
+  isDark = look.theme === 'dark' || (look.theme === 'system' && Appearance.getColorScheme() === 'dark')
+  Object.assign(current, isDark ? dark : light, accents[look.accent][isDark ? 'dark' : 'light'])
+  textScale = look.text === 'larger' ? 1.3 : look.text === 'large' ? 1.15 : 1
+}
+takeChoice()
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const
 
 export const radius = { sm: 8, md: 12, lg: 16 } as const
-
-/** How much bigger text is: Normal, Large, Larger. The phone's own font size still applies on top. */
-export const textScale = look.text === 'larger' ? 1.3 : look.text === 'large' ? 1.15 : 1
 
 /** A text size made bigger by the chosen text size. */
 export function textSize(size: number): number {
@@ -139,24 +144,68 @@ export function textSize(size: number): number {
 /** Text sizes before the chosen text size: use them in sheet() styles, or through textSize() anywhere else. */
 export const font = { small: 13, body: 15, title: 18, big: 24 } as const
 
+const remakes: (() => void)[] = []
+
+/** What StyleSheet.create takes. */
+type Styles = Parameters<typeof StyleSheet.create>[0]
+
 /**
- * StyleSheet.create with the chosen text size: every fontSize and lineHeight in the styles grows with it. Every style
- * of the app is made with this, so one choice changes all the text.
+ * A value made once (outside a screen) from the colours or text size, such as the tab bar's options: `make` runs now,
+ * and again when the look changes, into the same object.
  */
-export const sheet: typeof StyleSheet.create = (styles) => {
-  if (textScale === 1) return StyleSheet.create(styles)
-  const scaled: Record<string, unknown> = {}
-  for (const [name, style] of Object.entries(styles as Record<string, Record<string, unknown>>)) {
-    const next = { ...style }
-    if (typeof next.fontSize === 'number') next.fontSize = textSize(next.fontSize)
-    if (typeof next.lineHeight === 'number') next.lineHeight = textSize(next.lineHeight)
-    scaled[name] = next
-  }
-  return StyleSheet.create(scaled as typeof styles)
+export function live<T extends object>(make: () => T): T {
+  const made = make()
+  remakes.push(() => {
+    const next = make() as Record<string, unknown>
+    const into = made as Record<string, unknown>
+    for (const key of Object.keys(into)) if (!(key in next)) delete into[key]
+    Object.assign(into, next)
+  })
+  return made
 }
 
-/** Saves a new look and starts the app again with it (a bill being made is lost, so the screen says so first). */
+/**
+ * StyleSheet.create with the chosen colours and text size: `make` is run again when the look changes, and every
+ * fontSize and lineHeight grows with the chosen text size. Every style of the app is made with this.
+ */
+export function sheet<S extends Styles>(make: () => S & Styles): Readonly<S> {
+  return live(() => {
+    const styles = make()
+    if (textScale === 1) return StyleSheet.create(styles)
+    const scaled: Record<string, unknown> = {}
+    for (const [name, style] of Object.entries(styles as Record<string, Record<string, unknown>>)) {
+      const next = { ...style }
+      if (typeof next.fontSize === 'number') next.fontSize = textSize(next.fontSize)
+      if (typeof next.lineHeight === 'number') next.lineHeight = textSize(next.lineHeight)
+      scaled[name] = next
+    }
+    return StyleSheet.create(scaled as S)
+  })
+}
+
+let version = 0
+const watchers = new Set<() => void>()
+
+/** A number that grows with each new look: give it as `key` to what must be drawn again (LookNavigation does). */
+export function useLookVersion(): number {
+  return useSyncExternalStore(
+    (changed) => {
+      watchers.add(changed)
+      return () => watchers.delete(changed)
+    },
+    () => version,
+  )
+}
+
+/**
+ * Saves a new look and shows it at once: the colours, every style and the open screens are made again (the screen
+ * stays where it was; a bill being made is kept). Nothing is restarted, so it takes a moment, also offline.
+ */
 export async function setLook(next: Look): Promise<void> {
   await SecureStore.setItemAsync(lookKey, JSON.stringify(next))
-  await reloadAppAsync('The look changed')
+  look = { ...next }
+  takeChoice()
+  for (const remake of remakes) remake()
+  version++
+  for (const changed of watchers) changed()
 }

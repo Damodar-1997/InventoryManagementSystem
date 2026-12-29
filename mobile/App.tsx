@@ -1,5 +1,4 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { NavigationContainer } from '@react-navigation/native'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect } from 'react'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
@@ -17,8 +16,8 @@ import { LiveApp } from './src/phoneOnly/shop/phones/LiveApp'
 import { ShopApp } from './src/phoneOnly/shop/ShopApp'
 import { StartScreen } from './src/phoneOnly/StartScreen'
 import { Loading } from './src/ui'
-import { navTheme } from './src/navTheme'
-import { isDark } from './src/theme'
+import { LookNavigation } from './src/LookNavigation'
+import { isDark, useLookVersion } from './src/theme'
 import { ToastHost } from './src/toast'
 import { setNativePbkdf2 } from '@ims/shared/licence'
 import { nativePbkdf2Sha256 } from './modules/fast-kdf'
@@ -52,12 +51,14 @@ const queryClient = new QueryClient({
 export default function App() {
   // Deletes files the app needed only for a moment, so it does not grow by itself (src/storageCleanup.ts).
   useEffect(() => cleanStorageSoon(), [])
+  // A new look (More → Look) draws the toasts and the status bar again too.
+  const look = useLookVersion()
   return (
     <SafeAreaProvider>
       <AppModeProvider>
         <ModeGate />
       </AppModeProvider>
-      <ToastHost />
+      <ToastHost key={look} />
       <StatusBar style={isDark ? 'light' : 'dark'} />
     </SafeAreaProvider>
   )
@@ -74,9 +75,9 @@ function ModeGate() {
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <BillProvider>
-          <NavigationContainer theme={navTheme}>
+          <LookNavigation>
             <RootNavigator />
-          </NavigationContainer>
+          </LookNavigation>
         </BillProvider>
       </AuthProvider>
     </QueryClientProvider>

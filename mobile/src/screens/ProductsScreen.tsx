@@ -205,7 +205,7 @@ export function ProductScreen({ route }: RootScreenProps<'Product'>) {
   )
 }
 
-const styles = sheet({
+const styles = sheet(() => ({
   flex: { flex: 1 },
   filters: { padding: space.lg, paddingBottom: space.sm, gap: space.sm },
   actions: { flexDirection: 'row', gap: space.sm },
@@ -215,4 +215,4 @@ const styles = sheet({
   thumb: { width: 52, height: 52, borderRadius: 8, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
   picture: { width: '100%', height: 200, borderRadius: 12, marginBottom: space.sm },
   stockHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
-})
+}))

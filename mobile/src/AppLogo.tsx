@@ -9,6 +9,6 @@ export function AppLogo({ size = 88 }: { size?: number }) {
   return <Image source={logo} style={[styles.logo, { width: size, height: size }]} contentFit="cover" accessibilityIgnoresInvertColors accessible={false} />
 }
 
-const styles = sheet({
+const styles = sheet(() => ({
   logo: { borderRadius: radius.md, alignSelf: 'flex-start' },
-})
+}))

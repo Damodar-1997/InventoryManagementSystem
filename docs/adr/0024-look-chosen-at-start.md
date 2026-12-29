@@ -1,6 +1,7 @@
 # ADR 0024: Dark mode and large text chosen when the app starts
 
-**Status:** Accepted (2026-12-30). Built; not yet tried on real phones.
+**Status:** Accepted (2026-12-30), changed the same day: a new look no longer restarts the app (see "Update" below).
+Built; not yet tried on real phones.
 **Design:** [docs/design/06-ui-navigation.md §6.4](../design/06-ui-navigation.md).
 
 ## Context
@@ -39,6 +40,23 @@ Option 3.
 - No extra work while the app runs: no context re-renders, no restyling, no new native code or package.
 - A change of the look needs the app to start again (about a second). With "Same as phone", a change of the phone's
   dark mode shows the next time the app is opened, not at once.
-- New screens must use `sheet()` (not `StyleSheet.create`) and colours from `colors`, never fixed hex values, so they
+- New screens must use `sheet(() => ({ ... }))` (not `StyleSheet.create`) and colours from `colors`, never fixed hex values, so they
   follow the look. The few fixed colours left are on purpose: the toast bar (always dark), camera backgrounds (black)
   and product picture boxes (white, behind photos).
+
+## Update (2026-12-30): the new look shows without a restart
+
+The owner found that Apply kept spinning: `reloadAppAsync` does nothing where the app is not a plain `ReactActivity`
+(Expo Go), and a restart is slow anyway (every part starts again; offline, the shop opens its data again). Now:
+
+- `sheet()` takes a function: `sheet(() => ({ ... }))`. It runs once at start as before, and again when the look
+  changes, into the **same** object, so `styles.x` stays valid. `live(() => ...)` does the same for the few other
+  values made at start (`navTheme`, `tabBarBase`, Home's mark colours). `colors` is one object whose values are
+  replaced; `look`, `isDark` and `textScale` are live exports.
+- `setLook` saves the choice, works out the colours, runs every `sheet`/`live` again (about 35 small functions)
+  and raises a look number. `LookNavigation` (every NavigationContainer) and the toasts use it as `key`, so the
+  screens are drawn again with the new styles; the container gets its last navigation state back, so the person stays
+  on the same screen. Providers above it (sign-in, shop session, the bill being made) are not touched.
+- Still no work while the app runs: nothing listens, nothing re-renders, until the person taps Apply.
+- New code: a sheet is `sheet(() => ({ ... }))`; a value made outside a component from `colors` or `textSize`
+  goes through `live()`.

@@ -25,6 +25,6 @@ export function AppValues({ keys }: { keys: HostKeys }) {
   )
 }
 
-const styles = sheet({
+const styles = sheet(() => ({
   code: { fontFamily: 'monospace', fontSize: font.small, color: colors.text, backgroundColor: colors.background, padding: 8 },
-})
+}))

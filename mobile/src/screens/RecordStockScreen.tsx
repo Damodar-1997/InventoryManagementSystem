@@ -312,7 +312,7 @@ function QtyButton({ label, name, onPress }: { label: string; name: string; onPr
   )
 }
 
-const styles = sheet({
+const styles = sheet(() => ({
   flex: { flex: 1 },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   search: { minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, paddingHorizontal: space.md, fontSize: font.body, color: colors.text, backgroundColor: colors.card },
@@ -336,4 +336,4 @@ const styles = sheet({
   qtyRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm },
   qtyButton: { width: 48, height: 48, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.primary, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
   qtyText: { fontSize: 22, fontWeight: '700', color: colors.primary },
-})
+}))

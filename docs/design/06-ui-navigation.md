@@ -171,11 +171,12 @@ The first step of the phone UI redesign. The same screens serve server mode and 
   Larger ×1.3). See [ADR 0024](../adr/0024-look-chosen-at-start.md): `theme.ts` reads the choice synchronously from
   SecureStore before any screen module runs, picks the light or dark palette, and every style is made with `sheet()`
   (StyleSheet.create plus the text size). Navigators get `navTheme`; the status bar follows. Changing the look saves
-  it and starts the app again (`reloadAppAsync`). Dark uses dark grey surfaces (#0f1117 / #1a1c25), not pure black.
+  it and makes every style again in place, then draws the open screens again on the same screen, with no restart
+  (`setLook`, `live()`, `LookNavigation`; ADR 0024 "Update"). Dark uses dark grey surfaces (#0f1117 / #1a1c25), not pure black.
 - **Colour** (2026-12-30, the owner asked for themes): Blue, Green, Orange or Purple, from the web themes Classic Blue,
   Emerald, Saffron and Royal Purple. Each has a light and a dark set of four values (`primary`, `navy`, `primarySoft`,
   `chart`, `accents` in `theme.ts`) laid over the light or dark palette; the rest (text, surfaces, green/amber/red)
-  stays. Chosen in the same Look card and applied the same way (saved in `ims.look`, app starts again), so it costs no
+  stays. Chosen in the same Look card and applied the same way (saved in `ims.look`, shown at once), so it costs no
   battery. Dark shades stay dark enough for white text on buttons.
 
 ### 6.5 A quantity stops at the stock (website and phone, 2026-12-30)

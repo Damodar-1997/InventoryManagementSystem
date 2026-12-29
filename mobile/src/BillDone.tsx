@@ -37,7 +37,7 @@ export function BillDone({ title, total, number, note, change }: { title: string
   )
 }
 
-const styles = sheet({
+const styles = sheet(() => ({
   box: { alignItems: 'center', gap: space.xs, paddingVertical: space.lg, borderRadius: radius.lg, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
   tick: { width: 76, height: 76, borderRadius: 38, backgroundColor: colors.successSoft, alignItems: 'center', justifyContent: 'center', marginBottom: space.sm },
   title: { fontSize: font.title, fontWeight: '700', color: colors.text },
@@ -46,4 +46,4 @@ const styles = sheet({
   change: { marginTop: space.md, alignItems: 'center', paddingVertical: space.sm, paddingHorizontal: space.xl, borderRadius: radius.md, backgroundColor: colors.warningSoft },
   changeLabel: { fontSize: font.small, fontWeight: '600', color: colors.warning },
   changeAmount: { fontSize: font.big, fontWeight: '700', color: colors.warning },
-})
+}))

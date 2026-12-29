@@ -4,16 +4,16 @@ import { useQuery } from '@tanstack/react-query'
 import { useAuth } from './authContext'
 import { Icon, type IconName } from './icons'
 import { api } from './session'
-import { colors, textSize } from './theme'
+import { colors, live, textSize } from './theme'
 
 /** Shared by every tab bar (server mode, phone-only shop, app owner). The round Bill button is in tabBar.tsx. */
-export const tabBarBase: BottomTabNavigationOptions = {
+export const tabBarBase: BottomTabNavigationOptions = live(() => ({
   tabBarActiveTintColor: colors.primary,
   tabBarInactiveTintColor: colors.muted,
   tabBarLabelStyle: { fontSize: textSize(12), fontWeight: '600' },
   tabBarBadgeStyle: { backgroundColor: colors.danger, color: colors.white, fontSize: textSize(11), fontWeight: '700' },
   headerTitleStyle: { fontWeight: '700' },
-}
+}))
 
 /** A tab's icon: a little bolder when it is the open tab. */
 export const tabIcon =

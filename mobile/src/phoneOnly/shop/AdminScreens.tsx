@@ -452,7 +452,7 @@ function RoleEditor({ role, copy, onDone, onCopy }: { role: RoleView | null; cop
   )
 }
 
-const styles = sheet({
+const styles = sheet(() => ({
   flex: { flex: 1 },
   disabled: { opacity: 0.6 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
@@ -466,4 +466,4 @@ const styles = sheet({
   groupTitle: { fontSize: font.body, fontWeight: '700', color: colors.text },
   permission: { gap: 4, paddingVertical: space.xs },
   permissionText: { fontSize: font.small, color: colors.text },
-})
+}))

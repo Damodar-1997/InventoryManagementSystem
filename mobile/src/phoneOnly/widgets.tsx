@@ -46,7 +46,7 @@ export function CodeBox({ label, code, shareMessage }: { label: string; code: st
   )
 }
 
-const styles = sheet({
+const styles = sheet(() => ({
   flex: { flex: 1 },
   header: { marginTop: space.sm, marginBottom: space.xs, gap: space.xs },
   brand: { fontSize: font.big, fontWeight: '800', color: colors.text },
@@ -55,4 +55,4 @@ const styles = sheet({
   codeBox: { backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: space.lg, gap: space.sm, alignItems: 'stretch' },
   codeLabel: { color: colors.muted, fontSize: font.small, textAlign: 'center' },
   code: { color: colors.text, fontSize: 26, fontWeight: '700', letterSpacing: 2, textAlign: 'center', fontFamily: Platform.select({ android: 'monospace', default: 'Menlo' }) },
-})
+}))

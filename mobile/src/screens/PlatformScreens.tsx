@@ -575,7 +575,7 @@ export function SystemScreen() {
   )
 }
 
-const styles = sheet({
+const styles = sheet(() => ({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   figure: { flexBasis: '47%', flexGrow: 1, backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.border, padding: space.md, gap: 2 },
   figureLabel: { fontSize: font.small, color: colors.muted },
@@ -591,7 +591,7 @@ const styles = sheet({
   logo: { width: 120, height: 120, alignSelf: 'center', borderRadius: 12, backgroundColor: colors.background },
   buttons: { flexDirection: 'row', gap: space.sm },
   flex: { flex: 1 },
-})
+}))
 
 // ---- New business ----------------------------------------------------------------------------------------------
 

@@ -98,10 +98,10 @@ function Initials({ name, small }: { name: string; small: boolean }) {
   )
 }
 
-const styles = sheet({
+const styles = sheet(() => ({
   box: { overflow: 'hidden', backgroundColor: '#ffffff' },
   fill: StyleSheet.absoluteFill,
   center: { alignItems: 'center', justifyContent: 'center' },
   initials: { fontSize: 28, fontWeight: '700' },
   initialsSmall: { fontSize: 14 },
-})
+}))

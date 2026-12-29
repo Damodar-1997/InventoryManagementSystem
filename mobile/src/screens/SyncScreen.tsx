@@ -185,7 +185,7 @@ export function OfflineBillScreen({ route, navigation }: RootScreenProps<'Offlin
   )
 }
 
-const styles = sheet({
+const styles = sheet(() => ({
   badge: { marginRight: space.md, paddingHorizontal: space.sm, paddingVertical: 4, borderRadius: radius.sm },
   info: { backgroundColor: colors.primarySoft },
   warning: { backgroundColor: colors.warningSoft },
@@ -193,4 +193,4 @@ const styles = sheet({
   item: { gap: 2, paddingBottom: space.sm },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   switchLabel: { fontSize: font.body, color: colors.text },
-})
+}))

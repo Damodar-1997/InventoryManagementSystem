@@ -189,8 +189,8 @@ function StockCard({ allowNegative }: { allowNegative: boolean }) {
   )
 }
 
-const styles = sheet({
+const styles = sheet(() => ({
   flex: { flex: 1 },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.xs },
   switchLabel: { fontSize: font.body, color: colors.text },
-})
+}))

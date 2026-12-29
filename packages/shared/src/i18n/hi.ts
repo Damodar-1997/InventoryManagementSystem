@@ -977,4 +977,7 @@ export const hi: Readonly<Record<string, string>> = {
   'Not your own computer? Untick Remember me: closing the browser then signs you out.': 'अपना कंप्यूटर नहीं है? मुझे याद रखें का टिक हटाएँ: ब्राउज़र बंद करने पर आप साइन आउट हो जाएँगे।',
   'Manage inventory smarter and faster': 'इन्वेंटरी को स्मार्ट और तेज़ी से संभालें',
   'Stock, billing, orders and reports, on the web and the phone.': 'स्टॉक, बिलिंग, ऑर्डर और रिपोर्ट, वेब और फ़ोन पर।',
+
+  // Sign-in pages: new look and Remember me (website and phone)
+  'Buttons and links will be in this colour.': 'बटन और लिंक इस रंग में होंगे।',
 }

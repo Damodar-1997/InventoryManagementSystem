@@ -313,7 +313,7 @@ function quickCash(toPay: number): number[] {
   return [toPay, ...Array.from(new Set(ups)).slice(0, 3)]
 }
 
-const styles = sheet({
+const styles = sheet(() => ({
   toPay: { fontSize: 36, fontWeight: '700', color: colors.primary, marginTop: space.sm },
   change: { fontSize: font.big, fontWeight: '700', color: colors.warning },
   changeBox: { alignItems: 'center', paddingVertical: space.sm, borderRadius: radius.md, backgroundColor: colors.warningSoft },
@@ -330,4 +330,4 @@ const styles = sheet({
   noteText: { fontSize: font.body, fontWeight: '700', color: colors.text },
   noteTextOn: { color: colors.primary },
   actions: { gap: space.sm },
-})
+}))

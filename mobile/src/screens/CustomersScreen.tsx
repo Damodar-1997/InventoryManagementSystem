@@ -315,7 +315,7 @@ function OnlinePickCustomer({ navigation }: { navigation: RootScreenProps<'PickC
   )
 }
 
-const styles = sheet({
+const styles = sheet(() => ({
   filters: { padding: space.lg, paddingBottom: space.sm, gap: space.sm },
   list: { paddingHorizontal: space.lg, paddingBottom: space.xl * 2 },
-})
+}))

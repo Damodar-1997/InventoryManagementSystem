@@ -496,13 +496,13 @@ export function Chips<T extends string>({ label, options, value, onChange }: { l
   )
 }
 
-const buttonStyles = sheet({
+const buttonStyles = sheet(() => ({
   primary: { backgroundColor: colors.primary },
   outline: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.primary },
   danger: { backgroundColor: colors.danger },
-})
+}))
 
-const styles = sheet({
+const styles = sheet(() => ({
   screen: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   screenContent: { padding: space.lg, gap: space.md, paddingBottom: space.xl * 2 },
@@ -568,4 +568,4 @@ const styles = sheet({
   segmentOn: { backgroundColor: colors.card },
   segmentText: { fontSize: font.small, fontWeight: '600', color: colors.muted },
   segmentTextOn: { color: colors.primary },
-})
+}))

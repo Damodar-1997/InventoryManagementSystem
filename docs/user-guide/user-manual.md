@@ -597,11 +597,9 @@ On the sign-in screen the language buttons are under the app name.
 1. Tap **More** at the bottom.
 2. Find the **Look** card.
 3. **Colours:** tap **Same as phone**, **Light** or **Dark**.
-4. **Colour:** tap **Blue**, **Green**, **Orange** or **Purple**. The button under it shows the colour.
+4. **Colour:** each colour has its own tile, so you see it before you choose. Tap **Blue**, **Green**, **Orange** or **Purple**. The chosen tile has a tick.
 5. **Text size:** tap **Normal**, **Large** or **Larger**. The line under it shows how big the text will be.
-6. Tap **Apply**. The app closes and opens again with the new look.
-
-> Make the bill first: a bill that is not saved yet is lost when the app opens again.
+6. Tap **Apply**. The new look shows at once. You stay on the same screen, and a bill you are making is kept.
 >
 > **Same as phone** follows your phone's dark mode. If you change the phone's dark mode later, the app changes the next time you open it.
 >

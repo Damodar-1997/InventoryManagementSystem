@@ -606,7 +606,7 @@ function QtyButton({ label, name, onPress }: { label: string; name: string; onPr
   )
 }
 
-const styles = sheet({
+const styles = sheet(() => ({
   flex: { flex: 1 },
   pressed: { opacity: 0.6 },
   faded: { opacity: 0.6 },
@@ -694,4 +694,4 @@ const styles = sheet({
   qtyButtonText: { fontSize: 20, fontWeight: '700', color: colors.primary },
   qtyText: { minWidth: 44, minHeight: 36, paddingVertical: 0, textAlign: 'center', fontSize: font.body, fontWeight: '700', color: colors.text, borderBottomWidth: 1, borderBottomColor: colors.border },
   lineTotal: { minWidth: 78, textAlign: 'right', fontSize: font.body, fontWeight: '600', color: colors.text },
-})
+}))

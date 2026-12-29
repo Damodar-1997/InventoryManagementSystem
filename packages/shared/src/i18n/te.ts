@@ -978,4 +978,7 @@ export const te: Readonly<Record<string, string>> = {
   'Not your own computer? Untick Remember me: closing the browser then signs you out.': 'మీ సొంత కంప్యూటర్ కాదా? నన్ను గుర్తుంచుకో టిక్ తీసేయండి: బ్రౌజర్ మూసినప్పుడు మీరు సైన్ అవుట్ అవుతారు.',
   'Manage inventory smarter and faster': 'ఇన్వెంటరీని తెలివిగా, వేగంగా నిర్వహించండి',
   'Stock, billing, orders and reports, on the web and the phone.': 'స్టాక్, బిల్లింగ్, ఆర్డర్లు మరియు రిపోర్టులు, వెబ్‌లో మరియు ఫోన్‌లో.',
+
+  // Sign-in pages: new look and Remember me (website and phone)
+  'Buttons and links will be in this colour.': 'బటన్‌లు మరియు లింక్‌లు ఈ రంగులో ఉంటాయి.',
 }

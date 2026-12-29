@@ -40,7 +40,7 @@ export function LicenceBanner() {
   )
 }
 
-const styles = sheet({
+const styles = sheet(() => ({
   box: { borderRadius: radius.md, padding: space.md, gap: space.sm, marginBottom: space.md },
   stopped: { backgroundColor: colors.dangerSoft },
   warning: { backgroundColor: colors.warningSoft },
@@ -48,4 +48,4 @@ const styles = sheet({
   strong: { fontWeight: '700' },
   stoppedText: { color: colors.danger },
   warningText: { color: colors.warning },
-})
+}))
