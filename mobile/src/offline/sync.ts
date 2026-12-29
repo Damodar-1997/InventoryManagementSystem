@@ -1,3 +1,4 @@
+import { appIsActive } from '../appActive'
 import { ApiError, type DeviceRegistration, type MeContext, type SyncPull, type SyncPushResult } from '@ims/shared'
 import Constants from 'expo-constants'
 import * as Crypto from 'expo-crypto'
@@ -8,7 +9,7 @@ import { useSyncExternalStore } from 'react'
 import { api, hasAccessToken } from '../session'
 import { getMeta, setMeta } from './db'
 import { isNetworkError, isOnline, markServer, onOnlineChange } from './network'
-import { counts, noteServerNumber, pendingRows, record, recordFailure, rowsWithStatus, type OutboxCounts } from './outbox'
+import { counts, forgetOldFinished, noteServerNumber, pendingRows, record, recordFailure, rowsWithStatus, type OutboxCounts } from './outbox'
 import { applyPull, cacheInfo, cachedCursor, localProductCount, prepareCacheFor } from './store'
 
 /**
@@ -218,6 +219,7 @@ export function syncNow(options: { force?: boolean } = {}): Promise<void> {
       if (device && u.pushAllowed && !device.revoked) {
         await push(u, device)
         await checkHeld(u, device)
+        await forgetOldFinished()
       }
       if (device && u.offlineAllowed && !device.revoked) await pull(u, device)
       failures = 0
@@ -243,7 +245,8 @@ let started = false
 export function startAutoSync(): void {
   if (started) return
   started = true
-  setInterval(() => void syncNow(), 120_000)
+  // Only while the app is on the screen: in the background the phone sleeps (the background task sends waiting work).
+  setInterval(() => appIsActive() && void syncNow(), 120_000)
   AppState.addEventListener('change', (s) => s === 'active' && void syncNow())
   onOnlineChange(() => isOnline() && void syncNow({ force: true }))
 }

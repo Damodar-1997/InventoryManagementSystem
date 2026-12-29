@@ -1,12 +1,14 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { NavigationContainer } from '@react-navigation/native'
 import { StatusBar } from 'expo-status-bar'
+import { useEffect } from 'react'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { AuthProvider } from './src/auth'
 import { sessionEndingCodes } from './src/authContext'
 import { BillProvider } from './src/bill'
 import { codeOf, messageOf } from './src/errors'
 import { RootNavigator } from './src/RootNavigator'
+import { cleanStorageSoon } from './src/storageCleanup'
 import { endSession } from './src/session'
 import { HostApp } from './src/phoneOnly/host/HostApp'
 import { AppModeProvider } from './src/phoneOnly/mode'
@@ -40,6 +42,8 @@ const queryClient = new QueryClient({
  * shops on and off. AppModeProvider decides which; a phone that never chose stays a server phone, as before.
  */
 export default function App() {
+  // Deletes files the app needed only for a moment, so it does not grow by itself (src/storageCleanup.ts).
+  useEffect(() => cleanStorageSoon(), [])
   return (
     <SafeAreaProvider>
       <AppModeProvider>

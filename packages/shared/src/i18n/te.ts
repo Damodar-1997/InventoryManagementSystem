@@ -877,4 +877,17 @@ export const te: Readonly<Record<string, string>> = {
   'Use at least 8 characters.': 'కనీసం 8 అక్షరాలు వాడండి.',
   'Export the whole shop (users, products, stock, customers, bills) as a package file.': 'షాప్ మొత్తాన్ని (యూజర్లు, ఉత్పత్తులు, స్టాక్, కస్టమర్లు, బిల్లులు) ప్యాకేజీ ఫైల్‌గా ఎగుమతి చేయడం.',
   'Import a package file. This replaces everything on the phone.': 'ప్యాకేజీ ఫైల్ దిగుమతి చేయడం. ఫోన్‌లో ఉన్నదంతా మారిపోతుంది.',
+
+  // App owner's own shop on the same phone (design 10 §5.7)
+  'My own shop': 'నా సొంత షాప్',
+  'Use this phone also as your own shop. Add it under Shops with this phone’s code, like any shop. The shop’s data is kept apart from the app owner data.': 'ఈ ఫోన్‌ను మీ సొంత షాప్‌గా కూడా వాడండి. ఏ షాప్ లాగానే, ఈ ఫోన్ కోడ్‌తో షాప్‌లలో జోడించండి. షాప్ డేటా యాప్ ఓనర్ డేటా నుండి వేరుగా ఉంటుంది.',
+  'Open my shop': 'నా షాప్ తెరవండి',
+  'Open the shop on this phone': 'ఈ ఫోన్‌లోని షాప్ తెరవండి',
+  'Open the app owner side': 'యాప్ ఓనర్ వైపు తెరవండి',
+  'Use this phone’s code (my own shop)': 'ఈ ఫోన్ కోడ్ వాడండి (నా సొంత షాప్)',
+
+  // Date box with the calendar (mobile ui DateField)
+  'Pick a date': 'తేదీ ఎంచుకోండి',
+  'Done': 'అయింది',
+  'Clear date': 'తేదీ తీసివేయండి',
 }

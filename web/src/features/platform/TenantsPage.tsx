@@ -14,7 +14,7 @@ import { Table, TBody, TD, TH, THead, TR } from '@/components/ui/table'
 import { useCan } from '@/lib/access'
 import { api, errorMessage } from '@/lib/api'
 import { formatDate, formatDateTime } from '@/lib/format'
-import { pictureProblem, pictureTypes } from '@/lib/pictures'
+import { logoMaxSide, pictureTypes, shrinkPicture } from '@/lib/pictures'
 
 const statusVariant = { pending: 'warning', active: 'success', suspended: 'danger', deactivated: 'neutral' } as const
 
@@ -141,14 +141,15 @@ function CreateTenantDialog({ open, onClose }: { open: boolean; onClose: () => v
   const navigate = useNavigate()
   const plans = useQuery({ queryKey: ['platform', 'plans'], queryFn: () => api.getJson<PlanView[]>('/api/v1/platform/plans'), enabled: open })
   const [logo, setLogo] = useState<File | null>(null)
-  const logoProblem = logo ? pictureProblem(logo) : null
+  // Only the kind is checked here: the logo is made small before it goes up, so a big photo still fits.
+  const logoProblem = logo && !pictureTypes.split(',').includes(logo.type) ? 'Choose a JPEG, PNG or WebP picture.' : null
   const create = useMutation({
     // The logo goes up right after the business is created; if only the logo fails, it can be added on its page.
     mutationFn: async ({ body, logo }: { body: CreateTenantRequest; logo: File | null }) => {
       const tenant = await api.send<TenantDetail>('POST', '/api/v1/platform/tenants', body)
       if (logo) {
         const form = new FormData()
-        form.append('file', logo)
+        form.append('file', await shrinkPicture(logo, logoMaxSide))
         await api.upload<PictureView>('PUT', `/api/v1/platform/tenants/${tenant.id}/logo`, form).catch(() => undefined)
       }
       return tenant

@@ -9,7 +9,7 @@ import { LanguageChooser } from '../../LanguageChooser'
 import { colors } from '../../theme'
 import { Badge, Button, Card, Empty, ErrorBox, Field, ListItem, Loading, Muted, Notice, Row, Screen, Title } from '../../ui'
 import { useAppMode } from '../modeContext'
-import { TestOnlyHostCard } from '../testOnly'
+import { MyShopCard, OpenMyShopLink } from '../ownerSwitch'
 import { Page } from '../widgets'
 import { AppValues } from './AppValues'
 import { AppUpdateScreen, HostBackupScreen, PlanScreen, ShopScreen } from './HostEditors'
@@ -114,7 +114,7 @@ function HostUnlock({ onUnlock }: { onUnlock: () => void }) {
         />
         {fingerprint ? <Button label={t('Use fingerprint')} variant="outline" onPress={() => void tryFingerprint()} /> : null}
       </Card>
-      <TestOnlyHostCard />
+      <OpenMyShopLink />
     </Page>
   )
 }
@@ -333,7 +333,7 @@ function HostMoreScreen() {
         <LanguageChooser signedIn={false} />
       </Card>
 
-      <TestOnlyHostCard />
+      <MyShopCard />
     </Screen>
   )
 }

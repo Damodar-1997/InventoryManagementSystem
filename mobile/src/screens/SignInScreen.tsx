@@ -4,6 +4,7 @@ import { useAuth } from '../authContext'
 import { apiBaseUrl } from '../config'
 import { codeOf, messageOf } from '../errors'
 import { colors, font, space } from '../theme'
+import { AppLogo } from '../AppLogo'
 import { useT } from '../i18n'
 import { LanguageChooser } from '../LanguageChooser'
 import { useOptionalAppMode } from '../phoneOnly/modeContext'
@@ -52,6 +53,7 @@ export function SignInScreen() {
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen>
         <View style={styles.header}>
+          <AppLogo />
           <Text style={styles.brand}>{t('Smart Inventory Management System')}</Text>
           <Muted>{t('Sign in to your business')}</Muted>
         </View>

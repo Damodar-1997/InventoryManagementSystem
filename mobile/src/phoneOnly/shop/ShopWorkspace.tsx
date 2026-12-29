@@ -8,6 +8,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { AuthContext, type AuthValue } from '../../authContext'
 import { BillProvider } from '../../bill'
 import { useLanguage, useT } from '../../i18n'
+import { onAppActive } from '../../appActive'
 import { localHandler, setLocalHandler } from '../../localApi'
 import type { RootStackParamList, TabParamList } from '../../navigation'
 import { BillScreen, CartScreen } from '../../screens/BillScreen'
@@ -21,11 +22,13 @@ import { RecordStockScreen } from '../../screens/RecordStockScreen'
 import { ScanScreen } from '../../screens/ScanScreen'
 import { colors, space } from '../../theme'
 import { Badge, Button, Card, Chips, ErrorBox, Field, ListItem, Muted, Notice, Row, Screen, Title } from '../../ui'
+import { OpenOwnerSideLink } from '../ownerSwitch'
 import { TestOnlyShopCard } from '../testOnly'
 import { CodeBox, Page } from '../widgets'
 import { ShopRoleScreen, ShopRolesScreen, ShopUserScreen, ShopUsersScreen } from './AdminScreens'
 import { BACKUP_REMINDER_DAYS, isOwner, lastBackupAt } from './backup'
 import { setEngineActor } from './engine'
+import { shrinkOldPicturesOnce } from './shrinkPictures'
 import { MIN_PASSWORD, passwordProblem } from './identity'
 import { LicenceBanner } from './LicenceBanner'
 import { useLicence } from './licenceContext'
@@ -71,6 +74,14 @@ export function ShopWorkspace() {
       shopQueryClient.clear()
     }
   }, [handler, place])
+
+  // Pictures from older versions made smaller, once per phone (design 10 §4.9). A live phone keeps none of its own.
+  useEffect(() => {
+    if (place === 'live') return
+    void shrinkOldPicturesOnce()
+    // It stops when the app leaves the screen; it carries on when the app comes back.
+    return onAppActive(() => void shrinkOldPicturesOnce())
+  }, [place])
 
   // New permissions (a role changed, the licence stopped or started again): every screen asks again.
   useEffect(() => {
@@ -270,6 +281,7 @@ function ShopMoreScreen() {
         }}
       />
 
+      <OpenOwnerSideLink />
       <TestOnlyShopCard />
     </Screen>
   )

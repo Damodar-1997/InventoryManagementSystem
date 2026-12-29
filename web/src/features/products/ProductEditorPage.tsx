@@ -18,6 +18,7 @@ import { useCan } from '@/lib/access'
 import { api, errorCode, errorMessage } from '@/lib/api'
 import { text } from '@/lib/formData'
 import { formatDateTime } from '@/lib/format'
+import { shrinkPicture } from '@/lib/pictures'
 import { categoryTree, fieldErrors, parseAmount, productKeys, statusLabels, useCategories, useProduct, useProductImage, useUnits } from './queries'
 
 interface UnitRow {
@@ -547,9 +548,10 @@ function ProductImage({ product, canEdit, onSaved }: { product: ProductDetail; c
   const url = useProductImage(product.id, product.hasImage, product.version)
   const input = useRef<HTMLInputElement>(null)
   const upload = useMutation({
-    mutationFn: (file: File) => {
+    mutationFn: async (file: File) => {
       const form = new FormData()
-      form.append('file', file)
+      // Made small first (WebP, at most 1280 px), so it takes little room and a big phone photo still fits.
+      form.append('file', await shrinkPicture(file))
       return api.upload<ProductDetail>('PUT', `/api/v1/products/${product.id}/image`, form)
     },
     onSuccess: onSaved,
@@ -563,7 +565,7 @@ function ProductImage({ product, canEdit, onSaved }: { product: ProductDetail; c
         {url ? <img src={url} alt={product.name} className="size-full object-cover" /> : <ImagePlus className="size-6 text-muted-foreground" aria-hidden />}
       </div>
       <div className="min-w-0 flex-1 space-y-2 text-sm">
-        <p className="text-muted-foreground">{product.hasImage ? 'Product picture.' : 'No picture yet.'} JPEG, PNG or WebP, up to 2 MB.</p>
+        <p className="text-muted-foreground">{product.hasImage ? 'Product picture.' : 'No picture yet.'} JPEG, PNG or WebP. Big pictures are made smaller before saving.</p>
         {error && <Alert variant="error">{errorMessage(error)}</Alert>}
         {canEdit && (
           <div className="flex flex-wrap gap-2">

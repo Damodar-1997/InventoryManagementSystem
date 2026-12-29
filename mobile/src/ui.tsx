@@ -14,6 +14,8 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from 'react-native'
+import { formatDate } from '@ims/shared'
+import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker'
 import { useT } from './i18n'
 import { KeyboardReveal, useKeyboardReveal } from './keyboard'
 import { colors, font, radius, space } from './theme'
@@ -173,6 +175,103 @@ export function Field({ label, error, hint, secureTextEntry, ...input }: TextInp
   )
 }
 
+/** 'YYYY-MM-DD' to a local date (midnight), or null. */
+function parseDay(value: string | null | undefined): Date | null {
+  const m = value ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(value) : null
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null
+}
+
+/** A local date to 'YYYY-MM-DD'. */
+function dayText(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+/**
+ * A labelled date box: tapping it opens the phone's calendar. The value is 'YYYY-MM-DD', or '' for no date (then a
+ * Clear link is not shown). Android shows the calendar as a dialog; iOS shows it under the box until Done.
+ */
+export function DateField({
+  label,
+  value,
+  onChange,
+  hint,
+  error,
+  placeholder,
+  minimumDate,
+  clearable = true,
+}: {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  hint?: string
+  error?: string | null
+  placeholder?: string
+  minimumDate?: Date
+  clearable?: boolean
+}) {
+  const t = useT()
+  const [iosOpen, setIosOpen] = useState(false)
+  const date = parseDay(value)
+  // The day the calendar opens on; "today" is taken when it opens, not while drawing.
+  const [today, setToday] = useState<Date | null>(null)
+  const start = date ?? minimumDate ?? today ?? new Date(2000, 0, 1)
+
+  const open = () => {
+    Keyboard.dismiss()
+    const now = new Date()
+    setToday(now)
+    const from = date ?? minimumDate ?? now
+    if (Platform.OS === 'android') {
+      DateTimePickerAndroid.open({
+        value: from,
+        mode: 'date',
+        minimumDate,
+        onChange: (event, picked) => {
+          if (event.type === 'set' && picked) onChange(dayText(picked))
+        },
+      })
+    } else setIosOpen((o) => !o)
+  }
+
+  return (
+    <View style={styles.field}>
+      <Text style={styles.label}>{label}</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${date ? formatDate(value) : placeholder ?? t('Pick a date')}`}
+        onPress={open}
+        style={({ pressed }) => [styles.input, styles.dateBox, error ? styles.inputError : null, pressed ? styles.pressed : null]}
+      >
+        <Text style={date ? styles.dateText : styles.datePlaceholder}>{date ? formatDate(value) : placeholder ?? t('Pick a date')}</Text>
+        <Text style={styles.dateIcon}>📅</Text>
+      </Pressable>
+      {iosOpen && Platform.OS === 'ios' ? (
+        <View>
+          <DateTimePicker
+            value={start}
+            mode="date"
+            display="inline"
+            minimumDate={minimumDate}
+            onChange={(_event, picked) => {
+              if (picked) onChange(dayText(picked))
+            }}
+          />
+          <Pressable accessibilityRole="button" onPress={() => setIosOpen(false)} hitSlop={8} style={styles.dateLink}>
+            <Text style={styles.revealText}>{t('Done')}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+      {clearable && date ? (
+        <Pressable accessibilityRole="button" onPress={() => onChange('')} hitSlop={8} style={styles.dateLink}>
+          <Text style={styles.revealText}>{t('Clear date')}</Text>
+        </Pressable>
+      ) : null}
+      {error ? <Text style={styles.error}>{error}</Text> : hint ? <Text style={styles.hint}>{hint}</Text> : null}
+    </View>
+  )
+}
+
 export function ErrorBox({ message }: { message: string | null | undefined }) {
   if (!message) return null
   return (
@@ -325,6 +424,11 @@ const styles = StyleSheet.create({
   inputSecret: { paddingRight: 64 },
   reveal: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 60, alignItems: 'center', justifyContent: 'center' },
   revealText: { color: colors.primary, fontWeight: '700', fontSize: font.small },
+  dateBox: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  dateText: { fontSize: font.body, color: colors.text },
+  datePlaceholder: { fontSize: font.body, color: colors.muted },
+  dateIcon: { fontSize: font.body },
+  dateLink: { alignSelf: 'flex-start', paddingVertical: space.xs },
   error: { fontSize: font.small, color: colors.danger },
   hint: { fontSize: font.small, color: colors.muted },
   errorBox: { backgroundColor: colors.dangerSoft, borderRadius: radius.sm, padding: space.md },

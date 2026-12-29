@@ -3,6 +3,7 @@ import { emptyLicenceMemory } from '@ims/shared/licence'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Alert } from 'react-native'
+import { appIsActive, onAppActive } from '../../../appActive'
 import { chooseLanguage, useT } from '../../../i18n'
 import { Button, Card, ErrorBox, Field, Loading, Muted, Notice, Title } from '../../../ui'
 import { useAppMode } from '../../modeContext'
@@ -92,8 +93,13 @@ function LiveProvider({ children }: { children: ReactNode }) {
   // The main phone's licence and the person's access, asked again now and then.
   useEffect(() => {
     if (!signed) return
-    const timer = setInterval(() => void reload(), REFRESH_EVERY)
-    return () => clearInterval(timer)
+    // Only while the app is on the screen (the phone sleeps otherwise); asked again when it comes back.
+    const timer = setInterval(() => appIsActive() && void reload(), REFRESH_EVERY)
+    const stopWatching = onAppActive(() => void reload())
+    return () => {
+      clearInterval(timer)
+      stopWatching()
+    }
   }, [signed, reload])
 
   useEffect(() => {

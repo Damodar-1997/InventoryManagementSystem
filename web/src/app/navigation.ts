@@ -12,7 +12,6 @@ import {
   ToggleRight,
   type LucideIcon,
   Package,
-  ReceiptIndianRupee,
   ScrollText,
   Settings,
   Smartphone,
@@ -71,8 +70,6 @@ export const platformNavigation: readonly NavItem[] = [
   { label: 'System', path: '/platform/system', icon: Server, permission: 'platform.tenants.view', phase: 1 },
   { label: 'Platform audit', path: '/platform/audit', icon: History, permission: 'platform.audit.view', phase: 1 },
 ]
-
-export const brandIcon = ReceiptIndianRupee
 
 export function findNavItem(pathname: string): NavItem | undefined {
   return navigation.find((item) => item.path !== '/' && (pathname === item.path || pathname.startsWith(`${item.path}/`)))

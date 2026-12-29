@@ -316,7 +316,7 @@ function checkShop(input: ShopInput): void {
   if (!findPhoneCode(input.phoneCode)) throw new HostError('A phone code has 8 letters and numbers, like 7KQ2-M9XD. The shop sees it on its phone.')
   if (!Number.isInteger(input.checkInDays) || input.checkInDays < 1 || input.checkInDays > 90) throw new HostError('Check-in days must be from 1 to 90.')
   if (!Number.isInteger(input.phonesAllowed) || input.phonesAllowed < 1 || input.phonesAllowed > MAX_PHONES) throw new HostError(`Phones allowed must be from 1 to ${MAX_PHONES}.`)
-  if (input.activeUntil && (!/^\d{4}-\d{2}-\d{2}$/.test(input.activeUntil) || Number.isNaN(Date.parse(input.activeUntil)))) throw new HostError('Type the end date like 2027-03-31, or leave it empty.')
+  if (input.activeUntil && (!/^\d{4}-\d{2}-\d{2}$/.test(input.activeUntil) || Number.isNaN(Date.parse(input.activeUntil)))) throw new HostError('Pick the end date from the calendar, or leave it empty.')
 }
 
 /** Saves a shop (a new one gets its activation code) and publishes. Returns the shop as saved. */

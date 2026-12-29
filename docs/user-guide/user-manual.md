@@ -89,6 +89,7 @@
 44d. [Become the app owner (app owner, once)](#44d-become-the-app-owner-app-owner-once)
 44e. [Add a shop, switch it on or off (app owner)](#44e-add-a-shop-switch-it-on-or-off-app-owner)
 44f. [Back up the app owner phone (app owner)](#44f-back-up-the-app-owner-phone-app-owner)
+44f2. [Your own shop on the app owner phone (app owner)](#44f2-your-own-shop-on-the-app-owner-phone-app-owner)
 44g. [Use the shop every day (shop)](#44g-use-the-shop-every-day-shop)
 44h. [Add products and change them (shop)](#44h-add-products-and-change-them-shop)
 44i. [Add staff and give them roles (shop)](#44i-add-staff-and-give-them-roles-shop)
@@ -944,6 +945,25 @@ If you see **Some changes are not published yet**, connect to the internet and t
 > **Very important.** If you lose this phone **and** the backup, every shop needs a new app and a new activation code.
 > On a new phone: **I am the app owner** → **From a host backup**.
 
+## 44f2. Your own shop on the app owner phone (app owner)
+
+You can also run your own shop on the app owner phone. The shop's data stays apart from the app owner data.
+
+**The first time:**
+1. Tab **More** → **My own shop** → **Open my shop**. You see **This phone's code**.
+2. Tap **I am the app owner** to go back. Type your app owner password.
+3. Tab **Shops** → **Add shop**. Tap **Use this phone's code (my own shop)**. Type the shop name, choose the plan. Tap
+   **Add shop**.
+4. Tab **More** → **Open my shop**. Type the **activation code** and set up your shop ([step 44a](#44a-start-a-phone-only-shop-shop)).
+
+**Every day:**
+- From the app owner side to the shop: **More** → **Open my shop**. Or, on the app owner password screen, tap
+  **Open the shop on this phone** (your staff do this; they do not need your app owner password).
+- From the shop to the app owner side: tap **Open the app owner side** (on the shop's sign-in screen or under
+  **More**). It asks for your app owner password.
+
+Only the app owner phone shows these buttons. Your customers' phones never show them.
+
 ## 44g. Use the shop every day (shop)
 
 At the bottom of the screen you see these tabs (you see only what your role allows):
@@ -975,6 +995,9 @@ other details. Tap **Save product**.
 **Add stock:** tab **Stock** → **Record stock**. Choose the product, type the quantity, tap the **Save** button at the bottom.
 
 **Categories** (the tabs on the billing screen): **More** → **Categories** → **+ New category**.
+
+> **Pictures take little space.** The app makes every product picture small when you save it. It still looks sharp.
+> Pictures saved with an older app are made small once, by themselves, after you sign in.
 
 ## 44i. Add staff and give them roles (shop)
 

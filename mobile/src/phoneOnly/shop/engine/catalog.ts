@@ -2,6 +2,7 @@ import { GST_RATES, type BarcodeSymbology, type CategoryView, type ProductBarcod
 import { Directory, File, Paths } from 'expo-file-system'
 import type * as SQLite from 'expo-sqlite'
 import { uuidv7 } from '../../../ids'
+import { deleteCacheFile } from '../../../storageCleanup'
 import { audit, conflict, decimalsOk, has, invalid, likeWord, need, notFound, onMainPhone, paged, paging, Problem, searchText, searchWords, text, toPaise, toRupees, type Ctx } from './support'
 
 /** Categories, units, products and their pictures (the server's CatalogService, ProductService and ProductSearch). */
@@ -411,12 +412,16 @@ export async function setProductStatus(ctx: Ctx, id: string, status: ProductStat
 
 // ---- Pictures, kept in the app's own files ----
 
-function pictureFolder(): Directory {
+export function pictureFolder(): Directory {
   const folder = new Directory(Paths.document, 'shop-pictures')
   if (!folder.exists) folder.create({ intermediates: true, idempotent: true })
   return folder
 }
 
+/**
+ * A picture file. The name ends in .jpg for older backups, packages and phones; since design 10 §4.9 the bytes are WebP
+ * (older pictures may still be JPEG). Both show the same, as the phone reads the bytes, not the name.
+ */
 export const pictureFile = (imageId: string) => new File(pictureFolder(), `${imageId}.jpg`)
 
 /** The file a product picture is shown from on the shop phone. */
@@ -431,6 +436,8 @@ export async function saveProductPicture(ctx: Ctx, productId: string, sourceUri:
   const imageId = uuidv7()
   await new File(sourceUri).copy(pictureFile(imageId))
   await ctx.db.runAsync('UPDATE products SET image_id = ?, updated_at = ? WHERE id = ?', imageId, new Date().toISOString(), productId)
+  // The small copy picked on the phone (or sent by a live phone) was only on its way here.
+  deleteCacheFile(sourceUri)
   if (product.image_id) {
     try {
       const old = pictureFile(product.image_id)

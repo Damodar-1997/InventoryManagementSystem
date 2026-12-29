@@ -13,6 +13,7 @@ interface Socket {
   write: (data: string) => void
   end: () => void
   destroy: () => void
+  setTimeout?: (ms: number, callback?: () => void) => void
 }
 interface Server {
   listen: (options: { port: number; host: string; reuseAddress?: boolean }, callback?: () => void) => void
@@ -89,9 +90,11 @@ export function sendLine(address: string, line: string, timeoutMs = 60_000): Pro
     const socket = mod.createConnection({ ...splitAddress(address), timeout: timeoutMs }, () => socket.write(`${line}\n`))
     socket.setEncoding('utf8')
     socket.on('data', (chunk: never) => {
-      answer += String(chunk)
-      const end = answer.indexOf('\n')
-      if (end >= 0) finish(null, answer.slice(0, end))
+      // Only the new piece is searched for the end of the line: a big answer comes in many pieces.
+      const piece = String(chunk)
+      const end = piece.indexOf('\n')
+      if (end < 0) answer += piece
+      else finish(null, answer + piece.slice(0, end))
     })
     socket.on('error', () => finish(new LinkError('Can’t reach the owner’s phone. Is it on the same Wi-Fi, with the shop app open?')))
     socket.on('close', () => finish(new LinkError('The owner’s phone closed the link. Try again.')))
@@ -109,19 +112,26 @@ export function listen(onLine: (line: string) => Promise<string>, onError?: (mes
     let received = ''
     let answered = false
     socket.setEncoding('utf8')
+    // A phone that connects and then goes quiet is let go after 2 minutes, so no link stays open for nothing.
+    socket.setTimeout?.(120_000, () => socket.destroy())
     socket.on('data', (chunk: never) => {
       if (answered) return
-      received += String(chunk)
+      // Only the new piece is searched for the end of the line: a big sync comes in many pieces, and searching all of
+      // it again each time would keep the phone busy (and warm) for nothing.
+      const piece = String(chunk)
+      const end = piece.indexOf('\n')
+      received += end < 0 ? piece : piece.slice(0, end)
       // A sync with pictures can be large, but not endless.
       if (received.length > 64_000_000) {
         answered = true
         socket.destroy()
         return
       }
-      const end = received.indexOf('\n')
       if (end < 0) return
       answered = true
-      void onLine(received.slice(0, end))
+      // The whole message is in: the answer may take a while (a big sync), so the quiet-time limit no longer applies.
+      socket.setTimeout?.(0)
+      void onLine(received)
         .then((answer) => {
           socket.write(`${answer}\n`)
           socket.end()

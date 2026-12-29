@@ -4,9 +4,9 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import { useEffect, useMemo, useState } from 'react'
 import { Alert, Switch } from 'react-native'
 import { useT } from '../../i18n'
-import { Button, Card, Chips, ErrorBox, Field, ListItem, Loading, Muted, Notice, Screen, Segmented, Title } from '../../ui'
+import { Button, Card, Chips, DateField, ErrorBox, Field, ListItem, Loading, Muted, Notice, Screen, Segmented, Title } from '../../ui'
 import { shareText } from '../platform'
-import { UseThisPhonesCode } from '../testOnly'
+import { UseThisPhonesCode } from '../ownerSwitch'
 import { CodeBox } from '../widgets'
 import type { HostNavigation, HostStackParams } from './HostApp'
 import {
@@ -172,7 +172,7 @@ export function ShopScreen() {
         <UseThisPhonesCode onCode={setPhoneCode} />
         {shop ? <Segmented options={statusOptions} value={status} onChange={(value) => void save(value)} /> : null}
         <Field label={t('Check-in days')} value={checkInDays} onChangeText={setCheckInDays} keyboardType="number-pad" maxLength={2} hint={t('From 1 to 90. Past this many days without internet, the shop stops until it connects.')} />
-        <Field label={t('Active until (optional)')} value={activeUntil} onChangeText={setActiveUntil} placeholder="2027-03-31" autoCorrect={false} hint={t('Last day the shop may work, like 2027-03-31. Empty for no end date.')} />
+        <DateField label={t('Active until (optional)')} value={activeUntil} onChange={setActiveUntil} placeholder={t('No end date')} hint={t('Last day the shop may work. Tap to pick it from the calendar. Empty for no end date.')} />
         <Field label={t('Message to the shop (optional)')} value={message} onChangeText={setMessage} multiline />
       </Card>
 

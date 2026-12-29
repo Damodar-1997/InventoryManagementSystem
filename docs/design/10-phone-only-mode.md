@@ -248,6 +248,51 @@ They call the same `/api/v1/...` addresses; on a shop phone those calls never le
 - Not on a shop phone: more units per product, batches, purchases, quotations, returns, sending bills by the WhatsApp
   Business API or e-mail (the phone's own WhatsApp button still works).
 
+### 4.9 Pictures kept small
+
+Product pictures (and logos) are made small when they are saved, without looking worse:
+
+- **Phone** (`mobile/src/pictures.ts`, both modes): cropped square, at most 1080 px on the longest side (a phone
+  screen's width, so a picture shown full width stays sharp), saved as **WebP at quality 0.8**. WebP looks like a JPEG
+  in about half the bytes: a product picture is about 60–120 KB instead of 200–300 KB. The file name stays `<id>.jpg`,
+  so older backups, packages and phones still work; phones read the bytes, not the name.
+- **Older pictures on a shop phone** (`shrinkPictures.ts`): once per phone, each JPEG picture is saved again as WebP,
+  at its own size (no resizing, so no loss of sharpness). It is gentle: it starts 20 seconds after sign-in, does one
+  picture at a time with a rest between, opens each picture once and frees its memory at once, and stops when the app
+  leaves the screen (it carries on later; done pictures are skipped by reading only their first bytes). A picture is
+  replaced only when the new one is a quarter or more smaller; the id stays the same, so nothing else changes.
+
+### 4.10 Battery, heat and smoothness
+
+- Repeating timers run only while the app is on the screen (`mobile/src/appActive.ts`): the server sync (2 minutes),
+  the licence clock (1 minute), the licence check-in (3 hours) and a live phone's refresh (5 minutes). In the
+  background the phone sleeps; a missed turn is made up when the app comes back. (Server mode's background task is
+  run by the phone itself, at most every 15 minutes, usually when charging or on Wi-Fi.)
+- No wake locks, no location, no background audio; the camera runs only while the scanner is open.
+- Product pictures are kept in memory while the app is open (`ProductPicture`), so scrolling does not decode them
+  again; long lists use `FlatList`; searches wait 300 ms after the last key.
+- The Wi-Fi link searches only each new piece of a message for its end (not all of it again), and lets a quiet
+  connection go after 2 minutes. The main phone listens only when Live or Sync phones are switched on.
+
+### 4.11 Storage and app size
+
+- **Nothing temporary is kept** (`mobile/src/storageCleanup.ts`). The full-size photo the camera or gallery leaves in
+  the cache (often several MB) is deleted as soon as its small copy is made; a picture copied into the shop is deleted
+  from the cache once saved. Thirty seconds after start, while the app is on the screen, files made only to be shared
+  (`.imsbackup`, `shop-package-*.zip`, `.imssync`, `.imsjoin`), received pictures and half-written files older than an
+  hour are deleted, as are a live phone's copies of pictures not changed for 30 days (fetched again when needed). The
+  shop's own pictures and database are never touched.
+- **Server mode:** offline bills and changes the server took more than 30 days ago are forgotten on the phone
+  (`forgetOldFinished`); waiting, refused and conflicting work stays.
+- **App size:** release builds are minified and resources shrunk, only the two ARM kinds of phone are built
+  (`armeabi-v7a`, `arm64-v8a`), native libraries are packed compressed, and the QR code uses qrcode-generator
+  (about 50 KB) instead of bwip-js (about 2 MB, every kind of barcode). The web app keeps bwip-js for labels.
+- **Web** (`web/src/lib/pictures.ts`, `shrinkPicture`): before upload, at most 1280 px (logos and profile pictures
+  800 px), WebP at quality 0.85 (PNG or JPEG where the browser cannot make WebP). A picture already small (within the
+  size and at most 200 KB) is sent as it is, and the smaller of the two is always sent. A big phone photo (over 2 MB)
+  now fits, as it is made small first.
+- **Server**: unchanged; it accepts JPEG, PNG and WebP up to 2 MB. Pictures uploaded before stay as they are.
+
 ## 5. The host phone
 
 ### 5.1 Setting up
@@ -299,6 +344,19 @@ version is ready" with **Download**. Below the minimum, the shop stops (view and
 **Back up host** writes the signing key, the GitHub key, the shops (with their activation codes) and the plans into
 one text locked with a backup password, and opens the share box. **Restore host** on a new phone takes it back. Losing
 it and the phone together means: a new key pair, a new app version, and new activation codes for every shop.
+
+### 5.7 The app owner's own shop on the same phone
+
+The app owner may also run a shop on the app owner phone (`mobile/src/phoneOnly/ownerSwitch.tsx`):
+
+- **More → My own shop → Open my shop** on the app owner side; **Open the shop on this phone** also on the app owner
+  password screen, so the shop's staff never need the app owner password.
+- Not activated yet: it opens "Use on this phone only", which shows the phone code. The app owner adds the shop under
+  **Shops** like any other (the Add shop form has **Use this phone's code (my own shop)**), then types the activation
+  code. The shop has its own licence entry, plan and check-ins.
+- **Open the app owner side** on the shop's sign-in, set-up and More screens, shown only when this phone is set up as
+  the app owner (`hostIsSetUp()`), so shops never see it. The app owner side still asks for its password.
+- The two sides keep their own data (`ims-host.db`, `ims-shop.db`); switching loses nothing.
 
 ## 6. Limits the owner accepted
 

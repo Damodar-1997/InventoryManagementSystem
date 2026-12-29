@@ -10,7 +10,8 @@ import { useServerLanguage, useT } from '@/lib/i18n'
 import { NotificationBell } from '@/features/notifications/NotificationBell'
 import { usePicture } from '@/lib/pictures'
 import { cn } from '@/lib/utils'
-import { brandIcon as BrandIcon, type NavItem, navigation, platformNavigation } from './navigation'
+import { AppLogo } from '@/components/AppLogo'
+import { type NavItem, navigation, platformNavigation } from './navigation'
 
 function NavList({ items, onNavigate }: { items: readonly NavItem[]; onNavigate: () => void }) {
   const t = useT()
@@ -143,8 +144,6 @@ function BusinessMark({ logoId }: { logoId: string | null | undefined }) {
   return logo ? (
     <img src={logo} alt="" className="size-10 shrink-0 rounded-md border bg-white object-contain p-0.5" data-testid="business-logo" />
   ) : (
-    <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
-      <BrandIcon className="size-5" aria-hidden />
-    </span>
+    <AppLogo className="size-10" />
   )
 }

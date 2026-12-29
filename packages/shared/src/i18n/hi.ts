@@ -876,4 +876,17 @@ export const hi: Readonly<Record<string, string>> = {
   'Use at least 8 characters.': 'कम से कम 8 अक्षर इस्तेमाल करें।',
   'Export the whole shop (users, products, stock, customers, bills) as a package file.': 'पूरी दुकान (यूज़र, प्रोडक्ट, स्टॉक, ग्राहक, बिल) पैकेज फ़ाइल में एक्सपोर्ट करना।',
   'Import a package file. This replaces everything on the phone.': 'पैकेज फ़ाइल इम्पोर्ट करना। फ़ोन पर सब कुछ बदल जाता है।',
+
+  // App owner's own shop on the same phone (design 10 §5.7)
+  'My own shop': 'मेरी अपनी दुकान',
+  'Use this phone also as your own shop. Add it under Shops with this phone’s code, like any shop. The shop’s data is kept apart from the app owner data.': 'इस फ़ोन को अपनी दुकान के लिए भी इस्तेमाल करें। किसी भी दुकान की तरह, इस फ़ोन के कोड से दुकानों में जोड़ें। दुकान का डेटा ऐप मालिक के डेटा से अलग रहता है।',
+  'Open my shop': 'मेरी दुकान खोलें',
+  'Open the shop on this phone': 'इस फ़ोन की दुकान खोलें',
+  'Open the app owner side': 'ऐप मालिक वाला हिस्सा खोलें',
+  'Use this phone’s code (my own shop)': 'इस फ़ोन का कोड इस्तेमाल करें (मेरी अपनी दुकान)',
+
+  // Date box with the calendar (mobile ui DateField)
+  'Pick a date': 'तारीख चुनें',
+  'Done': 'हो गया',
+  'Clear date': 'तारीख हटाएँ',
 }

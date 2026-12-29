@@ -6,7 +6,7 @@ import { TakePhotoButton } from '@/components/camera'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { api, errorMessage } from '@/lib/api'
-import { initialsOf, pictureProblem, pictureTypes, usePicture } from '@/lib/pictures'
+import { initialsOf, logoMaxSide, pictureProblem, pictureTypes, shrinkPicture, usePicture } from '@/lib/pictures'
 import { cn } from '@/lib/utils'
 
 /** A round profile picture, or the person's initials when there is none. */
@@ -49,7 +49,9 @@ export function PictureField({ label, hint, path, pictureId, uploadPath, canEdit
   })
   const remove = useMutation({ mutationFn: () => api.send<PictureView>('DELETE', uploadPath), onSuccess: () => onChanged(null) })
   const busy = upload.isPending || remove.isPending
-  const send = (file: File) => {
+  const send = async (chosen: File) => {
+    // Made small first (logos and profile pictures show small), so a big photo from a phone still fits.
+    const file = await shrinkPicture(chosen, logoMaxSide)
     const reason = pictureProblem(file)
     setProblem(reason)
     if (!reason) upload.mutate(file)
@@ -77,7 +79,7 @@ export function PictureField({ label, hint, path, pictureId, uploadPath, canEdit
               onChange={(event) => {
                 const file = event.target.files?.[0]
                 event.target.value = ''
-                if (file) send(file)
+                if (file) void send(file)
               }}
             />
             <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => input.current?.click()}>

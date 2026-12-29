@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+import { AppLogo } from '../AppLogo'
 import { useT } from '../i18n'
 import { colors, font, radius, space } from '../theme'
 import { Button, Muted, Screen } from '../ui'
@@ -21,6 +22,7 @@ export function Page({ title, subtitle, children }: { title: string; subtitle?: 
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen>
         <View style={styles.header}>
+          <AppLogo />
           <Text style={styles.brand}>{title}</Text>
           {subtitle ? <Muted>{subtitle}</Muted> : null}
         </View>

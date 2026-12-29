@@ -1,6 +1,7 @@
 import { decideLicence, emptyLicenceMemory, observeClock, type LicenceMemory, type LicenceState } from '@ims/shared/licence'
 import * as Network from 'expo-network'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { appIsActive, onAppActive } from '../../appActive'
 import { appVersion } from '../platform'
 import { checkInNow, licenceMemory, phoneCode, saveLicenceMemory } from './licence'
 import { LicenceContext, type LicenceValue } from './licenceContext'
@@ -61,9 +62,10 @@ export function LicenceProvider({ children }: { children: ReactNode }) {
     })()
   }, [checkNow, remember])
 
-  // Every minute: decide again, and remember the latest time seen, so moving the clock back is noticed.
+  // Every minute while the app is on the screen: decide again, and remember the latest time seen, so moving the clock
+  // back is noticed. In the background it rests (the phone sleeps) and catches up when the app comes back.
   useEffect(() => {
-    const timer = setInterval(() => {
+    const decide = () => {
       const at = new Date()
       setNow(at)
       const current = latest.current
@@ -73,18 +75,34 @@ export function LicenceProvider({ children }: { children: ReactNode }) {
         remember(seen)
         void saveLicenceMemory(seen)
       }
-    }, DECIDE_EVERY)
-    return () => clearInterval(timer)
+    }
+    const timer = setInterval(() => appIsActive() && decide(), DECIDE_EVERY)
+    const stopWatching = onAppActive(decide)
+    return () => {
+      clearInterval(timer)
+      stopWatching()
+    }
   }, [remember])
 
-  // Check in every few hours while open, and as soon as the internet comes back.
+  // Check in every few hours while open, and as soon as the internet comes back. A turn missed in the background is
+  // made up when the app comes back.
   useEffect(() => {
-    const timer = setInterval(() => void checkNow(), CHECK_EVERY)
+    let missed = false
+    const timer = setInterval(() => {
+      if (appIsActive()) void checkNow()
+      else missed = true
+    }, CHECK_EVERY)
+    const stopWatching = onAppActive(() => {
+      if (!missed) return
+      missed = false
+      void checkNow()
+    })
     const subscription = Network.addNetworkStateListener((network) => {
-      if (network.isConnected && network.isInternetReachable !== false) void checkNow()
+      if (appIsActive() && network.isConnected && network.isInternetReachable !== false) void checkNow()
     })
     return () => {
       clearInterval(timer)
+      stopWatching()
       subscription.remove()
     }
   }, [checkNow])

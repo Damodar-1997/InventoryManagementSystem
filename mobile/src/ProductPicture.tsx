@@ -54,7 +54,8 @@ export function ProductPicture({ productId, imageId, name, size = 'tile', style 
                   cacheKey: `product:${productId}:${imageId}`,
                 }
           }
-          cachePolicy={local ? 'none' : 'disk'}
+          // Kept in memory too, so scrolling back does not read and decode the picture again (smooth, less battery).
+          cachePolicy={local ? 'memory' : 'memory-disk'}
           contentFit="contain"
           recyclingKey={productId}
           transition={150}

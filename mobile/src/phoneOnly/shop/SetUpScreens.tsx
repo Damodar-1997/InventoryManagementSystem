@@ -2,6 +2,7 @@ import { gstStates } from '@ims/shared'
 import { useState } from 'react'
 import { useT } from '../../i18n'
 import { Button, Card, Chips, ErrorBox, Field, Muted, Notice, Segmented, Title } from '../../ui'
+import { OpenOwnerSideLink } from '../ownerSwitch'
 import { TestOnlyShopCard } from '../testOnly'
 import { CodeBox, Page, TextLink } from '../widgets'
 import { formatRecoveryCode, MIN_PASSWORD, ownerUserName, passwordProblem, resetOwnerWithHostCode, resetOwnerWithRecoveryCode, setUpShop, type SetUpInput } from './identity'
@@ -154,6 +155,7 @@ export function ShopSetUpScreen() {
       <Muted>{t('Moving your shop to this phone? Import its package, or restore its backup, instead.')}</Muted>
       <ImportPackageCard allowed={!licence.state.stopped} onImported={session.reload} />
       <RestoreCard allowed={!licence.state.stopped} onRestored={session.reload} />
+      <OpenOwnerSideLink />
       <TestOnlyShopCard />
     </Page>
   )
@@ -210,6 +212,7 @@ export function ShopSignInScreen() {
         <TextLink label={t('Forgot password?')} onPress={() => setForgot(true)} />
         <Muted>{t('Staff: ask the shop owner to set a new password for you.')}</Muted>
       </Card>
+      <OpenOwnerSideLink />
       <TestOnlyShopCard />
     </Page>
   )

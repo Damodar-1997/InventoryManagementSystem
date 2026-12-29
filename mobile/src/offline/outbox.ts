@@ -218,3 +218,12 @@ export async function noteServerNumber(device: DeviceRegistration & { tenantId: 
   const local = (await getMeta<number>(key)) ?? 1
   if (device.nextNumber > local) await setMeta(key, device.nextNumber)
 }
+
+/**
+ * Bills and changes the server took more than 30 days ago are forgotten on the phone (their copy is on the server), so
+ * the offline list does not grow forever. Waiting, refused and conflicting work always stays.
+ */
+export async function forgetOldFinished(now = Date.now()): Promise<void> {
+  const db = await database()
+  await db.runAsync("DELETE FROM outbox WHERE status IN ('applied', 'duplicate', 'resolved') AND updated_at < ?", new Date(now - 30 * 86_400_000).toISOString())
+}
