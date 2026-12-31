@@ -11,8 +11,9 @@ import { JoinScreen } from './shop/phones/JoinScreen'
 import { CodeBox, Page, TextLink } from './widgets'
 
 /**
- * "Use on this phone only" (design 10 §4.1): the phone shows its code for the app owner, then takes the activation
- * code the owner sends back. The app owner sets up their own phone from here too.
+ * "Use on this phone only" (design 10 §4.1): the shop types the activation code the app owner sent. The phone's own
+ * code is shown below it, only for an app owner who locks the shop to one phone (ADR 0025). The app owner sets up their
+ * own phone from here too.
  */
 export function StartScreen() {
   const t = useT()
@@ -37,12 +38,8 @@ export function StartScreen() {
       <LanguageChooser signedIn={false} />
       {!ready ? <Notice tone="warning" message={t('This app version is not ready for phone-only use. Ask the app owner for the right app.')} /> : null}
       <Card>
-        <Title>{t('1. Send this code to the app owner')}</Title>
-        {code ? <CodeBox label={t('This phone’s code')} code={code} shareMessage={t('Smart Inventory phone code: {code}', { code })} /> : null}
-        <Muted>{t('The app owner gives you an activation code for this phone.')}</Muted>
-      </Card>
-      <Card>
-        <Title>{t('2. Type the activation code')}</Title>
+        <Title>{t('Type your activation code')}</Title>
+        <Muted>{t('The app owner sends it to you (WhatsApp or SMS).')}</Muted>
         <Field
           label={t('Activation code')}
           value={activation}
@@ -69,6 +66,12 @@ export function StartScreen() {
           }}
         />
       </Card>
+      {code ? (
+        <Card>
+          <Muted>{t('Only if the app owner asks for it:')}</Muted>
+          <CodeBox label={t('This phone’s code')} code={code} shareMessage={t('Smart Inventory phone code: {code}', { code })} />
+        </Card>
+      ) : null}
       <TextLink label={t('Join a shop (staff phone)')} onPress={() => setJoin(true)} />
       <TextLink label={t('Sign in to a server instead')} onPress={() => void setMode('server')} />
       <TextLink

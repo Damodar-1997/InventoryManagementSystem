@@ -6,35 +6,44 @@ import { Button, Card, ErrorBox, Field, Muted, Notice, Segmented, Title } from '
 import { useAppMode } from '../modeContext'
 import { randomBytes } from '../platform'
 import { Page, TextLink } from '../widgets'
-import { restoreHostBackup, setUpHost, type HostKeys } from './store'
+import { githubBackupState, MIN_BACKUP_PASSWORD, restoreFromGithub, restoreHostBackup, setUpHost, type HostKeys } from './store'
 import { AppValues } from './AppValues'
 
 const MIN_HOST_PASSWORD = 10
 
+type Way = 'new' | 'github' | 'text'
+
 /**
- * Making this phone the app owner's (design 10 §5.1): a host password, a new signing key, the GitHub key and the
- * secret gist. Or bringing it all back from a host backup.
+ * Making this phone the app owner's (design 10 §5.1): a host password, a new signing key, the GitHub key, the secret
+ * gist and the backup password for the automatic GitHub backup (ADR 0026). Or bringing it all back, from that GitHub
+ * backup or from backup text.
  */
 export function HostSetUpScreen({ onCancel, onDone }: { onCancel: () => void; onDone?: () => void }) {
   const t = useT()
   const { setMode } = useAppMode()
-  const [way, setWay] = useState<'new' | 'restore'>('new')
+  const [way, setWay] = useState<Way>('new')
   const [password, setPassword] = useState('')
   const [again, setAgain] = useState('')
   const [token, setToken] = useState('')
   const [backup, setBackup] = useState('')
   const [backupPassword, setBackupPassword] = useState('')
+  const [backupAgain, setBackupAgain] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [keys, setKeys] = useState<HostKeys | null>(null)
+  const [onGithub, setOnGithub] = useState(false)
 
   if (keys) {
     return (
       <Page title={t('You are set up as the app owner')}>
         <Card>
           <Notice tone="success" message={t('The signing key and the licence list are ready.')} />
+          {onGithub ? (
+            <Notice tone="success" message={t('A locked copy is saved in your GitHub. It is updated each time you publish. To bring it back on any phone, you need your GitHub key and your backup password.')} />
+          ) : (
+            <Notice tone="warning" message={t('Your GitHub backup is not on yet. Turn it on in More → Back up host. If this phone is lost without a backup, every shop needs a new app and a new activation code.')} />
+          )}
           <AppValues keys={keys} />
-          <Notice tone="warning" message={t('Make a host backup now (More → Back up host). If this phone is lost without a backup, every shop needs a new app and a new activation code.')} />
           <Button label={t('Continue')} onPress={() => (onDone ? onDone() : void setMode('host'))} />
         </Card>
       </Page>
@@ -44,14 +53,27 @@ export function HostSetUpScreen({ onCancel, onDone }: { onCancel: () => void; on
   async function submit() {
     if (password.length < MIN_HOST_PASSWORD) return setError(t('Use at least {n} characters.', { n: MIN_HOST_PASSWORD }))
     if (password !== again) return setError(t('The two passwords are not the same.'))
-    setBusy(true)
     setError(null)
     try {
       if (way === 'new') {
-        if (!token.trim()) throw new Error('Paste your GitHub key.')
-        setKeys(await setUpHost(password, token, newSigningKey(randomBytes).secretKey))
+        if (!token.trim()) return setError(t('Paste your GitHub key.'))
+        if (backupPassword.length < MIN_BACKUP_PASSWORD) return setError(t('The backup password needs at least {n} characters.', { n: MIN_BACKUP_PASSWORD }))
+        if (backupPassword !== backupAgain) return setError(t('The two backup passwords are not the same.'))
+        setBusy(true)
+        const made = await setUpHost(password, token, newSigningKey(randomBytes).secretKey, backupPassword)
+        const state = await githubBackupState()
+        setOnGithub(state.on && !state.lastError)
+        setKeys(made)
+      } else if (way === 'github') {
+        if (!token.trim()) return setError(t('Paste your GitHub key.'))
+        if (!backupPassword) return setError(t('Type your backup password.'))
+        setBusy(true)
+        const made = await restoreFromGithub(token, backupPassword, password)
+        setOnGithub(true)
+        setKeys(made)
       } else {
-        if (!backup.trim()) throw new Error('Paste the host backup text.')
+        if (!backup.trim()) return setError(t('Paste the host backup text.'))
+        setBusy(true)
         setKeys(await restoreHostBackup(backup, backupPassword, password))
       }
     } catch (e) {
@@ -61,12 +83,23 @@ export function HostSetUpScreen({ onCancel, onDone }: { onCancel: () => void; on
     }
   }
 
+  const githubKeyHelp = (
+    <>
+      <Muted>
+        {t('On github.com: Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token. Under Account permissions, set Gists to Read and write. Copy the key and paste it here.')}
+      </Muted>
+      <TextLink label={t('Open GitHub tokens')} onPress={() => void Linking.openURL('https://github.com/settings/personal-access-tokens/new')} />
+      <Field label={t('GitHub key')} value={token} onChangeText={setToken} autoCapitalize="none" autoCorrect={false} secureTextEntry />
+    </>
+  )
+
   return (
     <Page title={t('App owner')} subtitle={t('For the person who gives the app to shops. Shops do not need this.')}>
-      <Segmented
+      <Segmented<Way>
         options={[
           { value: 'new', label: t('New set-up') },
-          { value: 'restore', label: t('From a host backup') },
+          { value: 'github', label: t('From GitHub') },
+          { value: 'text', label: t('Backup text') },
         ]}
         value={way}
         onChange={(value) => {
@@ -75,13 +108,25 @@ export function HostSetUpScreen({ onCancel, onDone }: { onCancel: () => void; on
         }}
       />
       {way === 'new' ? (
+        <>
+          <Card>
+            <Title>{t('1. Your GitHub key')}</Title>
+            {githubKeyHelp}
+          </Card>
+          <Card>
+            <Title>{t('2. A backup password')}</Title>
+            <Muted>{t('The app keeps a locked copy of everything in your GitHub and updates it each time you publish. With your GitHub key and this password you can bring it all back on any phone.')}</Muted>
+            <Notice tone="warning" message={t('Write this password down and keep it safe. Nobody can open the copy without it, not even the app.')} />
+            <Field label={t('Backup password')} value={backupPassword} onChangeText={setBackupPassword} secureTextEntry hint={t('At least {n} characters.', { n: MIN_BACKUP_PASSWORD })} />
+            <Field label={t('Backup password again')} value={backupAgain} onChangeText={setBackupAgain} secureTextEntry />
+          </Card>
+        </>
+      ) : way === 'github' ? (
         <Card>
-          <Title>{t('1. Your GitHub key')}</Title>
-          <Muted>
-            {t('On github.com: Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token. Under Account permissions, set Gists to Read and write. Copy the key and paste it here.')}
-          </Muted>
-          <TextLink label={t('Open GitHub tokens')} onPress={() => void Linking.openURL('https://github.com/settings/personal-access-tokens/new')} />
-          <Field label={t('GitHub key')} value={token} onChangeText={setToken} autoCapitalize="none" autoCorrect={false} secureTextEntry />
+          <Title>{t('1. Your GitHub key and backup password')}</Title>
+          <Muted>{t('Use the same GitHub account as before. A new GitHub key from that account works too.')}</Muted>
+          {githubKeyHelp}
+          <Field label={t('Backup password')} value={backupPassword} onChangeText={setBackupPassword} secureTextEntry />
         </Card>
       ) : (
         <Card>
@@ -92,7 +137,7 @@ export function HostSetUpScreen({ onCancel, onDone }: { onCancel: () => void; on
         </Card>
       )}
       <Card>
-        <Title>{t('2. A password for this phone')}</Title>
+        <Title>{way === 'new' ? t('3. A password for this phone') : t('2. A password for this phone')}</Title>
         <Muted>{t('Asked every time you open the app owner screens.')}</Muted>
         <Field label={t('Password')} value={password} onChangeText={setPassword} secureTextEntry hint={t('At least {n} characters.', { n: MIN_HOST_PASSWORD })} />
         <Field label={t('Password again')} value={again} onChangeText={setAgain} secureTextEntry />

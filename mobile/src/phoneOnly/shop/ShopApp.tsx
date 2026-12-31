@@ -1,7 +1,9 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { QueryClientProvider } from '@tanstack/react-query'
+import { useEffect } from 'react'
 import { LookNavigation } from '../../LookNavigation'
 import { colors } from '../../theme'
+import { startDriveTimer } from './driveTask'
 import { Loading } from '../../ui'
 import { LicenceProvider } from './LicenceProvider'
 import { useLicence } from './licenceContext'
@@ -33,6 +35,9 @@ export function ShopApp() {
 function ShopGate() {
   const session = useShopSession()
   const licence = useLicence()
+  const setUp = session.status !== 'starting' && session.status !== 'setUp'
+  // The automatic Google Drive copy (ADR 0027) checks while the shop is open, also on the sign-in screen.
+  useEffect(() => (setUp ? startDriveTimer() : undefined), [setUp])
   if (session.status === 'starting' || !licence.ready) return <Loading kind="spinner" />
 
   if (session.status === 'signedIn') {

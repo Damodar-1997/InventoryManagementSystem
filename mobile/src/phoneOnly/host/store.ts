@@ -24,7 +24,7 @@ import * as LocalAuthentication from 'expo-local-authentication'
 import * as SecureStore from 'expo-secure-store'
 import * as SQLite from 'expo-sqlite'
 import { uuidv7 } from '../../ids'
-import { createLicenceGist, GistError, readLicenceList, writeLicenceList } from '../gist'
+import { createBackupGist, createLicenceGist, findBackupGist, GistError, readLicenceList, writeBackupGist, writeLicenceList } from '../gist'
 import { randomBytes } from '../platform'
 
 /**
@@ -36,6 +36,9 @@ const SECRET_KEY = 'ims.host.signingKey'
 const TOKEN_KEY = 'ims.host.githubToken'
 const PASSWORD_KEY = 'ims.host.password'
 const FINGERPRINT_KEY = 'ims.host.fingerprint'
+/** The backup password for the automatic GitHub backup (ADR 0026). None: the GitHub backup is off. */
+const BACKUP_PASSWORD_KEY = 'ims.host.backupPassword'
+export const MIN_BACKUP_PASSWORD = 10
 export const DEFAULT_CHECK_IN_DAYS = 7
 const RESET_CODE_DAYS = 3
 
@@ -140,9 +143,11 @@ async function seedPlans(db: SQLite.SQLiteDatabase) {
 
 /**
  * The first set-up: saves the host password, makes the secret gist with an empty signed list, then keeps the keys.
- * Nothing is saved when GitHub refuses, so the set-up can simply be tried again.
+ * Nothing is saved when GitHub refuses, so the set-up can simply be tried again. With a backup password the first
+ * locked copy goes to GitHub at once; if that fails, the set-up still stands and More shows the problem.
  */
-export async function setUpHost(password: string, githubToken: string, secretKey: string): Promise<HostKeys> {
+export async function setUpHost(password: string, githubToken: string, secretKey: string, backupPassword?: string): Promise<HostKeys> {
+  if (backupPassword !== undefined && backupPassword.length < MIN_BACKUP_PASSWORD) throw new HostError(`Use at least ${MIN_BACKUP_PASSWORD} characters.`)
   const token = githubToken.trim()
   const empty = signList({ format: 1, sequence: 0, issuedAt: new Date().toISOString(), app: null, shops: {} }, secretKey)
   const gistId = await createLicenceGist(token, empty)
@@ -154,6 +159,10 @@ export async function setUpHost(password: string, githubToken: string, secretKey
   await setMeta('sequence', 0, db)
   await setMeta('defaultCheckInDays', DEFAULT_CHECK_IN_DAYS, db)
   await seedPlans(db)
+  if (backupPassword) {
+    await SecureStore.setItemAsync(BACKUP_PASSWORD_KEY, backupPassword)
+    await backUpToGithubQuietly()
+  }
   return { publicKey: publicKeyOf(secretKey), gistId }
 }
 
@@ -193,8 +202,21 @@ export async function changeHostPassword(current: string, next: string): Promise
   await SecureStore.setItemAsync(PASSWORD_KEY, await hashSecret(next, randomBytes))
 }
 
+/**
+ * A new GitHub key, for one that expired or was deleted (GitHub keys end after 30 days unless set longer). The new key
+ * is kept only when a publish with it works, so a wrong key never replaces one that still works.
+ */
 export async function replaceGithubToken(token: string): Promise<void> {
-  await SecureStore.setItemAsync(TOKEN_KEY, token.trim())
+  const next = token.trim()
+  if (!next) throw new HostError('Paste your GitHub key.')
+  const before = await SecureStore.getItemAsync(TOKEN_KEY)
+  await SecureStore.setItemAsync(TOKEN_KEY, next)
+  try {
+    await publishNow()
+  } catch (error) {
+    if (before) await SecureStore.setItemAsync(TOKEN_KEY, before)
+    throw error
+  }
 }
 
 // ---- Plans ----
@@ -244,6 +266,7 @@ export interface HostShop {
   id: string
   name: string
   contact: string | null
+  /** "" when the shop is not locked to a phone yet: its activation code works on any phone (ADR 0025). */
   phoneCode: string
   activationCode: string
   status: 'active' | 'inactive'
@@ -317,7 +340,8 @@ export type ShopInput = Omit<HostShop, 'id' | 'activationCode' | 'resetCodes' | 
 
 function checkShop(input: ShopInput): void {
   if (!input.name.trim()) throw new HostError('Type the shop’s name.')
-  if (!findPhoneCode(input.phoneCode)) throw new HostError('A phone code has 8 letters and numbers, like 7KQ2-M9XD. The shop sees it on its phone.')
+  // Empty: not locked to a phone yet (ADR 0025).
+  if (input.phoneCode.trim() && !findPhoneCode(input.phoneCode)) throw new HostError('A phone code has 8 letters and numbers, like 7KQ2-M9XD. The shop sees it on its phone, under More → Licence. Or leave it empty.')
   if (!Number.isInteger(input.checkInDays) || input.checkInDays < 1 || input.checkInDays > 90) throw new HostError('Check-in days must be from 1 to 90.')
   if (!Number.isInteger(input.phonesAllowed) || input.phonesAllowed < 1 || input.phonesAllowed > MAX_PHONES) throw new HostError(`Phones allowed must be from 1 to ${MAX_PHONES}.`)
   if (input.activeUntil && (!/^\d{4}-\d{2}-\d{2}$/.test(input.activeUntil) || Number.isNaN(Date.parse(input.activeUntil)))) throw new HostError('Pick the end date from the calendar, or leave it empty.')
@@ -328,7 +352,7 @@ export async function saveShop(id: string | null, input: ShopInput): Promise<Hos
   checkShop(input)
   const db = await hostDatabase()
   const now = new Date().toISOString()
-  const phone = findPhoneCode(input.phoneCode)!
+  const phone = input.phoneCode.trim() ? findPhoneCode(input.phoneCode)! : ''
   const values = [
     input.name.trim(), input.contact?.trim() || null, phone, input.status, input.checkInDays, input.activeUntil || null, input.planCode,
     JSON.stringify(input.featuresOn), JSON.stringify(input.featuresOff), input.message?.trim() || null, input.phonesAllowed, now,
@@ -459,6 +483,8 @@ export function publishNow(): Promise<void> {
       await setMeta('lastPublishedAt', list.issuedAt)
       await setMeta('lastPublishError', null)
       await setMeta('pending', false)
+      // Every published change also refreshes the locked copy on GitHub; its failure never fails the publish.
+      await backUpToGithubQuietly()
     } catch (error) {
       await setMeta('lastPublishError', error instanceof Error ? error.message : String(error))
       throw error
@@ -497,6 +523,12 @@ type BackupShopRow = ShopRow & { removed_at: string | null; created_at: string }
 
 /** Everything the host needs on a new phone, locked with a backup password, as text to share. */
 export async function makeHostBackup(password: string): Promise<string> {
+  const locked = await lockedBackup(password)
+  await setMeta('lastBackupAt', new Date().toISOString())
+  return locked
+}
+
+async function lockedBackup(password: string): Promise<string> {
   const db = await hostDatabase()
   const backup: HostBackup = {
     kind: 'ims-host-backup',
@@ -508,7 +540,6 @@ export async function makeHostBackup(password: string): Promise<string> {
     plans: await db.getAllAsync<PlanRow>('SELECT * FROM plans'),
     shops: await db.getAllAsync<BackupShopRow>('SELECT * FROM shops'),
   }
-  await setMeta('lastBackupAt', backup.madeAt)
   return lockWithPassword(JSON.stringify(backup), password, randomBytes)
 }
 
@@ -543,5 +574,104 @@ export async function restoreHostBackup(locked: string, backupPassword: string, 
   await SecureStore.setItemAsync(SECRET_KEY, backup.secretKey)
   await SecureStore.setItemAsync(TOKEN_KEY, backup.githubToken)
   await SecureStore.setItemAsync(PASSWORD_KEY, await hashSecret(newPassword, randomBytes))
+  // The GitHub backup starts off after a restore from text: More → Back up host turns it on again.
+  await SecureStore.deleteItemAsync(BACKUP_PASSWORD_KEY)
+  await setMeta('githubBackupError', null)
   return hostKeys()
+}
+
+// ---- Automatic backup to GitHub (ADR 0026) ----
+
+export interface GithubBackupState {
+  on: boolean
+  lastSavedAt: string | null
+  lastError: string | null
+}
+
+export async function githubBackupState(): Promise<GithubBackupState> {
+  return {
+    on: !!(await SecureStore.getItemAsync(BACKUP_PASSWORD_KEY)),
+    lastSavedAt: await getMeta<string>('lastGithubBackupAt'),
+    lastError: await getMeta<string>('githubBackupError'),
+  }
+}
+
+/**
+ * Locks the whole host backup with the backup password and writes it to the host's own backup gist (a new one the
+ * first time, or when it was deleted on GitHub). Does nothing while the GitHub backup is off. Throws on failure.
+ */
+async function backUpToGithub(): Promise<void> {
+  const password = await SecureStore.getItemAsync(BACKUP_PASSWORD_KEY)
+  const token = await SecureStore.getItemAsync(TOKEN_KEY)
+  if (!password) return
+  if (!token) throw new HostError('This phone is not set up as the app owner.')
+  const locked = await lockedBackup(password)
+  const gistId = await getMeta<string>('backupGistId')
+  let written = false
+  if (gistId) {
+    try {
+      await writeBackupGist(gistId, token, locked)
+      written = true
+    } catch (error) {
+      if (!(error instanceof GistError && error.kind === 'not_found')) throw error
+    }
+  }
+  if (!written) await setMeta('backupGistId', await createBackupGist(token, locked))
+  await setMeta('lastGithubBackupAt', new Date().toISOString())
+  await setMeta('githubBackupError', null)
+}
+
+async function backUpToGithubQuietly(): Promise<void> {
+  try {
+    await backUpToGithub()
+  } catch (error) {
+    await setMeta('githubBackupError', error instanceof Error ? error.message : String(error))
+  }
+}
+
+/** Turns the GitHub backup on, or changes its password, and saves a copy at once. Throws when GitHub refuses. */
+export async function turnOnGithubBackup(backupPassword: string): Promise<void> {
+  if (backupPassword.length < MIN_BACKUP_PASSWORD) throw new HostError(`Use at least ${MIN_BACKUP_PASSWORD} characters.`)
+  const before = await SecureStore.getItemAsync(BACKUP_PASSWORD_KEY)
+  await SecureStore.setItemAsync(BACKUP_PASSWORD_KEY, backupPassword)
+  try {
+    await backUpToGithub()
+  } catch (error) {
+    // Nothing reached GitHub: keep the old password (or keep it off), so the copy there still opens with it.
+    if (before) await SecureStore.setItemAsync(BACKUP_PASSWORD_KEY, before)
+    else await SecureStore.deleteItemAsync(BACKUP_PASSWORD_KEY)
+    throw error
+  }
+}
+
+/** Saves a copy now (the "Back up now" button). Throws when it could not be saved. */
+export async function backUpToGithubNow(): Promise<void> {
+  try {
+    await backUpToGithub()
+  } catch (error) {
+    await setMeta('githubBackupError', error instanceof Error ? error.message : String(error))
+    throw error
+  }
+}
+
+/** Stops the automatic copies. The last copy stays on GitHub; it can be deleted there. */
+export async function turnOffGithubBackup(): Promise<void> {
+  await SecureStore.deleteItemAsync(BACKUP_PASSWORD_KEY)
+  await setMeta('githubBackupError', null)
+}
+
+/**
+ * A new or wiped host phone from the newest locked copy on GitHub: the GitHub key finds it, the backup password opens
+ * it. The key typed here is kept (it works now; the one in the copy may have been replaced), and the GitHub backup
+ * stays on with the same password and gist.
+ */
+export async function restoreFromGithub(githubToken: string, backupPassword: string, newPassword: string): Promise<HostKeys> {
+  const token = githubToken.trim()
+  const found = await findBackupGist(token)
+  if (!found) throw new HostError('No app owner backup was found on this GitHub account. Check that the GitHub key is from the same account.')
+  const keys = await restoreHostBackup(found.locked, backupPassword, newPassword)
+  await SecureStore.setItemAsync(TOKEN_KEY, token)
+  await SecureStore.setItemAsync(BACKUP_PASSWORD_KEY, backupPassword)
+  await setMeta('backupGistId', found.id)
+  return keys
 }

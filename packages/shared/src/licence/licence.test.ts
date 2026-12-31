@@ -31,6 +31,7 @@ import {
   normalizeFeatures,
   observeClock,
   openEntry,
+  phoneAllowed,
   phoneCodeOf,
   resetCodeHash,
   sealEntry,
@@ -190,6 +191,13 @@ describe('the phone decides', () => {
     expect(decide(memory)).toEqual({ stopped: null, warnings: [], checkInBy: at(7).toISOString() })
     expect(decide(observeClock(memory, at(5.5)), at(5.5)).warnings).toEqual([{ kind: 'check_in_soon', by: at(7).toISOString() }])
     expect(decide(observeClock(memory, at(7.1)), at(7.1)).stopped).toBe('check_in_needed')
+  })
+
+  it('works on any phone while the shop is not locked to a phone', () => {
+    expect(decide(accepted({ ...entry, phoneCode: '' })).stopped).toBeNull()
+    expect(phoneAllowed('', phoneCodeOf('device-2'))).toBe(true)
+    expect(phoneAllowed(phone, phoneCodeOf('device-2'))).toBe(false)
+    expect(phoneAllowed(phone.toLowerCase().replace('-', ''), phone)).toBe(true)
   })
 
   it('stops when switched off, ended, on another phone, or with the clock moved back', () => {

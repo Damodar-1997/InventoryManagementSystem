@@ -92,3 +92,11 @@ export function findPhoneCode(text: string): string | null {
 export function samePhoneCode(a: string | null | undefined, b: string | null | undefined): boolean {
   return !!a && !!b && normalizeCode(a) === normalizeCode(b)
 }
+
+/**
+ * Whether a licence entry lets this phone in (ADR 0025): an entry without a phone code is not locked to a phone yet and
+ * works on any phone with the activation code; with one, only on that phone.
+ */
+export function phoneAllowed(entryPhoneCode: string | null | undefined, phone: string | null | undefined): boolean {
+  return !entryPhoneCode?.trim() || samePhoneCode(entryPhoneCode, phone)
+}

@@ -21,7 +21,9 @@ export class GistError extends Error {
 async function call(path: string, init: RequestInit & { token?: string } = {}): Promise<unknown> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), TIMEOUT)
-  const headers: Record<string, string> = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }
+  // no-cache: GitHub lets copies be kept for 60 seconds, and the phone's HTTP cache keeps them. A shop activated right
+  // after the host added it would then get the list without it ("not known"), so always ask GitHub again.
+  const headers: Record<string, string> = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'Cache-Control': 'no-cache' }
   if (init.token) headers.Authorization = `Bearer ${init.token}`
   if (init.body) headers['Content-Type'] = 'application/json'
   let response: Response
@@ -60,14 +62,14 @@ interface GistFile {
   raw_url?: string
 }
 
-/** The text of licences.json; a large file comes in full from its raw link. */
-async function fileText(gist: unknown): Promise<string | null> {
-  const file = (gist as { files?: Record<string, GistFile> }).files?.[LICENCE_FILE]
+/** The text of one file of a gist (licences.json by default); a large file comes in full from its raw link. */
+async function fileText(gist: unknown, name = LICENCE_FILE): Promise<string | null> {
+  const file = (gist as { files?: Record<string, GistFile> }).files?.[name]
   if (!file) return null
   if (!file.truncated && typeof file.content === 'string') return file.content
   if (!file.raw_url) return null
   try {
-    const response = await fetch(file.raw_url)
+    const response = await fetch(file.raw_url, { headers: { 'Cache-Control': 'no-cache' } })
     return response.ok ? await response.text() : null
   } catch {
     throw new GistError('offline', 'No internet. Connect to the internet and try again.')
@@ -100,4 +102,44 @@ export async function createLicenceGist(token: string, list: LicenceList): Promi
 
 export async function writeLicenceList(gistId: string, token: string, list: LicenceList): Promise<void> {
   await call(`/${gistId}`, { method: 'PATCH', token, body: JSON.stringify({ files: { [LICENCE_FILE]: { content: JSON.stringify(list, null, 1) } } }) })
+}
+
+// ---- The host's backup on GitHub (ADR 0026) ----
+
+/**
+ * The locked host backup lives in its own secret gist, never in the licence gist: the licence gist's id is built into
+ * every shop's app, while this gist's id is known only to the host's GitHub account. The text is locked with the
+ * backup password before it leaves the phone.
+ */
+export const HOST_BACKUP_FILE = 'ims-host-backup.txt'
+
+export async function createBackupGist(token: string, locked: string): Promise<string> {
+  const gist = (await call('', {
+    method: 'POST',
+    token,
+    body: JSON.stringify({ description: 'Smart Inventory app owner backup (locked)', public: false, files: { [HOST_BACKUP_FILE]: { content: locked } } }),
+  })) as { id?: string }
+  if (!gist.id) throw new GistError('failed', 'GitHub did not return the new gist.')
+  return gist.id
+}
+
+export async function writeBackupGist(gistId: string, token: string, locked: string): Promise<void> {
+  await call(`/${gistId}`, { method: 'PATCH', token, body: JSON.stringify({ files: { [HOST_BACKUP_FILE]: { content: locked } } }) })
+}
+
+/** The newest host backup among the GitHub account's own gists (secret ones included), or null when there is none. */
+export async function findBackupGist(token: string): Promise<{ id: string; locked: string } | null> {
+  let newest: { id: string; updatedAt: string } | null = null
+  for (let page = 1; page <= 5; page++) {
+    const gists = (await call(`?per_page=100&page=${page}`, { token })) as { id?: string; updated_at?: string; files?: Record<string, unknown> }[]
+    for (const gist of gists) {
+      if (!gist.id || !gist.files?.[HOST_BACKUP_FILE]) continue
+      const updatedAt = gist.updated_at ?? ''
+      if (!newest || updatedAt > newest.updatedAt) newest = { id: gist.id, updatedAt }
+    }
+    if (gists.length < 100) break
+  }
+  if (!newest) return null
+  const locked = await fileText(await call(`/${newest.id}`, { token }), HOST_BACKUP_FILE)
+  return locked ? { id: newest.id, locked } : null
 }

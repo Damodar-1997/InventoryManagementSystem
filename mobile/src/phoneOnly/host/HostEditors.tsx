@@ -1,21 +1,24 @@
-import { withFeature, withoutFeature } from '@ims/shared'
+import { formatDateTime, withFeature, withoutFeature } from '@ims/shared'
 import { groupCode, phoneFeatures, shopFeatures } from '@ims/shared/licence'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import { useEffect, useMemo, useState } from 'react'
 import { Alert, Switch } from 'react-native'
 import { useT } from '../../i18n'
-import { Button, Card, Chips, DateField, ErrorBox, Field, ListItem, Loading, Muted, Notice, Screen, Segmented, Title } from '../../ui'
+import { Button, Card, Chips, DateField, ErrorBox, Field, ListItem, Loading, Muted, Notice, Row, Screen, Segmented, Title } from '../../ui'
 import { shareText } from '../platform'
 import { UseThisPhonesCode } from '../ownerSwitch'
 import { CodeBox } from '../widgets'
 import type { HostNavigation, HostStackParams } from './HostApp'
 import {
   appNotice,
+  backUpToGithubNow,
   DEFAULT_CHECK_IN_DAYS,
   defaultCheckInDays,
   getShop,
+  githubBackupState,
   listPlans,
   makeHostBackup,
+  MIN_BACKUP_PASSWORD,
   newOwnerResetCode,
   publishQuietly,
   publishState,
@@ -23,6 +26,9 @@ import {
   saveAppNotice,
   savePlan,
   saveShop,
+  turnOffGithubBackup,
+  turnOnGithubBackup,
+  type GithubBackupState,
   type HostPlan,
   type HostShop,
 } from './store'
@@ -156,18 +162,28 @@ export function ShopScreen() {
 
   return (
     <Screen>
+      {shop ? (
+        <Card>
+          <CodeBox label={t('Activation code')} code={groupCode(shop.activationCode, 5)} shareMessage={activationMessage(shop, t)} />
+          <Muted>{t('Tap Share and send it to the shop. They type it in the app under "Use on this phone only". Treat it like a password: it opens this shop’s licence.')}</Muted>
+        </Card>
+      ) : null}
       <Card>
         <Title>{t('Shop')}</Title>
         <Field label={t('Shop name')} value={name} onChangeText={setName} />
         <Field label={t('Contact phone (optional)')} value={contact} onChangeText={setContact} keyboardType="phone-pad" />
         <Field
-          label={t('Phone code')}
+          label={t('Phone code (optional)')}
           value={phoneCode}
           onChangeText={setPhoneCode}
           autoCapitalize="characters"
           autoCorrect={false}
           maxLength={80}
-          hint={shop ? t('To move the shop to a new phone, type the new phone’s code. The old phone stops at its next check-in.') : t('The shop sees it on its phone under "Use on this phone only".')}
+          hint={
+            shop?.phoneCode
+              ? t('Locked to this phone. To move the shop to a new phone, type the new phone’s code; the old phone stops at its next check-in. Empty: any phone.')
+              : t('Leave it empty: the activation code works on any phone. To lock the shop to one phone, type the code the shop sees on its phone under More → Licence.')
+          }
         />
         <UseThisPhonesCode onCode={setPhoneCode} />
         {shop ? <Segmented options={statusOptions} value={status} onChange={(value) => void save(value)} /> : null}
@@ -205,10 +221,6 @@ export function ShopScreen() {
 
       {shop ? (
         <>
-          <Card>
-            <CodeBox label={t('Activation code')} code={groupCode(shop.activationCode, 5)} shareMessage={activationMessage(shop, t)} />
-            <Muted>{t('Treat it like a password: it opens this shop’s licence.')}</Muted>
-          </Card>
           <Card>
             <Title>{t('Owner forgot the password')}</Title>
             <Muted>{t('Makes a reset code for the shop owner. It works once, for 3 days, and the shop needs internet to use it.')}</Muted>
@@ -352,6 +364,94 @@ export function AppUpdateScreen() {
   )
 }
 
+/** The automatic locked copy on GitHub (ADR 0026): on or off, its password, the last copy, and "Back up now". */
+function GithubBackupCard() {
+  const t = useT()
+  const [state, setState] = useState<GithubBackupState | null>(null)
+  const [changing, setChanging] = useState(false)
+  const [password, setPassword] = useState('')
+  const [again, setAgain] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [done, setDone] = useState<string | null>(null)
+
+  useEffect(() => {
+    void githubBackupState().then(setState)
+  }, [])
+
+  if (!state) return <Loading kind="lines" />
+
+  async function run(work: () => Promise<void>, message: string) {
+    setBusy(true)
+    setError(null)
+    setDone(null)
+    try {
+      await work()
+      setDone(message)
+      setChanging(false)
+      setPassword('')
+      setAgain('')
+    } catch (e) {
+      setError(e instanceof Error ? t(e.message) : String(e))
+    } finally {
+      setState(await githubBackupState())
+      setBusy(false)
+    }
+  }
+
+  const showForm = !state.on || changing
+  return (
+    <Card>
+      <Title>{t('Automatic backup to GitHub')}</Title>
+      <Muted>{t('A locked copy of everything (signing key, GitHub key, shops, plans) in your own GitHub. It is updated each time you publish. On a new phone, or after the app is removed: App owner → From GitHub, then your GitHub key and backup password.')}</Muted>
+      {state.on ? (
+        <Row label={t('Last copy')} value={state.lastSavedAt ? formatDateTime(state.lastSavedAt) : t('Not yet')} />
+      ) : (
+        <Notice tone="warning" message={t('Off. If this phone is lost or the app is removed, the shops need a new app.')} />
+      )}
+      {state.on && state.lastError ? <Notice tone="warning" message={t('The last copy could not be saved: {reason}', { reason: t(state.lastError) })} /> : null}
+      {showForm ? (
+        <>
+          <Field label={t('Backup password')} value={password} onChangeText={setPassword} secureTextEntry hint={t('At least {n} characters. Write it down: nobody can open the copy without it.', { n: MIN_BACKUP_PASSWORD })} />
+          <Field label={t('Backup password again')} value={again} onChangeText={setAgain} secureTextEntry />
+        </>
+      ) : null}
+      <ErrorBox message={error} />
+      {done ? <Notice tone="success" message={done} /> : null}
+      {showForm ? (
+        <Button
+          label={state.on ? t('Save new backup password') : t('Turn on')}
+          busy={busy}
+          onPress={() => {
+            if (password.length < MIN_BACKUP_PASSWORD) return setError(t('Use at least {n} characters.', { n: MIN_BACKUP_PASSWORD }))
+            if (password !== again) return setError(t('The two passwords are not the same.'))
+            void run(() => turnOnGithubBackup(password), t('Saved. A locked copy is in your GitHub.'))
+          }}
+        />
+      ) : (
+        <>
+          <Button label={t('Back up now')} busy={busy} onPress={() => void run(backUpToGithubNow, t('Saved. A locked copy is in your GitHub.'))} />
+          <Button label={t('Change backup password')} variant="outline" disabled={busy} onPress={() => setChanging(true)} />
+        </>
+      )}
+      {state.on && changing ? <Button label={t('Cancel')} variant="outline" disabled={busy} onPress={() => setChanging(false)} /> : null}
+      {state.on && !changing ? (
+        <Button
+          label={t('Turn off')}
+          variant="outline"
+          disabled={busy}
+          onPress={() =>
+            Alert.alert(t('Turn off the GitHub backup?'), t('No new copies are saved. The last copy stays in your GitHub.'), [
+              { text: t('Cancel'), style: 'cancel' },
+              { text: t('Turn off'), style: 'destructive', onPress: () => void run(turnOffGithubBackup, t('The GitHub backup is off.')) },
+            ])
+          }
+        />
+      ) : null}
+    </Card>
+  )
+}
+
 export function HostBackupScreen() {
   const t = useT()
   const [password, setPassword] = useState('')
@@ -362,7 +462,9 @@ export function HostBackupScreen() {
 
   return (
     <Screen>
+      <GithubBackupCard />
       <Card>
+        <Title>{t('Backup text')}</Title>
         <Muted>{t('The backup holds your signing key, your GitHub key, all shops with their activation codes, and the plans. Send it to yourself (WhatsApp, e-mail, Drive) and keep it safe.')}</Muted>
         <Notice tone="warning" message={t('Choose a backup password and remember it. Without it the backup cannot be opened by anyone.')} />
         <Field label={t('Backup password')} value={password} onChangeText={setPassword} secureTextEntry hint={t('At least {n} characters.', { n: 10 })} />

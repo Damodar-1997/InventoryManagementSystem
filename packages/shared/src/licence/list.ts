@@ -17,7 +17,7 @@ export const LICENCE_FORMAT = 1
 export interface LicenceEntry {
   shopName: string
   status: 'active' | 'inactive'
-  /** The phone allowed to use this licence ("7KQ2-M9XD"). */
+  /** The phone allowed to use this licence ("7KQ2-M9XD"), or "" when it is not locked to a phone yet (ADR 0025). */
   phoneCode: string
   /** Days a phone may go without reading the list before it stops (1 to 90). */
   checkInDays: number

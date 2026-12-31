@@ -30,15 +30,20 @@ const TABLES = [
 ] as const
 
 /** Meta keys that belong to this phone, not to the shop: they are kept on restore. */
-const PHONE_ONLY_META = new Set(['lastBackupAt', 'backupPasswordHash'])
+const PHONE_ONLY_META = new Set(['lastBackupAt', 'backupPasswordHash', 'driveBackup', 'driveState'])
 
-interface BackupFile {
+/** The backup password kept on the owner's phone for the automatic Google Drive copy (ADR 0027). */
+export const DRIVE_PASSWORD_KEY = 'ims.shop.drive.password'
+
+export interface BackupFile {
   format: typeof FORMAT
   version: number
   createdAt: string
   shop: { code: string; name: string }
   tables: Record<string, Record<string, unknown>[]>
   pictures: Record<string, string>
+  /** Google Drive copies (ADR 0027): the pictures are separate files in Drive, sent once; these are their ids. */
+  drivePictures?: string[]
 }
 
 export async function hasBackupPassword(): Promise<boolean> {
@@ -120,6 +125,8 @@ export async function changeBackupPassword(userId: string, current: string, next
   const problem = backupProblem(next)
   if (problem) throw new ShopError(problem)
   await setShopMeta('backupPasswordHash', await hashSecret(next, randomBytes))
+  // The automatic Google Drive copy locks with the new password from now on.
+  if (await SecureStore.getItemAsync(DRIVE_PASSWORD_KEY)) await SecureStore.setItemAsync(DRIVE_PASSWORD_KEY, next)
 }
 
 export interface PickedBackup {

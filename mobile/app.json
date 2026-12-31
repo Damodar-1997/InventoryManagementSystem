@@ -4,10 +4,14 @@
     "slug": "inventory-management-system",
     "version": "0.1.0",
     "orientation": "portrait",
+    "scheme": "com.sims.inventory",
     "extra": {
+      "google": {
+        "androidClientId": "134040074674-d5kcmumbun5ajjvc2p4grcole147g3dq.apps.googleusercontent.com"
+      },
       "licence": {
-        "publicKey": "8b408e4ee84f7a1d566a65ee0c350b8961db327ca4fb758b6726d969a9dd0c11",
-        "gistId": "5f6d3862c1e0d325b0d8d345a75b2304"
+        "publicKey": "18d5bc489a3ad6316c60dcf024cf643e02e93b2c957b2eac8b0da80ecff1847c",
+        "gistId": "33da1ec3399e267c225ed5b7b168246e"
       },
       "eas": {
         "projectId": "2980596e-25c0-451a-8d96-c66a25df2463"
@@ -17,10 +21,10 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.example.inventory"
+      "bundleIdentifier": "com.sims.inventory"
     },
     "android": {
-      "package": "com.example.inventory",
+      "package": "com.sims.inventory",
       "adaptiveIcon": {
         "backgroundColor": "#001330",
         "foregroundImage": "./assets/android-icon-foreground.png",

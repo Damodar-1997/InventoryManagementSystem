@@ -3,7 +3,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { useFocusEffect, useNavigation } from '@react-navigation/native'
 import { createNativeStackNavigator, type NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useCallback, useEffect, useState } from 'react'
-import { Switch } from 'react-native'
+import { Linking, Switch } from 'react-native'
 import { useT } from '../../i18n'
 import { LanguageChooser } from '../../LanguageChooser'
 import { LookSettings } from '../../LookSettings'
@@ -14,12 +14,13 @@ import { Badge, Button, Card, Empty, ErrorBox, Field, ListItem, Loading, Muted, 
 import { useAppMode } from '../modeContext'
 import { SwitchCard } from '../appSwitch'
 import { MyShopCard } from '../ownerSwitch'
-import { Page } from '../widgets'
+import { Page, TextLink } from '../widgets'
 import { AppValues } from './AppValues'
 import { AppUpdateScreen, HostBackupScreen, PlanScreen, ShopScreen } from './HostEditors'
 import {
   defaultCheckInDays,
   fingerprintReady,
+  githubBackupState,
   hostFingerprintOn,
   hostIsSetUp,
   hostKeys,
@@ -29,10 +30,12 @@ import {
   onPublishChange,
   publishNow,
   publishState,
+  replaceGithubToken,
   setDefaultCheckInDays,
   setHostFingerprint,
   unlockHost,
   unlockHostWithFingerprint,
+  type GithubBackupState,
   type HostKeys,
   type HostPlan,
   type HostShop,
@@ -204,7 +207,7 @@ function ShopsScreen() {
     <Screen>
       <PublishBar />
       <Button label={t('Add shop')} onPress={() => navigation.navigate('Shop', { id: null })} />
-      {shops.length === 0 ? <Empty icon="businesses" message={t('No shops yet. Ask a shop for its phone code, then add it here.')} /> : null}
+      {shops.length === 0 ? <Empty icon="businesses" message={t('No shops yet. Tap Add shop, type the shop’s name, and send the shop its activation code.')} /> : null}
       <Card>
         {shops.map((shop) => {
           const status = statusOf(shop, t)
@@ -212,7 +215,7 @@ function ShopsScreen() {
             <ListItem
               key={shop.id}
               title={shop.name}
-              subtitle={[shop.phoneCode, plans.get(shop.planCode)?.name ?? shop.planCode, shop.activeUntil ? t('until {date}', { date: formatDate(shop.activeUntil) }) : null].filter(Boolean).join(' · ')}
+              subtitle={[shop.phoneCode || t('Any phone'), plans.get(shop.planCode)?.name ?? shop.planCode, shop.activeUntil ? t('until {date}', { date: formatDate(shop.activeUntil) }) : null].filter(Boolean).join(' · ')}
               right={<Badge label={status.label} tone={status.tone} />}
               onPress={() => navigation.navigate('Shop', { id: shop.id })}
             />
@@ -253,6 +256,60 @@ function PlansScreen() {
   )
 }
 
+/** Puts in a new GitHub key when the old one expired or was deleted ("GitHub did not accept the key"). */
+function GithubKeyCard({ onSaved }: { onSaved: () => void }) {
+  const t = useT()
+  const [open, setOpen] = useState(false)
+  const [token, setToken] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [done, setDone] = useState(false)
+
+  return (
+    <Card>
+      <Title>{t('GitHub key')}</Title>
+      <Muted>{t('If you see "GitHub did not accept the key", the key has ended or was deleted. Make a new one on github.com (Gists: Read and write) and paste it here.')}</Muted>
+      {done ? <Notice tone="success" message={t('New GitHub key saved. The licence list is published.')} /> : null}
+      {open ? (
+        <>
+          <TextLink label={t('Open GitHub tokens')} onPress={() => void Linking.openURL('https://github.com/settings/personal-access-tokens/new')} />
+          <Field label={t('New GitHub key')} value={token} onChangeText={setToken} autoCapitalize="none" autoCorrect={false} secureTextEntry />
+          <ErrorBox message={error} />
+          <Button
+            label={t('Save key')}
+            busy={busy}
+            onPress={async () => {
+              setBusy(true)
+              setError(null)
+              try {
+                await replaceGithubToken(token)
+                setDone(true)
+                setOpen(false)
+                setToken('')
+                onSaved()
+              } catch (e) {
+                setError(e instanceof Error ? t(e.message) : String(e))
+              } finally {
+                setBusy(false)
+              }
+            }}
+          />
+          <Button label={t('Cancel')} variant="outline" disabled={busy} onPress={() => setOpen(false)} />
+        </>
+      ) : (
+        <Button
+          label={t('Change GitHub key')}
+          variant="outline"
+          onPress={() => {
+            setOpen(true)
+            setDone(false)
+          }}
+        />
+      )}
+    </Card>
+  )
+}
+
 function HostMoreScreen() {
   const t = useT()
   const navigation = useNavigation<HostNavigation>()
@@ -260,6 +317,7 @@ function HostMoreScreen() {
   const [keys, setKeys] = useState<HostKeys | null>(null)
   const [days, setDays] = useState('')
   const [lastBackup, setLastBackup] = useState<string | null>(null)
+  const [github, setGithub] = useState<GithubBackupState | null>(null)
   const [fingerprint, setFingerprint] = useState(false)
   const [canFingerprint, setCanFingerprint] = useState(false)
   const [saved, setSaved] = useState(false)
@@ -269,6 +327,7 @@ function HostMoreScreen() {
       void hostKeys().then(setKeys)
       void defaultCheckInDays().then((d) => setDays(String(d)))
       void lastHostBackupAt().then(setLastBackup)
+      void githubBackupState().then(setGithub)
       void hostFingerprintOn().then(setFingerprint)
       void fingerprintReady().then(setCanFingerprint)
     }, []),
@@ -281,6 +340,8 @@ function HostMoreScreen() {
         <Row label={t('Last published')} value={formatDateTime(publish?.lastPublishedAt)} />
         <ListItem title={t('App update notice')} subtitle={t('Tell shops a new version is ready')} right="›" onPress={() => navigation.navigate('AppUpdate')} />
       </Card>
+
+      <GithubKeyCard onSaved={() => void githubBackupState().then(setGithub)} />
 
       <Card>
         <Title>{t('New shops')}</Title>
@@ -309,8 +370,14 @@ function HostMoreScreen() {
 
       <Card>
         <Title>{t('Host backup')}</Title>
-        <Muted>{lastBackup ? t('Last backup: {date}', { date: formatDateTime(lastBackup) }) : t('No backup yet. Make one now and keep it safe.')}</Muted>
-        <ListItem title={t('Back up host')} subtitle={t('The signing key, the GitHub key, shops and plans')} right="›" onPress={() => navigation.navigate('HostBackup')} />
+        {github?.on ? (
+          <Row label={t('GitHub backup')} value={github.lastSavedAt ? t('On · {date}', { date: formatDateTime(github.lastSavedAt) }) : t('On')} />
+        ) : github ? (
+          <Notice tone="warning" message={t('The GitHub backup is off. Turn it on, so an app removed by mistake loses nothing.')} />
+        ) : null}
+        {github?.on && github.lastError ? <Notice tone="warning" message={t('The last copy could not be saved: {reason}', { reason: t(github.lastError) })} /> : null}
+        {lastBackup ? <Muted>{t('Last backup text: {date}', { date: formatDateTime(lastBackup) })}</Muted> : null}
+        <ListItem title={t('Back up host')} subtitle={t('GitHub backup, or backup text to keep yourself')} right="›" onPress={() => navigation.navigate('HostBackup')} />
         {canFingerprint ? (
           <ListItem
             title={t('Open with fingerprint')}

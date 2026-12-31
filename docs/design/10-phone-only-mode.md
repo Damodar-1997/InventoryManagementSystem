@@ -117,11 +117,13 @@ All codes use Crockford base-32 (no I, L, O, U), so they can be read out on the 
 
 ### 4.1 Activating
 
-1. The shop installs the app and taps **Use on this phone only**. The phone shows its **phone code** and a
-   **Share** button (WhatsApp).
-2. The host adds the shop with that phone code (§5.2) and shares back the **activation code**.
-3. The shop types the code. The phone reads the list (internet needed this once), finds its entry, checks the phone
-   code, and goes on to set-up.
+1. The host adds the shop with just its name (§5.2) and shares the **activation code** (WhatsApp).
+2. The shop installs the app, taps **Use on this phone only** and types the code. The phone reads the list (internet
+   needed this once), finds its entry, checks the phone code if the entry has one, and goes on to set-up.
+
+The phone code is optional ([ADR 0025](../adr/0025-one-activation-code.md)): an entry without one works on any phone
+with the activation code. The start screen still shows the phone's code below the activation field, "only if the app
+owner asks for it", and so does More → Licence, for an app owner who locks the shop to one phone.
 
 ### 4.2 Set-up
 
@@ -203,6 +205,14 @@ As built (`mobile/src/phoneOnly/shop/backup.ts`):
   backup from an older version still opens). This phone's own `meta` keys (licence state, last backup) are kept. Every
   user signs in again.
 - A new phone restores from the first set-up screen ("Moving your shop to this phone?") instead of setting up again.
+
+**Automatic copy to Google Drive** ([ADR 0027](../adr/0027-shop-backup-on-google-drive.md), `shop/drive.ts`,
+`shop/driveBackup.ts`, `shop/driveTask.ts`): the owner connects their own Google Drive once (Backup screen; Google
+sign-in with scope `drive.file`, backup password kept in SecureStore). A while after a change (1, 5, 15, 30 minutes,
+1 hour, or only by hand; the owner chooses), when the app goes to the background, and from the phone's background task,
+the same locked backup goes to the folder "SIMS backups": one file per day, the newest 3/7/14/30 days kept. Pictures go
+once as separate files. Only the owner's main phone does it. A new phone restores it from the set-up screen
+(**Restore from Google Drive**), pictures included, and the copy turns on again there.
 
 ### 4.7a Export and import package ([ADR 0022](../adr/0022-shop-package.md))
 
@@ -314,13 +324,15 @@ Anyone can set up a host phone, but its lists are worthless: shop apps accept on
 
 ### 5.2 Shops
 
-The list shows each shop's name, phone code, state and end date. On a shop:
+The list shows each shop's name, phone code ("Any phone" when not locked), state and end date. On a shop:
 
-- **Add shop:** name, contact phone, the shop's phone code, plan, check-in days (default 7, from 1 to 90), optional end
-  date. Saving makes the activation code and offers **Share**.
+- **Add shop:** name, contact phone, the shop's phone code (optional: empty means any phone, ADR 0025), plan,
+  check-in days (default 7, from 1 to 90), optional end date. Saving makes the activation code, shown at the top of
+  the shop's page with **Share**.
 - **Activate / Deactivate**, **Check-in days**, **End date**, **Plan**, **Features** (on or off on top of the plan,
   with the same dependency rules as the web Plans page; switching off hides the screens and never deletes data).
-- **Move to new phone:** type the new phone code. The old phone stops at its next check-in.
+- **Lock to a phone / move to new phone:** type the phone code. The old phone stops at its next check-in. Clearing
+  the code unlocks the shop again.
 - **Reset Owner password:** makes a reset code and offers **Share**.
 - **Share activation code** again.
 
@@ -349,6 +361,13 @@ version is ready" with **Download**. Below the minimum, the shop stops (view and
 **Back up host** writes the signing key, the GitHub key, the shops (with their activation codes) and the plans into
 one text locked with a backup password, and opens the share box. **Restore host** on a new phone takes it back. Losing
 it and the phone together means: a new key pair, a new app version, and new activation codes for every shop.
+
+**Automatic backup to GitHub** ([ADR 0026](../adr/0026-host-backup-on-github.md)): New set-up also asks for a backup
+password. The same backup, locked on the phone, is written to the owner's own secret gist `ims-host-backup.txt` (never
+the licence gist) after every publish. App owner → **From GitHub** takes the GitHub key and the backup password and
+brings the newest copy back, so a removed app or a new phone keeps the same keys: no new APK, no new activation codes.
+More shows whether it is on and when the last copy was saved; More → Back up host turns it on or off, changes the
+password, or saves a copy now.
 
 ### 5.7 The app owner's own shop on the same phone
 

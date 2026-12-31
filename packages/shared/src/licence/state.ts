@@ -1,4 +1,4 @@
-import { normalizeCode, samePhoneCode } from './codes.ts'
+import { normalizeCode, phoneAllowed } from './codes.ts'
 import { LicenceError, openEntry, resetCodeHash, type AppNotice, type LicenceEntry, type LicenceList } from './list.ts'
 
 /**
@@ -126,7 +126,7 @@ export function decideLicence(memory: LicenceMemory, input: { now: Date; phoneCo
   const issued = memory.issuedAt ? Date.parse(memory.issuedAt) : 0
   if (now.getTime() < latestSeen - CLOCK_SLACK || now.getTime() < issued - DAY) return stop('clock_back')
 
-  if (!samePhoneCode(entry.phoneCode, phoneCode)) return stop('other_phone')
+  if (!phoneAllowed(entry.phoneCode, phoneCode)) return stop('other_phone')
   if (entry.status !== 'active') return stop('switched_off')
   if (app?.minimumVersion && compareVersions(appVersion, app.minimumVersion) < 0) return stop('update_required')
 

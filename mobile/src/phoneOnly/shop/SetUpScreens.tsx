@@ -7,6 +7,7 @@ import { TestOnlyShopCard } from '../testOnly'
 import { CodeBox, Page, TextLink } from '../widgets'
 import { formatRecoveryCode, MIN_PASSWORD, ownerUserName, passwordProblem, resetOwnerWithHostCode, resetOwnerWithRecoveryCode, setUpShop, type SetUpInput } from './identity'
 import { useLicence } from './licenceContext'
+import { DriveRestoreCard } from './DriveCards'
 import { ImportPackageCard } from './PackageScreens'
 import { RestoreCard } from './ReportsBackupScreens'
 import { useShopSession } from './sessionContext'
@@ -152,7 +153,8 @@ export function ShopSetUpScreen() {
         <Button label={t('Next')} onPress={nextFromBusiness} />
       </Card>
       {/* A new phone for a shop that already has a backup: bring everything back instead of starting again. */}
-      <Muted>{t('Moving your shop to this phone? Import its package, or restore its backup, instead.')}</Muted>
+      <Muted>{t('Moving your shop to this phone? Restore it from Google Drive, import its package, or restore its backup file, instead.')}</Muted>
+      <DriveRestoreCard allowed={!licence.state.stopped} onRestored={session.reload} />
       <ImportPackageCard allowed={!licence.state.stopped} onImported={session.reload} />
       <RestoreCard allowed={!licence.state.stopped} onRestored={session.reload} />
       <SwitchCard />

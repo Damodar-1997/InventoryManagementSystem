@@ -7,6 +7,7 @@ import { useT } from '../../i18n'
 import { api } from '../../session'
 import { Button, Card, ErrorBox, Field, ListItem, Loading, Muted, Notice, Row, Screen, Segmented, Title } from '../../ui'
 import { backupProblem, backupSummary, changeBackupPassword, hasBackupPassword, isOwner, lastBackupAt, makeBackup, openBackup, pickBackupFile, restoreBackup, type PickedBackup } from './backup'
+import { DriveBackupCard } from './DriveCards'
 import type { ShopReport } from './engine/reports'
 import { localDate } from './engine/support'
 import { useLicence } from './licenceContext'
@@ -162,6 +163,7 @@ export function ShopBackupScreen() {
 
   return (
     <Screen>
+      <DriveBackupCard userId={userId} />
       <Card>
         <Title>{t('Make a backup')}</Title>
         <Muted>{t('Everything of this shop is kept only on this phone. A backup is one file with all of it, locked with the backup password. Save it somewhere safe: Google Drive, or send it to yourself.')}</Muted>

@@ -2,6 +2,8 @@ import { registerRootComponent } from 'expo';
 
 // The background sync task must be defined when the app starts: the phone may start the app only to run it.
 import './src/offline/background';
+// The same for the automatic Google Drive copy of the phone-only shop (ADR 0027).
+import './src/phoneOnly/shop/driveTask';
 import { watchNetwork } from './src/offline/network';
 import App from './App';
 

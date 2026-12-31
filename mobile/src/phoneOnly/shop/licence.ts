@@ -5,8 +5,8 @@ import {
   LicenceError,
   newDeviceId,
   normalizeCode,
+  phoneAllowed,
   phoneCodeOf,
-  samePhoneCode,
   type LicenceEntry,
   type LicenceMemory,
 } from '@ims/shared/licence'
@@ -89,7 +89,7 @@ export async function activate(input: string): Promise<LicenceEntry> {
   const memory = await readAndAccept(code, emptyLicenceMemory)
   const entry = memory.entry
   if (!entry) throw new ActivationError('This activation code is not known. Check it, or ask the app owner.')
-  if (!samePhoneCode(entry.phoneCode, await phoneCode())) throw new ActivationError('This activation code is for another phone. Send this phone’s code to the app owner.')
+  if (!phoneAllowed(entry.phoneCode, await phoneCode())) throw new ActivationError('This activation code is for another phone. Send this phone’s code to the app owner.')
   if (entry.status !== 'active') throw new ActivationError('This shop is switched off. Contact the app owner.')
   await SecureStore.setItemAsync(CODE_KEY, code)
   await setShopMeta(MEMORY_KEY, memory)

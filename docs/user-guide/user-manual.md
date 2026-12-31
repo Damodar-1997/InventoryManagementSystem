@@ -103,6 +103,7 @@
 44o. [Work on a staff phone (staff)](#44o-work-on-a-staff-phone-staff)
 44p. [Sync a staff phone (staff and shop owner)](#44p-sync-a-staff-phone-staff-and-shop-owner)
 44q. [Export or import the whole shop (package)](#44q-export-or-import-the-whole-shop-package)
+44r. [Make Google Drive backup work in the app (app owner, one time)](#44r-make-google-drive-backup-work-in-the-app-app-owner-one-time)
 
 **Part J: Help**
 45. [Problems and solutions](#45-problems-and-solutions)
@@ -915,13 +916,15 @@ The **app owner** (the person who gives the app to shops) switches each shop on 
 
 ## 44a. Start a phone-only shop (shop)
 
-1. Open the app. On the sign-in screen tap **No server? Use on this phone only**.
-2. You see **This phone's code**, like **7KQ2-M9XD**. Tap **Share** and send it to the app owner on WhatsApp.
-3. The app owner sends you an **activation code**, like **ABCDE-23456-FGHJK-78901**.
-4. Type it in **Activation code**. Tap **Activate**. (Internet is needed this once.)
-5. Fill in **Your shop**: the shop name, GST, and the state. Tap **Next**.
-6. Fill in **Your account**: your name, a user name and a password. Tap **Finish**.
-7. You see your **recovery code**. **Write it on paper** and keep it safe. Tap **I have written it down**.
+1. The app owner sends you an **activation code**, like **ABCDE-23456-FGHJK-78901**.
+2. Open the app. On the sign-in screen tap **No server? Use on this phone only**.
+3. Type the code in **Activation code**. Tap **Activate**. (Internet is needed this once.)
+4. Fill in **Your shop**: the shop name, GST, and the state. Tap **Next**.
+5. Fill in **Your account**: your name, a user name and a password. Tap **Finish**.
+   You sign in with this user name and password from now on.
+6. You see your **recovery code**. **Write it on paper** and keep it safe. Tap **I have written it down**.
+
+> **This phone's code** (like **7KQ2-M9XD**) is shown below. Send it to the app owner **only if they ask** for it.
 
 > **Signing in is quick** (less than a second). After an app update, the **first** sign-in may take a little longer, one time only.
 
@@ -954,38 +957,66 @@ You need a free GitHub account.
    **Fine-grained tokens** → **Generate new token**. Under **Account permissions**, set **Gists** to
    **Read and write**. Copy the key.
 2. In the app: **No server? Use on this phone only** → **I am the app owner** → **New set-up**.
-3. Paste the **GitHub key**. Choose a password for this phone (at least 10 characters). Tap **Set up**.
-4. You see **Values for the shops' app**. Tap **Share** and send them to the person who builds the app.
+3. Paste the **GitHub key**.
+4. Choose a **Backup password** (at least 10 characters). Type it two times. **Write it down.**
+   The app keeps a locked copy of everything in your GitHub. Nobody can open it without this password.
+5. Choose a password for this phone (at least 10 characters). Tap **Set up**.
+6. You see **Values for the shops' app**. Tap **Share** and send them to the person who builds the app.
    The shops' app needs them before shops can be activated.
-5. Tap **Continue**. Then make a backup at once ([step 44f](#44f-back-up-the-app-owner-phone-app-owner)).
+7. Tap **Continue**.
 
 ## 44e. Add a shop, switch it on or off (app owner)
 
 **Add a shop:**
-1. Ask the shop for its **phone code**.
-2. Tab **Shops** → **Add shop**.
-3. Type the **Shop name** and the **Phone code**. Choose the **Plan**. Change **Check-in days** if you want.
-4. Tap **Add shop**. You see the **Activation code**. Tap **Share** and send it to the shop.
+1. Tab **Shops** → **Add shop**.
+2. Type the **Shop name**. Choose the **Plan**. Change **Check-in days** if you want.
+3. Leave **Phone code** empty.
+4. Tap **Add shop**. You see the **Activation code** at the top. Tap **Share** and send it to the shop.
+
+> **Lock to one phone (optional).** An empty **Phone code** means the activation code works on any phone. To lock the
+> shop to one phone, ask the shop for its code (on its phone: **More** → **Licence**), type it in **Phone code**, and
+> tap **Save and publish**.
 
 **Switch a shop off or on:** open the shop, tap **Switched off** or **Active**. It is sent at once.
 
 **Other things on the shop's page:**
 - **Active until**: the last day the shop may work, like 2027-03-31. Empty means no end.
 - **Features**: switch single features on or off. Nothing is deleted.
-- **Phone code**: type a new phone's code to move the shop to a new phone.
+- **Phone code**: type a phone's code to lock the shop to that phone, or a new phone's code to move it. Empty means
+  any phone.
 - **Make a reset code**: for a shop owner who forgot the password.
 - **Remove shop**: the shop's phone stops at its next check.
 
 If you see **Some changes are not published yet**, connect to the internet and tap **Publish now**.
 
+If you see **GitHub did not accept the key**, your GitHub key has ended (GitHub keys end after 30 days unless you
+choose longer) or was deleted:
+1. On github.com make a new key (like [step 44d](#44d-become-the-app-owner-app-owner), step 1). Choose a long
+   **Expiration**, or **No expiration**.
+2. In the app: tab **More** → **GitHub key** → **Change GitHub key**. Paste it. Tap **Save key**.
+
 ## 44f. Back up the app owner phone (app owner)
 
-1. Tab **More** → **Back up host**.
-2. Choose a **Backup password** (at least 10 characters). Type it two times.
-3. Tap **Make backup and share**. Send it to yourself (WhatsApp, e-mail or Drive).
+**GitHub backup (works by itself):**
+- The app saves a locked copy in your GitHub every time you publish. You do nothing.
+- Tab **More** shows **GitHub backup: On** and the time of the last copy.
+- To turn it on, change its password, or save a copy now: tab **More** → **Back up host**.
 
-> **Very important.** If you lose this phone **and** the backup, every shop needs a new app and a new activation code.
-> On a new phone: **I am the app owner** → **From a host backup**.
+**Removed the app by mistake, or a new phone?**
+1. Install the app. Tap **No server? Use on this phone only** → **I am the app owner** → **From GitHub**.
+2. Paste your **GitHub key**. A new key from the same GitHub account also works.
+3. Type your **Backup password**.
+4. Choose a password for this phone. Tap **Restore**.
+5. Everything comes back: the same shops and the same activation codes. No new app is needed.
+
+**Backup text (an extra copy you keep):**
+1. Tab **More** → **Back up host**.
+2. Under **Backup text**, choose a **Backup password** (at least 10 characters). Type it two times.
+3. Tap **Make backup and share**. Send it to yourself (WhatsApp, e-mail or Drive).
+4. On a new phone: **I am the app owner** → **Backup text**.
+
+> **Very important.** Keep your **GitHub key** and your **backup password** safe. Without the GitHub backup **and**
+> without the backup text, a lost phone means every shop needs a new app and a new activation code.
 
 ## 44f2. Your own shop on the app owner phone (app owner)
 
@@ -1096,9 +1127,37 @@ you can tap **Copy this role** and change the copy.
 
 ## 44l. Save a backup, and bring it back (shop)
 
-Only the shop owner can do this.
+Only the shop owner can do this, on the owner's phone.
 
-**Save a backup:**
+**Best: automatic backup to Google Drive.** The app saves a locked copy of the whole shop in **your own** Google
+Drive by itself. You do it one time:
+1. **More** → **Backup**.
+2. Under **Automatic backup to Google Drive**, type the **backup password** (the first time: choose one and type it two
+   times). Write it down. It is **not** your sign-in password.
+3. Tap **Connect Google Drive**. Choose your Google account and tap **Allow**.
+4. Done. **Last copy** shows the time of the last copy.
+
+You can choose:
+- **Back up after a change**: how long after a bill or other change the copy is made (1 minute to 1 hour). Many bills
+  in that time go as **one** copy. **Only when I tap** = only when you tap **Back up now**.
+- **Keep daily copies for**: there is one copy per day. Older days are deleted (3, 7, 14 or 30 days).
+- **Use mobile data**: **Only on Wi-Fi** saves mobile data.
+
+> When the app is closed, the phone decides when to copy (about every 15 minutes or later). Tap **Back up now** before
+> you switch the phone off for a long time. Staff do not need Google.
+
+The copies are in Google Drive, in the folder **SIMS backups**. Do not change or delete them.
+
+**Bring it back from Google Drive on a new phone:**
+1. Only if your shop is locked to one phone: ask the app owner to move it to the new phone's code ([step 44e](#44e-add-a-shop-switch-it-on-or-off-app-owner)).
+2. On the new phone, activate the shop ([step 44a](#44a-start-a-phone-only-shop-shop), steps 1 to 3).
+3. On the **Your shop** screen, go down to **Restore from Google Drive**. Tap **Sign in to Google**, and choose the
+   same Google account.
+4. Tap the copy you want (the newest is at the top). Type the **backup password**. Tap **Open the backup**.
+5. Check the shop name and numbers. Tap **Restore this backup**. Sign in with your old user name and password.
+   The automatic backup is on again.
+
+**Or save a backup file yourself:**
 1. **More** → **Backup**.
 2. The first time, choose a **backup password** and type it two times. Write it down. It is **not** your sign-in
    password.
@@ -1106,9 +1165,9 @@ Only the shop owner can do this.
 
 Home shows a yellow reminder if there is no backup for 3 days.
 
-**Bring a backup back on a new phone:**
-1. Ask the app owner to move your shop to the new phone's code ([step 44e](#44e-add-a-shop-switch-it-on-or-off-app-owner)).
-2. On the new phone, activate the shop ([step 44a](#44a-start-a-phone-only-shop-shop), steps 1 to 4).
+**Bring a backup file back on a new phone:**
+1. Only if your shop is locked to one phone: ask the app owner to move it to the new phone's code ([step 44e](#44e-add-a-shop-switch-it-on-or-off-app-owner)).
+2. On the new phone, activate the shop ([step 44a](#44a-start-a-phone-only-shop-shop), steps 1 to 3).
 3. On the **Your shop** screen, go down to **Restore a backup**. Tap **Choose the backup file**.
 4. Type the **backup password**. Tap **Open the backup**. Check the shop name and date.
 5. Tap **Restore this backup**. Sign in with your old user name and password.
@@ -1202,12 +1261,34 @@ shop…** or **Import a package file…** (under **General**). For one person on
 3. Tap **Import this package**, then **Import**. Sign in again with the user names and passwords of the package.
 
 **Import on a new phone:**
-1. Ask the app owner to move your shop to the new phone's code ([step 44e](#44e-add-a-shop-switch-it-on-or-off-app-owner)).
-2. On the new phone, activate the shop ([step 44a](#44a-start-a-phone-only-shop-shop), steps 1 to 4).
+1. Only if your shop is locked to one phone: ask the app owner to move it to the new phone's code ([step 44e](#44e-add-a-shop-switch-it-on-or-off-app-owner)).
+2. On the new phone, activate the shop ([step 44a](#44a-start-a-phone-only-shop-shop), steps 1 to 3).
 3. On the **Your shop** screen, go down to **Import package** and follow steps 1 to 3 above.
 
 > An import **replaces everything** on the phone. It needs an active licence. Without the package password, nobody can
 > open the package. Staff phones cannot export or import: use the owner's phone.
+
+## 44r. Make Google Drive backup work in the app (app owner, one time)
+
+Shops can back up to Google Drive ([step 44l](#44l-save-a-backup-and-bring-it-back-shop)) only after you do this one
+time. It is free. Until then the Backup screen says **not ready in this app version**.
+
+1. Build the app one time with the new app name (**com.sims.inventory**). Then open **expo.dev** → your project →
+   **Credentials** → **Android**. Copy the **SHA-1** value.
+2. Open **console.cloud.google.com** and sign in. Make a **new project** (name: SIMS).
+3. Search **Google Drive API** → tap **Enable**.
+4. Open **Google Auth Platform** (OAuth consent screen) → **Get started**. App name: **SIMS**. Your e-mail. Audience:
+   **External**.
+5. Under **Data access**, add the scope **.../auth/drive.file**. Save.
+6. Under **Audience**, tap **Publish app** (it must say **In production**). If not, Google signs shops out after 7 days.
+7. Under **Clients**, tap **Create client** → **Android**. Package name: **com.sims.inventory**. Paste the **SHA-1**.
+   Tap **Create**.
+8. Open the new client → **Advanced settings** → switch on **Enable custom URI scheme** → **Save**.
+9. Copy the **Client ID** (it ends with **.apps.googleusercontent.com**) and send it to the developer. It goes in
+   the app, and a new APK is built.
+
+> The new app name is a new app for the phone. Before you install it, make a backup or package of each shop on the
+> old app. Remove the old app, install the new one, and bring the shop back.
 
 ---
 
