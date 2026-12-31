@@ -104,6 +104,7 @@
 44p. [Sync a staff phone (staff and shop owner)](#44p-sync-a-staff-phone-staff-and-shop-owner)
 44q. [Export or import the whole shop (package)](#44q-export-or-import-the-whole-shop-package)
 44r. [Make Google Drive backup work in the app (app owner, one time)](#44r-make-google-drive-backup-work-in-the-app-app-owner-one-time)
+44s. [Make e-mail codes work in the app (app owner, one time)](#44s-make-e-mail-codes-work-in-the-app-app-owner-one-time)
 
 **Part J: Help**
 45. [Problems and solutions](#45-problems-and-solutions)
@@ -942,12 +943,24 @@ The **app owner** (the person who gives the app to shops) switches each shop on 
 
 ## 44c. The owner forgot the password (shop)
 
+**First, save your e-mail (one time, owner's phone):**
+1. Tab **More** → card **E-mail for forgot password**.
+2. Type your e-mail. Tap **Send code**.
+3. Open your e-mail. Find the 6-digit code from **SIMS** (look in **Spam** too).
+4. Type the code. Tap **Save e-mail**.
+
+**When you forget the password:**
 1. On the sign-in screen tap **Forgot password?**.
 2. Choose one:
+   - **E-mail code**: tap **Send code**. A 6-digit code comes to your e-mail. Type it. Needs internet.
    - **Recovery code**: type the code you wrote down. This works without internet.
    - **Code from app owner**: ask the app owner for a **reset code**. It works once, for 3 days, and needs internet.
 3. Type a **New password** two times. Tap **Set new password**.
 4. With the recovery code, you get a **new recovery code**. Write it down. The old one no longer works.
+
+> **Is the e-mail code safe?** The code works **only once**, for **10 minutes**, and only in the app on **your
+> phone**. Someone who sees your e-mail but does not have your phone cannot use it. Someone who has your phone but
+> not your e-mail cannot get the code.
 
 ## 44d. Become the app owner (app owner, once)
 
@@ -1008,6 +1021,14 @@ choose longer) or was deleted:
 3. Type your **Backup password**.
 4. Choose a password for this phone. Tap **Restore**.
 5. Everything comes back: the same shops and the same activation codes. No new app is needed.
+
+> **Do not tap New set-up again.** The app opens on **From GitHub** for this reason. **New set-up** makes a new
+> owner key, and then shops cannot see your changes.
+
+**Did you tap New set-up by mistake?**
+- Tab **Shops** shows a red card: **Shops cannot see your changes**.
+- Type your **Backup password** (the one from before). Tap **Bring back my key**.
+- Your old key comes back. Shops you added after the mistake are kept, and their activation codes work.
 
 **Backup text (an extra copy you keep):**
 1. Tab **More** → **Back up host**.
@@ -1289,6 +1310,34 @@ time. It is free. Until then the Backup screen says **not ready in this app vers
 
 > The new app name is a new app for the phone. Before you install it, make a backup or package of each shop on the
 > old app. Remove the old app, install the new one, and bring the shop back.
+
+## 44s. Make e-mail codes work in the app (app owner, one time)
+
+Shops can get a **Forgot password** code by e-mail ([step 44c](#44c-the-owner-forgot-the-password-shop)) only after
+you do this one time. It is free. Until then the e-mail card and **E-mail code** do not show.
+
+**1. Brevo (sends the e-mails, free about 300 a day):**
+1. Open **brevo.com** → **Sign up free**. Use your e-mail.
+2. **Senders, domains, IPs** → **Senders** → **Add a sender**. Name: **SIMS**. Your e-mail. Open the e-mail Brevo
+   sends you and confirm it.
+3. **SMTP & API** → **API keys** → **Generate a new API key**. Name: **SIMS**. Copy the key. Keep it secret.
+
+**2. Cloudflare (the small free helper that keeps the Brevo key):**
+1. Open **dash.cloudflare.com** → **Sign up**. Choose your **workers.dev** name when it asks.
+2. **Workers & Pages** → **Create** → **Create Worker**. Name: **sims-mail**. Tap **Deploy**.
+3. Tap **Edit code**. Delete everything. Paste all of the file **deploy/mail-worker/worker.js**. Tap **Deploy**.
+4. **Storage & Databases** → **KV** → **Create**. Name: **sims-mail-limits**.
+5. Back in the worker → **Settings** → **Bindings** → **Add** → **KV namespace**. Variable name: **LIMITS**.
+   Choose **sims-mail-limits**.
+6. **Settings** → **Variables and Secrets** → **Add**:
+   - **BREVO_API_KEY** (type **Secret**): the Brevo key.
+   - **SENDER_EMAIL** (type **Text**): the sender e-mail from Brevo.
+   - **GIST_ID** (type **Text**): the same as **gistId** in the app values (App owner → More).
+7. Copy the worker's address, like **https://sims-mail.your-name.workers.dev**. Send it to the developer. It goes in
+   the app, and a new APK is built.
+
+> The Brevo key stays only in Cloudflare, never in the app. Only real shops (with a working activation code) can ask
+> for an e-mail, and each shop can get at most 10 e-mails a day.
 
 ---
 

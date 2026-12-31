@@ -45,6 +45,18 @@ Option 4.
   GitHub key typed then is kept (a new key from the same account works), and the backup stays on with the same
   password and gist. The backup text stays as a second way (**Backup text**); after it, the GitHub backup starts off.
 - A deleted backup gist is made again at the next copy.
+- **The key the app was built with wins (added 2026-12-31).** A **New set-up** after the app was put on again made
+  a new signing key and a new licence gist, while every shop app still read the old ones: new codes were "not
+  known". Now:
+  - an app with owner values in app.json opens the owner set-up on **From GitHub**; **New set-up** shows a red warning
+    and asks before it makes a new key;
+  - the backup gist's description names the first 16 hex characters of the public key, and restoring picks the copy
+    whose key is the built-in one (named ones first, then older unnamed copies, opened to see their key; at most 10);
+  - a backup text with another key is refused on such an app;
+  - when the phone's key is not the built-in one, the Shops tab shows **Shops cannot see your changes** with
+    **Bring back my key**: the GitHub key already on the phone finds the right copy, the backup password opens it,
+    the phone password stays, shops added on this phone that the copy does not have are kept, and the list is
+    published so their codes work.
 
 ## Consequences
 

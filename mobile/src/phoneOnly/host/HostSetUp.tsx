@@ -1,12 +1,12 @@
 import { newSigningKey } from '@ims/shared/licence'
 import { useState } from 'react'
-import { Linking } from 'react-native'
+import { Alert, Linking } from 'react-native'
 import { useT } from '../../i18n'
 import { Button, Card, ErrorBox, Field, Muted, Notice, Segmented, Title } from '../../ui'
 import { useAppMode } from '../modeContext'
 import { randomBytes } from '../platform'
 import { Page, TextLink } from '../widgets'
-import { githubBackupState, MIN_BACKUP_PASSWORD, restoreFromGithub, restoreHostBackup, setUpHost, type HostKeys } from './store'
+import { builtInKeys, githubBackupState, MIN_BACKUP_PASSWORD, restoreFromGithub, restoreHostBackup, setUpHost, type HostKeys } from './store'
 import { AppValues } from './AppValues'
 
 const MIN_HOST_PASSWORD = 10
@@ -21,7 +21,10 @@ type Way = 'new' | 'github' | 'text'
 export function HostSetUpScreen({ onCancel, onDone }: { onCancel: () => void; onDone?: () => void }) {
   const t = useT()
   const { setMode } = useAppMode()
-  const [way, setWay] = useState<Way>('new')
+  // An app built with an owner's values already has an owner: bringing it back is the normal way, and a new set-up
+  // would make a key that shops on this app cannot read.
+  const builtFor = builtInKeys()
+  const [way, setWay] = useState<Way>(builtFor ? 'github' : 'new')
   const [password, setPassword] = useState('')
   const [again, setAgain] = useState('')
   const [token, setToken] = useState('')
@@ -47,6 +50,18 @@ export function HostSetUpScreen({ onCancel, onDone }: { onCancel: () => void; on
           <Button label={t('Continue')} onPress={() => (onDone ? onDone() : void setMode('host'))} />
         </Card>
       </Page>
+    )
+  }
+
+  function confirmThenSubmit() {
+    if (way !== 'new' || !builtFor) return void submit()
+    Alert.alert(
+      t('Make a new owner key?'),
+      t('Shops with this app will not see any change you make, and every shop needs a new app and a new activation code. To keep your shops, use From GitHub.'),
+      [
+        { text: t('Cancel'), style: 'cancel' },
+        { text: t('Make a new key'), style: 'destructive', onPress: () => void submit() },
+      ],
     )
   }
 
@@ -109,6 +124,11 @@ export function HostSetUpScreen({ onCancel, onDone }: { onCancel: () => void; on
       />
       {way === 'new' ? (
         <>
+          {builtFor ? (
+            <ErrorBox
+              message={t('This app already belongs to you as the app owner. Use From GitHub to bring your owner data back. A new set-up makes a new key, and shops with this app will not see your changes.')}
+            />
+          ) : null}
           <Card>
             <Title>{t('1. Your GitHub key')}</Title>
             {githubKeyHelp}
@@ -142,7 +162,7 @@ export function HostSetUpScreen({ onCancel, onDone }: { onCancel: () => void; on
         <Field label={t('Password')} value={password} onChangeText={setPassword} secureTextEntry hint={t('At least {n} characters.', { n: MIN_HOST_PASSWORD })} />
         <Field label={t('Password again')} value={again} onChangeText={setAgain} secureTextEntry />
         <ErrorBox message={error} />
-        <Button label={way === 'new' ? t('Set up') : t('Restore')} busy={busy} onPress={() => void submit()} />
+        <Button label={way === 'new' ? t('Set up') : t('Restore')} busy={busy} onPress={confirmThenSubmit} />
       </Card>
       <TextLink label={t('Back')} onPress={onCancel} />
     </Page>

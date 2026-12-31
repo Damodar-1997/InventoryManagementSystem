@@ -18,7 +18,9 @@ import { Page, TextLink } from '../widgets'
 import { AppValues } from './AppValues'
 import { AppUpdateScreen, HostBackupScreen, PlanScreen, ShopScreen } from './HostEditors'
 import {
+  bringBackAppKey,
   defaultCheckInDays,
+  keysMatchApp,
   fingerprintReady,
   githubBackupState,
   hostFingerprintOn,
@@ -183,6 +185,51 @@ function PublishBar() {
   )
 }
 
+/**
+ * Shown when this phone's owner key is not the one the app was built with (a new set-up after the app was put on
+ * again): shops cannot see any change. One tap brings the right key back from GitHub and keeps shops added here.
+ */
+function WrongKeyCard({ onFixed }: { onFixed: () => void }) {
+  const t = useT()
+  const [wrong, setWrong] = useState(false)
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useFocusEffect(
+    useCallback(() => {
+      void keysMatchApp().then((match) => setWrong(!match))
+    }, []),
+  )
+
+  if (!wrong) return null
+  return (
+    <Card>
+      <Title>{t('Shops cannot see your changes')}</Title>
+      <ErrorBox message={t('This phone has a new app owner key, not the one this app was built with. Bring your old key back from GitHub. Shops you added here are kept.')} />
+      <Field label={t('Backup password')} value={password} onChangeText={setPassword} secureTextEntry hint={t('The backup password you had before the app was put on again.')} />
+      <ErrorBox message={error} />
+      <Button
+        label={t('Bring back my key')}
+        busy={busy}
+        onPress={async () => {
+          setBusy(true)
+          setError(null)
+          try {
+            await bringBackAppKey(password)
+            setWrong(false)
+            onFixed()
+          } catch (e) {
+            setError(e instanceof Error ? t(e.message) : String(e))
+          } finally {
+            setBusy(false)
+          }
+        }}
+      />
+    </Card>
+  )
+}
+
 function statusOf(shop: HostShop, t: ReturnType<typeof useT>): { label: string; tone: 'success' | 'danger' | 'warning' } {
   if (shop.status !== 'active') return { label: t('Switched off'), tone: 'danger' }
   if (shop.activeUntil && shop.activeUntil < new Date().toISOString().slice(0, 10)) return { label: t('Ended'), tone: 'danger' }
@@ -195,16 +242,16 @@ function ShopsScreen() {
   const [shops, setShops] = useState<HostShop[] | null>(null)
   const [plans, setPlans] = useState<Map<string, HostPlan>>(new Map())
 
-  useFocusEffect(
-    useCallback(() => {
-      void listShops().then(setShops)
-      void listPlans().then((list) => setPlans(new Map(list.map((p) => [p.code, p]))))
-    }, []),
-  )
+  const load = useCallback(() => {
+    void listShops().then(setShops)
+    void listPlans().then((list) => setPlans(new Map(list.map((p) => [p.code, p]))))
+  }, [])
+  useFocusEffect(load)
 
   if (!shops) return <Loading />
   return (
     <Screen>
+      <WrongKeyCard onFixed={load} />
       <PublishBar />
       <Button label={t('Add shop')} onPress={() => navigation.navigate('Shop', { id: null })} />
       {shops.length === 0 ? <Empty icon="businesses" message={t('No shops yet. Tap Add shop, type the shop’s name, and send the shop its activation code.')} /> : null}

@@ -30,7 +30,7 @@ const TABLES = [
 ] as const
 
 /** Meta keys that belong to this phone, not to the shop: they are kept on restore. */
-const PHONE_ONLY_META = new Set(['lastBackupAt', 'backupPasswordHash', 'driveBackup', 'driveState'])
+const PHONE_ONLY_META = new Set(['lastBackupAt', 'backupPasswordHash', 'driveBackup', 'driveState', 'emailCode'])
 
 /** The backup password kept on the owner's phone for the automatic Google Drive copy (ADR 0027). */
 export const DRIVE_PASSWORD_KEY = 'ims.shop.drive.password'

@@ -1,6 +1,6 @@
 import { gstStates } from '@ims/shared'
-import { useState } from 'react'
-import { useT } from '../../i18n'
+import { useEffect, useState } from 'react'
+import { useLanguage, useT } from '../../i18n'
 import { Button, Card, Chips, ErrorBox, Field, Muted, Notice, Segmented, Title } from '../../ui'
 import { SwitchCard } from '../appSwitch'
 import { TestOnlyShopCard } from '../testOnly'
@@ -8,6 +8,7 @@ import { CodeBox, Page, TextLink } from '../widgets'
 import { formatRecoveryCode, MIN_PASSWORD, ownerUserName, passwordProblem, resetOwnerWithHostCode, resetOwnerWithRecoveryCode, setUpShop, type SetUpInput } from './identity'
 import { useLicence } from './licenceContext'
 import { DriveRestoreCard } from './DriveCards'
+import { emailCodesReady, ownerEmail, resetOwnerWithEmailCode, sendResetCode } from './emailCode'
 import { ImportPackageCard } from './PackageScreens'
 import { RestoreCard } from './ReportsBackupScreens'
 import { useShopSession } from './sessionContext'
@@ -222,7 +223,11 @@ export function ShopSignInScreen() {
 
 function ForgotOwnerPassword({ onCancel, onDone }: { onCancel: () => void; onDone: (message: string, owner: string | null) => void }) {
   const t = useT()
-  const [way, setWay] = useState<'recovery' | 'host'>('recovery')
+  const language = useLanguage()
+  const [way, setWay] = useState<'email' | 'recovery' | 'host'>('recovery')
+  // The e-mail way shows only when this app can send codes and the Owner saved an e-mail (ADR 0028).
+  const [emailReady, setEmailReady] = useState(false)
+  const [sentTo, setSentTo] = useState<string | null>(null)
   const [code, setCode] = useState('')
   const [password, setPassword] = useState('')
   const [again, setAgain] = useState('')
@@ -230,6 +235,28 @@ function ForgotOwnerPassword({ onCancel, onDone }: { onCancel: () => void; onDon
   const [error, setError] = useState<string | null>(null)
   const [newRecovery, setNewRecovery] = useState<string | null>(null)
   const [owner, setOwner] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!emailCodesReady()) return
+    void ownerEmail().then((saved) => {
+      if (!saved) return
+      setEmailReady(true)
+      setWay('email')
+    })
+  }, [])
+
+  async function sendCode() {
+    setBusy(true)
+    setError(null)
+    try {
+      setSentTo(await sendResetCode(language))
+      setCode('')
+    } catch (e) {
+      setError(e instanceof Error ? t(e.message) : String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
 
   if (newRecovery) {
     return (
@@ -254,6 +281,9 @@ function ForgotOwnerPassword({ onCancel, onDone }: { onCancel: () => void; onDon
       setOwner(name)
       if (way === 'recovery') {
         setNewRecovery(await resetOwnerWithRecoveryCode(code, password))
+      } else if (way === 'email') {
+        await resetOwnerWithEmailCode(code, password)
+        onDone(t('Your password is changed. Sign in with your new password.'), name)
       } else {
         await resetOwnerWithHostCode(code, password)
         onDone(t('Your password is changed. Sign in with your new password.'), name)
@@ -268,8 +298,9 @@ function ForgotOwnerPassword({ onCancel, onDone }: { onCancel: () => void; onDon
   return (
     <Page title={t('Forgot the owner’s password')} subtitle={t('For the shop owner only.')}>
       <Card>
-        <Segmented
+        <Segmented<'email' | 'recovery' | 'host'>
           options={[
+            ...(emailReady ? [{ value: 'email' as const, label: t('E-mail code') }] : []),
             { value: 'recovery', label: t('Recovery code') },
             { value: 'host', label: t('Code from app owner') },
           ]}
@@ -281,16 +312,39 @@ function ForgotOwnerPassword({ onCancel, onDone }: { onCancel: () => void; onDon
           }}
         />
         <Muted>
-          {way === 'recovery'
-            ? t('The code you wrote down when the shop was set up. Works without internet.')
-            : t('Ask the app owner for a reset code. It works once, for 3 days, and needs internet.')}
+          {way === 'email'
+            ? t('A 6-digit code comes to the owner’s e-mail. It works once, for 10 minutes. Internet is needed.')
+            : way === 'recovery'
+              ? t('The code you wrote down when the shop was set up. Works without internet.')
+              : t('Ask the app owner for a reset code. It works once, for 3 days, and needs internet.')}
         </Muted>
-        <Field label={way === 'recovery' ? t('Recovery code') : t('Reset code')} value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} />
-        <Field label={t('New password')} value={password} onChangeText={setPassword} secureTextEntry hint={t('At least {n} characters.', { n: MIN_PASSWORD })} />
-        <Field label={t('New password again')} value={again} onChangeText={setAgain} secureTextEntry />
-        <ErrorBox message={error} />
-        <Button label={t('Set new password')} busy={busy} onPress={() => void submit()} />
-        <TextLink label={t('Back to sign in')} onPress={onCancel} />
+        {way === 'email' ? (
+          sentTo ? (
+            <>
+              <Notice message={t('We sent a code to {email}. Check your Spam folder too.', { email: sentTo })} />
+              <Field label={t('Code from the e-mail')} value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} />
+            </>
+          ) : (
+            <>
+              <ErrorBox message={error} />
+              <Button label={t('Send code')} busy={busy} onPress={() => void sendCode()} />
+            </>
+          )
+        ) : (
+          <Field label={way === 'recovery' ? t('Recovery code') : t('Reset code')} value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} />
+        )}
+        {way === 'email' && !sentTo ? (
+          <TextLink label={t('Back to sign in')} onPress={onCancel} />
+        ) : (
+          <>
+            <Field label={t('New password')} value={password} onChangeText={setPassword} secureTextEntry hint={t('At least {n} characters.', { n: MIN_PASSWORD })} />
+            <Field label={t('New password again')} value={again} onChangeText={setAgain} secureTextEntry />
+            <ErrorBox message={error} />
+            <Button label={t('Set new password')} busy={busy} onPress={() => void submit()} />
+            {way === 'email' ? <Button label={t('Send code again')} variant="outline" disabled={busy} onPress={() => void sendCode()} /> : null}
+            <TextLink label={t('Back to sign in')} onPress={onCancel} />
+          </>
+        )}
       </Card>
     </Page>
   )

@@ -31,6 +31,16 @@ export function licenceConfig(): LicenceConfig | null {
   return /^[0-9a-f]{64}$/i.test(publicKey) && /^[0-9a-f]{20,40}$/i.test(gistId) ? { publicKey, gistId } : null
 }
 
+/**
+ * mobile/app.json → expo.extra.mail.url: the app owner's mail helper (deploy/mail-worker, ADR 0028), which e-mails
+ * shops their 6-digit codes. Empty: the e-mail ways are hidden.
+ */
+export function mailUrl(): string | null {
+  const extra = (Constants.expoConfig?.extra ?? {}) as { mail?: { url?: string } }
+  const url = extra.mail?.url?.trim().replace(/\/+$/, '') ?? ''
+  return /^https:\/\/[^\s/]+(\/[^\s]*)?$/.test(url) ? url : null
+}
+
 /** Opens the phone's share box (WhatsApp, SMS, e-mail…) with a text. */
 export async function shareText(message: string): Promise<void> {
   try {

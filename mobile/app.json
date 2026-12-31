@@ -15,6 +15,9 @@
       },
       "eas": {
         "projectId": "2980596e-25c0-451a-8d96-c66a25df2463"
+      },
+      "mail": {
+        "url": "https://sims-mail.saragadamdamodar-95d.workers.dev"
       }
     },
     "icon": "./assets/icon.png",

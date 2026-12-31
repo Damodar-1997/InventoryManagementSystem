@@ -113,33 +113,51 @@ export async function writeLicenceList(gistId: string, token: string, list: Lice
  */
 export const HOST_BACKUP_FILE = 'ims-host-backup.txt'
 
-export async function createBackupGist(token: string, locked: string): Promise<string> {
+/**
+ * The gist's description names the start of the signing key's public half (not secret), so the copy that belongs to
+ * the key an app was built with can be found without opening every copy.
+ */
+function backupDescription(publicKey: string): string {
+  return `Smart Inventory app owner backup (locked) key ${publicKey.slice(0, 16)}`
+}
+
+export async function createBackupGist(token: string, locked: string, publicKey: string): Promise<string> {
   const gist = (await call('', {
     method: 'POST',
     token,
-    body: JSON.stringify({ description: 'Smart Inventory app owner backup (locked)', public: false, files: { [HOST_BACKUP_FILE]: { content: locked } } }),
+    body: JSON.stringify({ description: backupDescription(publicKey), public: false, files: { [HOST_BACKUP_FILE]: { content: locked } } }),
   })) as { id?: string }
   if (!gist.id) throw new GistError('failed', 'GitHub did not return the new gist.')
   return gist.id
 }
 
-export async function writeBackupGist(gistId: string, token: string, locked: string): Promise<void> {
-  await call(`/${gistId}`, { method: 'PATCH', token, body: JSON.stringify({ files: { [HOST_BACKUP_FILE]: { content: locked } } }) })
+export async function writeBackupGist(gistId: string, token: string, locked: string, publicKey: string): Promise<void> {
+  await call(`/${gistId}`, { method: 'PATCH', token, body: JSON.stringify({ description: backupDescription(publicKey), files: { [HOST_BACKUP_FILE]: { content: locked } } }) })
 }
 
-/** The newest host backup among the GitHub account's own gists (secret ones included), or null when there is none. */
-export async function findBackupGist(token: string): Promise<{ id: string; locked: string } | null> {
-  let newest: { id: string; updatedAt: string } | null = null
+export interface BackupGist {
+  id: string
+  updatedAt: string
+  /** The key start named in the description, or null for a copy made before descriptions named it. */
+  keyStart: string | null
+}
+
+/** The host backups among the GitHub account's own gists (secret ones included), newest first. */
+export async function listBackupGists(token: string): Promise<BackupGist[]> {
+  const found: BackupGist[] = []
   for (let page = 1; page <= 5; page++) {
-    const gists = (await call(`?per_page=100&page=${page}`, { token })) as { id?: string; updated_at?: string; files?: Record<string, unknown> }[]
+    const gists = (await call(`?per_page=100&page=${page}`, { token })) as { id?: string; updated_at?: string; description?: string | null; files?: Record<string, unknown> }[]
     for (const gist of gists) {
       if (!gist.id || !gist.files?.[HOST_BACKUP_FILE]) continue
-      const updatedAt = gist.updated_at ?? ''
-      if (!newest || updatedAt > newest.updatedAt) newest = { id: gist.id, updatedAt }
+      const keyStart = /key ([0-9a-f]{16})$/i.exec(gist.description ?? '')?.[1]?.toLowerCase() ?? null
+      found.push({ id: gist.id, updatedAt: gist.updated_at ?? '', keyStart })
     }
     if (gists.length < 100) break
   }
-  if (!newest) return null
-  const locked = await fileText(await call(`/${newest.id}`, { token }), HOST_BACKUP_FILE)
-  return locked ? { id: newest.id, locked } : null
+  return found.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+}
+
+/** The locked text of one host backup gist, or null when it has none. */
+export async function readBackupGist(token: string, id: string): Promise<string | null> {
+  return fileText(await call(`/${id}`, { token }), HOST_BACKUP_FILE)
 }

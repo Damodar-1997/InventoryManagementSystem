@@ -24,8 +24,8 @@ import * as LocalAuthentication from 'expo-local-authentication'
 import * as SecureStore from 'expo-secure-store'
 import * as SQLite from 'expo-sqlite'
 import { uuidv7 } from '../../ids'
-import { createBackupGist, createLicenceGist, findBackupGist, GistError, readLicenceList, writeBackupGist, writeLicenceList } from '../gist'
-import { randomBytes } from '../platform'
+import { createBackupGist, createLicenceGist, GistError, listBackupGists, readBackupGist, readLicenceList, writeBackupGist, writeLicenceList } from '../gist'
+import { licenceConfig, randomBytes } from '../platform'
 
 /**
  * The app owner's phone (design 10 §5): the shops, the plans, the signing key and the GitHub key. Every change is
@@ -129,6 +129,22 @@ export async function hostKeys(): Promise<HostKeys> {
   const gistId = await getMeta<string>('gistId')
   if (!secret || !gistId) throw new HostError('This phone is not set up as the app owner.')
   return { publicKey: publicKeyOf(secret), gistId }
+}
+
+/**
+ * The owner values this app was built with (app.json), when it has them. A new set-up makes a new key and a new list,
+ * which shops on this build cannot read: that is what `keysMatchApp` warns about.
+ */
+export function builtInKeys(): HostKeys | null {
+  return licenceConfig()
+}
+
+/** False when this phone's owner key or list is not the one this app was built with (shops cannot see its changes). */
+export async function keysMatchApp(): Promise<boolean> {
+  const built = builtInKeys()
+  if (!built || !(await hostIsSetUp())) return true
+  const mine = await hostKeys()
+  return mine.publicKey.toLowerCase() === built.publicKey.toLowerCase() && mine.gistId.toLowerCase() === built.gistId.toLowerCase()
 }
 
 async function seedPlans(db: SQLite.SQLiteDatabase) {
@@ -547,12 +563,24 @@ export async function lastHostBackupAt(): Promise<string | null> {
   return getMeta<string>('lastBackupAt')
 }
 
-/** A new host phone from a backup. The host chooses a new password for this phone. */
-export async function restoreHostBackup(locked: string, backupPassword: string, newPassword: string): Promise<HostKeys> {
-  const text = await unlockWithPassword(locked, backupPassword)
-  const backup = JSON.parse(text) as HostBackup
+async function openHostBackup(locked: string, backupPassword: string): Promise<HostBackup> {
+  const backup = JSON.parse(await unlockWithPassword(locked, backupPassword)) as HostBackup
   if (backup.kind !== 'ims-host-backup' || !/^[0-9a-f]{64}$/.test(backup.secretKey)) throw new HostError('This is not an app owner backup.')
+  return backup
+}
+
+const BUILT_FOR_OTHER_KEY =
+  'This backup has another app owner key than the one this app was built with. Shops with this app could not see your changes. Use From GitHub, or the backup that belongs to this app.'
+
+/**
+ * Puts a backup on this phone. Shops made on this phone that the backup does not have are kept (`keepNewShops`), so a
+ * shop added after a wrong new set-up still works once the right key is back.
+ */
+async function applyHostBackup(backup: HostBackup, keepNewShops: boolean): Promise<void> {
   const db = await hostDatabase()
+  const extra = keepNewShops ? await db.getAllAsync<BackupShopRow>('SELECT * FROM shops') : []
+  const inBackup = new Set(backup.shops.flatMap((s) => [s.id, s.activation_code]))
+  const shops = [...backup.shops, ...extra.filter((s) => !inBackup.has(s.id) && !inBackup.has(s.activation_code))]
   await db.withExclusiveTransactionAsync(async (txn) => {
     await txn.runAsync('DELETE FROM meta')
     await txn.runAsync('DELETE FROM plans')
@@ -561,7 +589,7 @@ export async function restoreHostBackup(locked: string, backupPassword: string, 
     for (const p of backup.plans) {
       await txn.runAsync('INSERT INTO plans (code, name, description, features, is_default, updated_at) VALUES (?, ?, ?, ?, ?, ?)', p.code, p.name, p.description, p.features, p.is_default, new Date().toISOString())
     }
-    for (const s of backup.shops) {
+    for (const s of shops) {
       await txn.runAsync(
         `INSERT INTO shops (id, name, contact, phone_code, activation_code, status, check_in_days, active_until, plan_code, features_on, features_off,
            reset_codes, message, removed_at, created_at, updated_at, phones_allowed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -573,10 +601,19 @@ export async function restoreHostBackup(locked: string, backupPassword: string, 
   })
   await SecureStore.setItemAsync(SECRET_KEY, backup.secretKey)
   await SecureStore.setItemAsync(TOKEN_KEY, backup.githubToken)
+  await setMeta('githubBackupError', null)
+  if (extra.length && shops.length > backup.shops.length) await setMeta('pending', true)
+}
+
+/** A new host phone from a backup. The host chooses a new password for this phone. */
+export async function restoreHostBackup(locked: string, backupPassword: string, newPassword: string): Promise<HostKeys> {
+  const backup = await openHostBackup(locked, backupPassword)
+  const built = builtInKeys()
+  if (built && publicKeyOf(backup.secretKey).toLowerCase() !== built.publicKey.toLowerCase()) throw new HostError(BUILT_FOR_OTHER_KEY)
+  await applyHostBackup(backup, false)
   await SecureStore.setItemAsync(PASSWORD_KEY, await hashSecret(newPassword, randomBytes))
   // The GitHub backup starts off after a restore from text: More → Back up host turns it on again.
   await SecureStore.deleteItemAsync(BACKUP_PASSWORD_KEY)
-  await setMeta('githubBackupError', null)
   return hostKeys()
 }
 
@@ -606,17 +643,18 @@ async function backUpToGithub(): Promise<void> {
   if (!password) return
   if (!token) throw new HostError('This phone is not set up as the app owner.')
   const locked = await lockedBackup(password)
+  const { publicKey } = await hostKeys()
   const gistId = await getMeta<string>('backupGistId')
   let written = false
   if (gistId) {
     try {
-      await writeBackupGist(gistId, token, locked)
+      await writeBackupGist(gistId, token, locked, publicKey)
       written = true
     } catch (error) {
       if (!(error instanceof GistError && error.kind === 'not_found')) throw error
     }
   }
-  if (!written) await setMeta('backupGistId', await createBackupGist(token, locked))
+  if (!written) await setMeta('backupGistId', await createBackupGist(token, locked, publicKey))
   await setMeta('lastGithubBackupAt', new Date().toISOString())
   await setMeta('githubBackupError', null)
 }
@@ -661,17 +699,65 @@ export async function turnOffGithubBackup(): Promise<void> {
 }
 
 /**
- * A new or wiped host phone from the newest locked copy on GitHub: the GitHub key finds it, the backup password opens
- * it. The key typed here is kept (it works now; the one in the copy may have been replaced), and the GitHub backup
- * stays on with the same password and gist.
+ * The locked copy on GitHub that belongs to this app: the one with the key the app was built with (an app without
+ * built-in values takes the newest). Copies whose description names the right key are tried first; older copies are
+ * opened to see their key. At most 10 are opened, each takes a moment.
+ */
+async function findHostBackup(token: string, backupPassword: string): Promise<{ id: string; backup: HostBackup }> {
+  const wanted = builtInKeys()?.publicKey.toLowerCase() ?? null
+  const gists = await listBackupGists(token)
+  if (!gists.length) throw new HostError('No app owner backup was found on this GitHub account. Check that the GitHub key is from the same account.')
+  const ordered = wanted
+    ? [...gists.filter((g) => g.keyStart === wanted.slice(0, 16)), ...gists.filter((g) => g.keyStart === null)]
+    : gists
+  let opened = false
+  let lastError: unknown = null
+  for (const gist of ordered.slice(0, 10)) {
+    const locked = await readBackupGist(token, gist.id)
+    if (!locked) continue
+    let backup: HostBackup
+    try {
+      backup = await openHostBackup(locked, backupPassword)
+    } catch (error) {
+      lastError = error
+      continue
+    }
+    opened = true
+    if (!wanted || publicKeyOf(backup.secretKey).toLowerCase() === wanted) return { id: gist.id, backup }
+  }
+  if (opened || !ordered.length) throw new HostError('Your GitHub has app owner backups, but none has the key this app was built with. Use the backup password you had when this app was built, or build a new app with the values in More.')
+  throw lastError instanceof Error ? lastError : new HostError('The backup could not be opened.')
+}
+
+/**
+ * A new or wiped host phone from its locked copy on GitHub: the GitHub key finds it, the backup password opens it.
+ * The key typed here is kept (it works now; the one in the copy may have been replaced), and the GitHub backup stays
+ * on with the same password and gist.
  */
 export async function restoreFromGithub(githubToken: string, backupPassword: string, newPassword: string): Promise<HostKeys> {
   const token = githubToken.trim()
-  const found = await findBackupGist(token)
-  if (!found) throw new HostError('No app owner backup was found on this GitHub account. Check that the GitHub key is from the same account.')
-  const keys = await restoreHostBackup(found.locked, backupPassword, newPassword)
+  const found = await findHostBackup(token, backupPassword)
+  await applyHostBackup(found.backup, false)
+  await SecureStore.setItemAsync(PASSWORD_KEY, await hashSecret(newPassword, randomBytes))
   await SecureStore.setItemAsync(TOKEN_KEY, token)
   await SecureStore.setItemAsync(BACKUP_PASSWORD_KEY, backupPassword)
   await setMeta('backupGistId', found.id)
-  return keys
+  return hostKeys()
+}
+
+/**
+ * Fixes a phone whose owner key is not the one this app was built with (a new set-up after the app was reinstalled):
+ * brings back the matching copy from GitHub with the GitHub key already on this phone, keeps this phone's password
+ * and any shops added here, then publishes so those shops' codes work.
+ */
+export async function bringBackAppKey(backupPassword: string): Promise<void> {
+  const token = await SecureStore.getItemAsync(TOKEN_KEY)
+  if (!token) throw new HostError('This phone is not set up as the app owner.')
+  if (!backupPassword) throw new HostError('Type your backup password.')
+  const found = await findHostBackup(token, backupPassword)
+  await applyHostBackup(found.backup, true)
+  await SecureStore.setItemAsync(TOKEN_KEY, token)
+  await SecureStore.setItemAsync(BACKUP_PASSWORD_KEY, backupPassword)
+  await setMeta('backupGistId', found.id)
+  await publishNow()
 }

@@ -32,6 +32,7 @@ import { TestOnlyShopCard } from '../testOnly'
 import { CodeBox, Page } from '../widgets'
 import { ShopRoleScreen, ShopRolesScreen, ShopUserScreen, ShopUsersScreen } from './AdminScreens'
 import { BACKUP_REMINDER_DAYS, isOwner, lastBackupAt } from './backup'
+import { OwnerEmailCard } from './EmailCards'
 import { setEngineActor } from './engine'
 import type { WaitingProduct } from './engine/catalog'
 import { shrinkOldPicturesOnce } from './shrinkPictures'
@@ -268,6 +269,8 @@ function ShopMoreScreen() {
         {!main ? <Row label={t('This phone')} value={place === 'live' ? t('Staff phone, live over Wi-Fi') : t('Staff phone, syncs later')} /> : null}
         <ListItem title={t('Change password')} right="›" onPress={() => navigation.navigate('ShopChangePassword')} />
       </Card>
+
+      {main && session.user ? <OwnerEmailCard userId={session.user.id} /> : null}
 
       {place === 'sync' ? (
         <Card>
