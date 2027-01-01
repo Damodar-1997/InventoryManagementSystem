@@ -7,7 +7,7 @@ import * as SQLite from 'expo-sqlite'
  */
 let opening: Promise<SQLite.SQLiteDatabase> | null = null
 
-const SCHEMA_VERSION = 4
+const SCHEMA_VERSION = 5
 
 /**
  * What a sync carries (design 11 §5.2), by entity: the table, its key column, and the columns that count as a change.
@@ -22,7 +22,7 @@ export const SYNC_TABLES: { table: string; entity: string; key: string; columns?
   // The balance is worked out again after a sync, so posting a bill does not count as a change of the customer.
   { table: 'customers', entity: 'customer', key: 'id', columns: ['code', 'name', 'phone', 'email', 'gstin', 'state_code', 'address_line1', 'address_line2', 'city', 'postal_code', 'customer_type', 'opening_paise', 'credit_limit_paise', 'is_active'] },
   // The lock after wrong passwords stays on each phone.
-  { table: 'users', entity: 'user', key: 'id', columns: ['user_name', 'full_name', 'password_hash', 'is_active', 'must_change_password', 'language'] },
+  { table: 'users', entity: 'user', key: 'id', columns: ['user_name', 'full_name', 'password_hash', 'is_active', 'must_change_password', 'language', 'email'] },
   { table: 'user_roles', entity: 'user', key: 'user_id', deletes: true },
   { table: 'user_permissions', entity: 'user', key: 'user_id', deletes: true },
   { table: 'roles', entity: 'role', key: 'id' },
@@ -288,7 +288,8 @@ export function shopDatabase(): Promise<SQLite.SQLiteDatabase> {
           locked_until TEXT,
           last_sign_in_at TEXT,
           created_at TEXT NOT NULL,
-          updated_at TEXT NOT NULL
+          updated_at TEXT NOT NULL,
+          email TEXT
         );
         CREATE TABLE IF NOT EXISTS roles (
           id TEXT PRIMARY KEY NOT NULL,
@@ -340,6 +341,16 @@ export function shopDatabase(): Promise<SQLite.SQLiteDatabase> {
           for (const code of ['shop.package.export', 'shop.package.import']) codes.add(code)
           await txn.runAsync('UPDATE roles SET permissions = ? WHERE id = ?', JSON.stringify([...codes]), role.id)
         }
+        await txn.execAsync('PRAGMA user_version = 4;')
+      })
+    }
+    if (version < 5) {
+      // An e-mail for each person (ADR 0030): for Forgot password and the welcome e-mail. Its change must sync too.
+      await db.withExclusiveTransactionAsync(async (txn) => {
+        const has = await txn.getAllAsync<{ name: string }>('PRAGMA table_info(users)')
+        if (!has.some((c) => c.name === 'email')) await txn.execAsync('ALTER TABLE users ADD COLUMN email TEXT;')
+        await txn.execAsync('DROP TRIGGER IF EXISTS sync_users_user_update;')
+        await txn.execAsync(syncTriggers())
         await txn.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION};`)
       })
     }

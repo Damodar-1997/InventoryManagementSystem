@@ -8,6 +8,7 @@ import { sheet, space } from '../../../theme'
 import { Button, Card, ErrorBox, Muted, Notice, Row, Screen, Title } from '../../../ui'
 import { useLicence } from '../licenceContext'
 import { pickTextFile } from './files'
+import { internetSyncAvailable, internetSyncSetting, internetSyncStatus, syncOverInternet } from './internetSync'
 import { linkAvailable } from './link'
 import { syncRole } from './role'
 import { daysSince, makeSyncFile, openReplyFile, syncDirect, type SyncDone } from './staffPhone'
@@ -40,22 +41,28 @@ export function SyncScreen() {
   const licence = useLicence()
   const queryClient = useQueryClient()
   const role = useQuery({ queryKey: ['shop', 'syncRole'], queryFn: syncRole })
-  const [busy, setBusy] = useState<'direct' | 'file' | 'reply' | null>(null)
+  const net = useQuery({ queryKey: ['shop', 'internetSync'], queryFn: async () => ({ on: (await internetSyncSetting()).on, status: await internetSyncStatus() }), refetchInterval: 30_000 })
+  const [busy, setBusy] = useState<'internet' | 'direct' | 'file' | 'reply' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<SyncDone | null>(null)
   const [fileSent, setFileSent] = useState(false)
+  const [sentOnly, setSentOnly] = useState(false)
 
   // Back from scanning the owner's phone again: its new address is saved.
   const { refetch } = role
+  const { refetch: refetchNet } = net
   useFocusEffect(
     useCallback(() => {
       void refetch()
-    }, [refetch]),
+      void refetchNet()
+    }, [refetch, refetchNet]),
   )
 
-  const run = async (which: 'direct' | 'file' | 'reply', work: () => Promise<SyncDone | null>) => {
+  const run = async (which: 'internet' | 'direct' | 'file' | 'reply', work: () => Promise<SyncDone | null>) => {
     setBusy(which)
     setError(null)
+    setDone(null)
+    setSentOnly(false)
     try {
       const result = await work()
       if (result) {
@@ -67,6 +74,7 @@ export function SyncScreen() {
       setError(e instanceof Error ? t(e.message) : String(e))
     } finally {
       setBusy(null)
+      void refetchNet()
     }
   }
 
@@ -79,6 +87,35 @@ export function SyncScreen() {
         {r ? <Row label={t('Bill numbers')} value={`${r.series}/…`} /> : null}
         <Muted>{t('Sends this phone’s bills, payments, customers and new products; brings the new prices, products, stock and users.')}</Muted>
       </Card>
+      <ErrorBox message={error} />
+
+      {internetSyncAvailable() ? (
+        <Card>
+          <Title>{t('Over the internet')}</Title>
+          {net.data?.on === false ? (
+            <Muted>{t('The owner has switched this off. Use Wi-Fi or a file.')}</Muted>
+          ) : (
+            <>
+              <Muted>{t('From anywhere, on Wi-Fi or mobile data. It happens by itself every few minutes while the app is open. The owner’s phone must be online too.')}</Muted>
+              <Row label={t('Last checked')} value={net.data?.status.at ? formatDateTime(net.data.status.at) : t('Not yet')} />
+              {net.data?.status.error && busy !== 'internet' ? <Notice tone="warning" message={t(net.data.status.error)} /> : null}
+              <Button
+                label={t('Sync now')}
+                busy={busy === 'internet'}
+                disabled={busy !== null}
+                onPress={() =>
+                  void run('internet', async () => {
+                    const result = await syncOverInternet(true)
+                    if (!result.done) setSentOnly(true)
+                    return result.done
+                  })
+                }
+              />
+              {sentOnly && !done ? <Muted>{t('Sent. The owner’s phone takes it when it is online, and its answer comes back by itself.')}</Muted> : null}
+            </>
+          )}
+        </Card>
+      ) : null}
 
       <Card>
         <Title>{t('Over Wi-Fi')}</Title>
@@ -119,7 +156,6 @@ export function SyncScreen() {
         />
       </Card>
 
-      <ErrorBox message={error} />
       {done ? (
         <>
           <Notice tone="success" message={t('Synced.')} />

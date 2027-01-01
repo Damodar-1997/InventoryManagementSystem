@@ -8,7 +8,7 @@ import { CodeBox, Page, TextLink } from '../widgets'
 import { formatRecoveryCode, MIN_PASSWORD, ownerUserName, passwordProblem, resetOwnerWithHostCode, resetOwnerWithRecoveryCode, setUpShop, type SetUpInput } from './identity'
 import { useLicence } from './licenceContext'
 import { DriveRestoreCard } from './DriveCards'
-import { emailCodesReady, ownerEmail, resetOwnerWithEmailCode, sendResetCode } from './emailCode'
+import { emailCodesReady, ownerEmail, resetOwnerWithEmailCode, resetPersonWithEmailCode, sendPersonResetCode, sendResetCode } from './emailCode'
 import { ImportPackageCard } from './PackageScreens'
 import { RestoreCard } from './ReportsBackupScreens'
 import { useShopSession } from './sessionContext'
@@ -174,6 +174,22 @@ export function ShopSignInScreen() {
   const [error, setError] = useState<string | null>(null)
   const [forgot, setForgot] = useState(false)
   const [done, setDone] = useState<string | null>(null)
+  const [forgotMine, setForgotMine] = useState(false)
+
+  if (forgotMine) {
+    return (
+      <ForgotMyPassword
+        initialUserName={userName}
+        onCancel={() => setForgotMine(false)}
+        onDone={(message, name) => {
+          setDone(message)
+          setUserName(name)
+          setPassword('')
+          setForgotMine(false)
+        }}
+      />
+    )
+  }
 
   if (forgot) {
     return (
@@ -213,10 +229,79 @@ export function ShopSignInScreen() {
           }}
         />
         <TextLink label={t('Forgot password?')} onPress={() => setForgot(true)} />
-        <Muted>{t('Staff: ask the shop owner to set a new password for you.')}</Muted>
+        {emailCodesReady() ? (
+          <TextLink label={t('Staff: forgot your password? Get a code by e-mail')} onPress={() => setForgotMine(true)} />
+        ) : (
+          <Muted>{t('Staff: ask the shop owner to set a new password for you.')}</Muted>
+        )}
       </Card>
       <SwitchCard />
       <TestOnlyShopCard />
+    </Page>
+  )
+}
+
+/** Forgot password for anyone whose owner saved their e-mail (ADR 0030): a code to their own address. */
+function ForgotMyPassword({ initialUserName, onCancel, onDone }: { initialUserName: string; onCancel: () => void; onDone: (message: string, userName: string) => void }) {
+  const t = useT()
+  const language = useLanguage()
+  const [userName, setUserName] = useState(initialUserName)
+  const [sentTo, setSentTo] = useState<string | null>(null)
+  const [code, setCode] = useState('')
+  const [password, setPassword] = useState('')
+  const [again, setAgain] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function run(work: () => Promise<void>) {
+    setBusy(true)
+    setError(null)
+    try {
+      await work()
+    } catch (e) {
+      setError(e instanceof Error ? t(e.message) : String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const sendCode = () =>
+    run(async () => {
+      setSentTo(await sendPersonResetCode(userName, language))
+      setCode('')
+    })
+
+  const submit = () =>
+    run(async () => {
+      if (passwordProblem(password)) throw new Error(t('Use at least {n} characters.', { n: MIN_PASSWORD }))
+      if (password !== again) throw new Error(t('The two passwords are not the same.'))
+      await resetPersonWithEmailCode(userName, code, password)
+      onDone(t('Your password is changed. Sign in with your new password.'), userName.trim())
+    })
+
+  return (
+    <Page title={t('Forgot your password')} subtitle={t('A 6-digit code comes to your e-mail. It works once, for 10 minutes. Internet is needed.')}>
+      <Card>
+        <Field label={t('User name')} value={userName} onChangeText={setUserName} autoCapitalize="none" autoCorrect={false} editable={!sentTo} />
+        {sentTo ? (
+          <>
+            <Notice message={t('We sent a code to {email}. Check your Spam folder too.', { email: sentTo })} />
+            <Field label={t('Code from the e-mail')} value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} />
+            <Field label={t('New password')} value={password} onChangeText={setPassword} secureTextEntry hint={t('At least {n} characters.', { n: MIN_PASSWORD })} />
+            <Field label={t('New password again')} value={again} onChangeText={setAgain} secureTextEntry />
+            <ErrorBox message={error} />
+            <Button label={t('Set new password')} busy={busy} onPress={() => void submit()} />
+            <Button label={t('Send code again')} variant="outline" disabled={busy} onPress={() => void sendCode()} />
+          </>
+        ) : (
+          <>
+            <ErrorBox message={error} />
+            <Button label={t('Send code')} busy={busy} disabled={!userName.trim()} onPress={() => void sendCode()} />
+          </>
+        )}
+        <Muted>{t('No e-mail saved? Ask the shop owner to set a new password for you.')}</Muted>
+        <TextLink label={t('Back to sign in')} onPress={onCancel} />
+      </Card>
     </Page>
   )
 }

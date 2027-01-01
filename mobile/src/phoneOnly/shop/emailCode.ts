@@ -1,7 +1,7 @@
 import { hashSecret, verifySecret } from '@ims/shared/licence'
 import { mailUrl, randomBytes } from '../platform'
 import { getShopMeta, setShopMeta, shopDatabase } from './db'
-import { passwordProblem, ShopError } from './identity'
+import { passwordProblem, ShopError, shopBusiness } from './identity'
 import { savedActivationCode } from './licence'
 import { uuidv7 } from '../../ids'
 
@@ -26,6 +26,8 @@ interface PendingCode {
   purpose: 'verify' | 'reset'
   expiresAt: string
   tries: number
+  /** A person's own reset (ADR 0030); none for the Owner's saved e-mail (ADR 0028). */
+  userId?: string
 }
 
 /** Whether this app can send e-mail codes at all (the mail helper is set in app.json). */
@@ -57,12 +59,19 @@ function sixDigits(): string {
   }
 }
 
-async function send(purpose: PendingCode['purpose'], email: string, lang: string): Promise<void> {
+async function send(purpose: PendingCode['purpose'], email: string, lang: string, userId?: string): Promise<void> {
+  const code = sixDigits()
+  await post({ to: email, code, purpose, lang })
+  const pending: PendingCode = { hash: await hashSecret(code, randomBytes), email, purpose, expiresAt: new Date(Date.now() + CODE_MINUTES * 60_000).toISOString(), tries: 0, userId }
+  await setShopMeta('emailCode', pending)
+}
+
+/** Asks the mail helper to send one of its fixed e-mails. */
+async function post(body: Record<string, unknown>): Promise<void> {
   const url = mailUrl()
   if (!url) throw new ShopError('E-mail codes are not set up in this app. Ask the app owner.')
   const activationCode = await savedActivationCode()
   if (!activationCode) throw new ShopError('This phone is not activated.')
-  const code = sixDigits()
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), TIMEOUT)
   let response: Response
@@ -70,7 +79,7 @@ async function send(purpose: PendingCode['purpose'], email: string, lang: string
     response = await fetch(`${url}/send-code`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ activationCode, to: email, code, purpose, lang }),
+      body: JSON.stringify({ activationCode, ...body }),
       signal: controller.signal,
     })
   } catch {
@@ -82,8 +91,6 @@ async function send(purpose: PendingCode['purpose'], email: string, lang: string
   if (response.status === 403) throw new ShopError('This shop’s licence was not found. Ask the app owner.')
   if (response.status === 400) throw new ShopError('Check the e-mail address.')
   if (!response.ok) throw new ShopError('The e-mail could not be sent. Try again later.')
-  const pending: PendingCode = { hash: await hashSecret(code, randomBytes), email, purpose, expiresAt: new Date(Date.now() + CODE_MINUTES * 60_000).toISOString(), tries: 0 }
-  await setShopMeta('emailCode', pending)
 }
 
 /** Checks a typed code against the last one sent for this purpose. Wrong tries are counted; the 5th ends the code. */
@@ -147,7 +154,7 @@ export async function resetOwnerWithEmailCode(code: string, newPassword: string)
   const pending = await checkCode('reset', code)
   const saved = await ownerEmail()
   // The code went to the address saved then; if the address was changed since, it does not count.
-  if (!saved || saved.email !== pending.email) throw new ShopError('Tap Send code first.')
+  if (!saved || saved.email !== pending.email || pending.userId) throw new ShopError('Tap Send code first.')
   const db = await shopDatabase()
   const id = await getShopMeta<string>('ownerUserId')
   if (!id) throw new ShopError('This shop is not set up.')
@@ -156,4 +163,53 @@ export async function resetOwnerWithEmailCode(code: string, newPassword: string)
     await hashSecret(newPassword, randomBytes), new Date().toISOString(), id,
   )
   await audit('owner.password_reset', id, { by: 'email_code' })
+}
+
+// ---- Each person's own e-mail (ADR 0030) ----
+
+interface PersonRow {
+  id: string
+  email: string | null
+  is_active: number
+}
+
+const NO_PERSON_EMAIL = 'No e-mail is saved for this user name. Ask the shop owner to set a new password.'
+
+async function personByName(userName: string): Promise<PersonRow> {
+  const row = await (await shopDatabase()).getFirstAsync<PersonRow>('SELECT id, email, is_active FROM users WHERE user_name = ?', userName.trim())
+  // Unknown, switched off or no e-mail: the same answer, so the screen does not tell which user names exist.
+  if (!row || row.is_active !== 1 || !row.email) throw new ShopError(NO_PERSON_EMAIL)
+  return row
+}
+
+/** Forgot password for anyone with an e-mail: a code to their own address. Returns the masked address. */
+export async function sendPersonResetCode(userName: string, lang: string): Promise<string> {
+  if (!userName.trim()) throw new ShopError('Type your user name.')
+  const person = await personByName(userName)
+  await send('reset', person.email!, lang, person.id)
+  return maskEmail(person.email!)
+}
+
+export async function resetPersonWithEmailCode(userName: string, code: string, newPassword: string): Promise<void> {
+  const problem = passwordProblem(newPassword)
+  if (problem) throw new ShopError(problem)
+  const person = await personByName(userName)
+  const pending = await checkCode('reset', code)
+  // The code is for this person and the address they had then.
+  if (pending.userId !== person.id || pending.email !== person.email) throw new ShopError('Tap Send code first.')
+  await (await shopDatabase()).runAsync(
+    'UPDATE users SET password_hash = ?, must_change_password = 0, failed_sign_ins = 0, locked_until = NULL, updated_at = ? WHERE id = ?',
+    await hashSecret(newPassword, randomBytes), new Date().toISOString(), person.id,
+  )
+  await audit('user.password_reset', person.id, { by: 'email_code' })
+}
+
+/**
+ * The welcome e-mail for a new person: the shop's name, their user name and, when they may sign in on their own phone,
+ * the Shop code. Never the password. Returns the masked address.
+ */
+export async function sendWelcome(person: { email: string; userName: string }, lang: string, shopCode: string | null): Promise<string> {
+  const business = await shopBusiness()
+  await post({ to: person.email, purpose: 'welcome', lang, shopName: business?.displayName ?? '', userName: person.userName, shopCode: shopCode ?? '' })
+  return maskEmail(person.email)
 }

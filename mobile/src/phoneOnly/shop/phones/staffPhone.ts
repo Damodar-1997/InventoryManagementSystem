@@ -1,6 +1,6 @@
-import { emptyLicenceMemory, LicenceError, readPairingQr, sealMessage, unlockWithPassword } from '@ims/shared/licence'
+import { emptyLicenceMemory, fromUtf8, joinSecrets, LicenceError, normalizeShopCode, openWithKey, readPairingQr, sealMessage, unlockWithPassword } from '@ims/shared/licence'
 import * as SecureStore from 'expo-secure-store'
-import { randomBytes } from '../../platform'
+import { mailUrl, randomBytes } from '../../platform'
 import { deleteShopDatabase, shopDatabase } from '../db'
 import { ShopError } from '../identity'
 import { licenceMemory, saveLicenceMemory } from '../licence'
@@ -77,9 +77,55 @@ export async function joinWithFile(text: string, code: string): Promise<'shop' |
   return setUpFrom(JSON.parse(json) as JoinAnswer)
 }
 
+/**
+ * Staff sign-in with a Shop code (ADR 0029): the package the owner's phone left on the app owner's helper, opened with
+ * this person's password. Needs the internet once. Returns the app mode to switch to.
+ */
+export async function joinWithShopCode(shopCode: string, userName: string, password: string): Promise<'shop' | 'live'> {
+  const url = mailUrl()
+  if (!url) throw new ShopError('Staff sign-in is not set up in this app. Ask the app owner.')
+  const code = normalizeShopCode(shopCode)
+  if (code.length !== 6) throw new ShopError('A Shop code has 6 letters and numbers, like 7KQ-2M9.')
+  if (!userName.trim() || !password) throw new ShopError('Type your user name and password.')
+  const secrets = await joinSecrets(password, code, userName)
+  let status: number
+  let body: { wrapped?: string; package?: string; until?: string } = {}
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 120_000)
+  try {
+    const response = await fetch(`${url}/join/take`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ shopCode: code, userKey: secrets.userKey, proof: secrets.proof }),
+      signal: controller.signal,
+    })
+    status = response.status
+    try {
+      body = (await response.json()) as typeof body
+    } catch {
+      // The status says enough.
+    }
+  } catch {
+    throw new ShopError('No internet. Connect to the internet and try again.')
+  } finally {
+    clearTimeout(timer)
+  }
+  if (status === 429) throw new ShopError('Too many wrong tries. Wait 15 minutes and try again.')
+  if (status === 403) throw new ShopError('The Shop code, user name or password is wrong, or the owner has not let you sign in on your own phone. Ask the owner.')
+  if (status !== 200 || !body.wrapped || !body.package) throw new ShopError('The helper did not answer. Try again in a few minutes.')
+  let join: JoinAnswer
+  try {
+    const packageKey = openWithKey(body.wrapped, secrets.wrapKey)
+    join = JSON.parse(fromUtf8(openWithKey(body.package, packageKey))) as JoinAnswer
+  } catch {
+    throw new ShopError('This sign-in could not be opened. Ask the owner to reset your password again.')
+  }
+  return setUpFrom(join)
+}
+
 // ---- Syncing (sync phones) ----
 
-async function syncPackageFor(role: SyncRole): Promise<SyncPackage> {
+export async function syncPackageFor(role: SyncRole): Promise<SyncPackage> {
   return buildPackage(await shopDatabase(), { from: role.id, to: 'main', since: role.sentUpto, ack: role.receivedUpto })
 }
 
@@ -98,7 +144,7 @@ export interface SyncDone {
 }
 
 /** Merges the main phone's reply on this phone. */
-async function takeReply(role: SyncRole, reply: SyncPackage): Promise<SyncReport> {
+export async function takeReply(role: SyncRole, reply: SyncPackage): Promise<SyncReport> {
   if (reply.from !== 'main') throw new ShopError('This reply is not from the owner’s phone.')
   const received = await applyPackage(await shopDatabase(), reply, 'main')
   const own = await licenceMemory()

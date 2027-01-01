@@ -105,6 +105,8 @@
 44q. [Export or import the whole shop (package)](#44q-export-or-import-the-whole-shop-package)
 44r. [Make Google Drive backup work in the app (app owner, one time)](#44r-make-google-drive-backup-work-in-the-app-app-owner-one-time)
 44s. [Make e-mail codes work in the app (app owner, one time)](#44s-make-e-mail-codes-work-in-the-app-app-owner-one-time)
+44t. [Staff sign-in on their own phone (shop owner and staff)](#44t-staff-sign-in-on-their-own-phone-shop-owner-and-staff)
+44u. [Sync over the internet (shop owner and staff)](#44u-sync-over-the-internet-shop-owner-and-staff)
 
 **Part J: Help**
 45. [Problems and solutions](#45-problems-and-solutions)
@@ -962,6 +964,15 @@ The **app owner** (the person who gives the app to shops) switches each shop on 
 > phone**. Someone who sees your e-mail but does not have your phone cannot use it. Someone who has your phone but
 > not your e-mail cannot get the code.
 
+**Staff who forgot their password:**
+1. On the sign-in screen tap **Staff: forgot your password? Get a code by e-mail**.
+2. Type your **user name**. Tap **Send code**.
+3. Open your e-mail. Type the 6-digit code from **SIMS**.
+4. Type a **New password** two times. Tap **Set new password**.
+
+> This works only if the owner saved your e-mail ([step 44i](#44i-add-staff-and-give-them-roles-shop)). No e-mail?
+> Ask the owner to **Reset password** for you.
+
 ## 44d. Become the app owner (app owner, once)
 
 You need a free GitHub account.
@@ -1117,9 +1128,16 @@ you can also tap **+ New category** under **Category**.
 
 1. **More** → **Users and roles** → **+ Add user**.
 2. Type the **Full name**, a **User name** and a **Temporary password**.
-3. Tick the **Roles**, for example **Billing Operator** for a cashier.
-4. Tap **Add user**. Tell the person the user name and the temporary password.
-5. When they first sign in, they choose their own password.
+3. If the person has an e-mail, type it in **E-mail (optional)**.
+4. Tick the **Roles**, for example **Billing Operator** for a cashier.
+5. Tap **Add user**. Tell the person the user name and the temporary password.
+6. When they first sign in, they choose their own password.
+
+**With an e-mail:**
+- The person gets a **welcome e-mail** with the shop name, their **user name** and (if they may sign in on their own
+  phone) the **Shop code**. The e-mail **never has the password**. You tell the password in person.
+- If they forget their password, they get a code by e-mail themselves ([step 44c](#44c-the-owner-forgot-the-password-shop)).
+- Add or change the e-mail later on the person's page, card **E-mail**. **Send welcome e-mail** sends it again.
 
 **Other things on a person's page:** **Reset password**, **Unlock** (after too many wrong passwords), **Switch off**
 (they cannot sign in; nothing is deleted), **Roles**, and **Extra permissions** (allow or block one thing for one
@@ -1220,6 +1238,8 @@ To allow them, open the shop's page (tab **Shops**):
    **Join the shop**.
 6. Staff sign in with their own user name and password. Add users first ([step 44i](#44i-add-staff-and-give-them-roles-shop)).
 
+> Easier, with internet: let staff sign in on their own phone with the **Shop code** ([step 44t](#44t-staff-sign-in-on-their-own-phone-shop-owner-and-staff)).
+
 > Both phones must be on the **same Wi-Fi**, or the staff phone on the owner's **hotspot**. No internet is needed.
 
 **Remove a staff phone:** **More** → **Phones** → the phone → **Remove**. Sync it first: bills on it that were never
@@ -1240,6 +1260,8 @@ code under **This phone's address** on the owner's **Phones** page.
 ## 44p. Sync a staff phone (staff and shop owner)
 
 Sync every day. Home shows a yellow reminder after 2 days.
+
+**Over the internet (from anywhere, by itself):** see [step 44u](#44u-sync-over-the-internet-shop-owner-and-staff).
 
 **Over Wi-Fi (fastest):**
 1. Both phones on the same Wi-Fi (or the owner's hotspot). The shop app is open on the owner's phone.
@@ -1338,6 +1360,75 @@ you do this one time. It is free. Until then the e-mail card and **E-mail code**
 
 > The Brevo key stays only in Cloudflare, never in the app. Only real shops (with a working activation code) can ask
 > for an e-mail, and each shop can get at most 10 e-mails a day.
+
+**Staff sign-in with the Shop code ([step 44t](#44t-staff-sign-in-on-their-own-phone-shop-owner-and-staff))**, staff
+e-mail codes and the **welcome e-mail** use the same helper. When the app gets a new helper file, paste the new
+**deploy/mail-worker/worker.js** again (step 2.3) and tap **Deploy**. Nothing else is needed: it keeps the staff packages in **LIMITS**. To check, open
+**https://sims-mail.your-name.workers.dev/check**: **staffSignIn** must say **true**.
+
+**Internet sync ([step 44u](#44u-sync-over-the-internet-shop-owner-and-staff))** needs one more thing, one time:
+1. Cloudflare → **Storage & Databases** → **D1 SQL database** → **Create**. Name: **sims-sync**. Tap **Create**.
+2. Back in the worker → **Settings** → **Bindings** → **Add** → **D1 database**. Variable name: **SYNC**. Choose
+   **sims-sync**. Tap **Deploy**.
+3. Open **https://sims-mail.your-name.workers.dev/check**: **internetSync** must say **true**.
+
+## 44t. Staff sign-in on their own phone (shop owner and staff)
+
+Staff can use the shop on **their own phone**, with the user name and password you made for them. They do not need a
+QR code or a file. You and they need the **internet once**.
+
+The shop needs **More phones: work alone, sync later** and a free place in **Phones allowed** (ask the app owner,
+[step 44m](#44m-more-phones-in-one-shop-app-owner)).
+
+**On the owner's phone:**
+1. **More** → **Users** → **+ Add user**. Type the name, a **user name** and a **temporary password**.
+2. Keep **Let them sign in on their own phone** ticked. Choose the roles. Tap **Add user**.
+3. The app shows the **Shop code**, like **7KQ-2M9**. Tell the person the **Shop code**, their **user name** and the
+   **temporary password**. Tell the password in person.
+
+> You can see the Shop code any time in **More** → **Phones**. All staff of your shop use the same Shop code.
+
+**On the staff phone:**
+1. Install the app. Open it → **No server? Use on this phone only** → **Staff sign-in**.
+2. Type the **Shop code**, the **user name** and the **password**. Tap **Sign in**.
+3. Sign in once more with the same user name and password. Choose your own new password.
+4. Now the phone works alone. It syncs over the internet by itself ([step 44u](#44u-sync-over-the-internet-shop-owner-and-staff)),
+   or over Wi-Fi or by file ([step 44p](#44p-sync-a-staff-phone-staff-and-shop-owner)).
+
+**Good to know:**
+- It works **once**, for **30 days**. A new phone, or more than 30 days? Owner: **More** → **Users** → the person →
+  **Reset password**, tick **Let them sign in on their own phone**, and tap **Set temporary password**.
+- After **5 wrong tries**, the staff person waits **15 minutes**.
+- Each staff phone takes one place in **Phones allowed**. It shows in **More** → **Phones**.
+- **Switch off** a person, or **Remove** their phone, and the waiting sign-in is deleted.
+- The password is never sent. The shop copy is locked with it, so the helper cannot open it.
+
+## 44u. Sync over the internet (shop owner and staff)
+
+A staff phone that **works alone** can sync **from anywhere**, on Wi-Fi or mobile data. Nobody sends files.
+The app owner must switch it on once ([step 44s](#44s-make-e-mail-codes-work-in-the-app-app-owner-one-time)).
+
+**It happens by itself:**
+- While the app is open: about **every minute** when something changed, and **every 5 minutes** when nothing did.
+- When you open the app again.
+- Sometimes while the app is closed (the phone decides when).
+
+**What it needs:** both phones go online at some time. The owner's phone must have the **shop app open** (or
+opened later). Staff changes wait safely until then. Nothing is lost when a phone is off.
+
+**Owner:** **More** → **Phones** → **Sync over the internet**.
+- The switch turns it on or off for all staff phones. It is on by itself.
+- **Last checked** and **Last change** show that it works.
+- **Sync now** checks at once and shows what came in.
+
+**Staff:** **More** → **Sync with owner's phone** → **Over the internet** → **Sync now** (or just wait).
+If it says **Sent**, the owner's phone takes it when it is online, and the answer comes by itself.
+
+**Good to know:**
+- It sends only the changes, so it uses very little data. New product pictures use more.
+- Everything is locked with the phone's own key. The helper cannot read it.
+- **Sync over Wi-Fi** and **Sync by file** still work, for places with no internet ([step 44p](#44p-sync-a-staff-phone-staff-and-shop-owner)).
+- After a sync, still look at **Below zero** and **Over their credit limit**, like after any sync.
 
 ---
 

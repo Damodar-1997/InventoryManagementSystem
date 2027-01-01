@@ -18,6 +18,7 @@ import type * as SQLite from 'expo-sqlite'
 import { uuidv7 } from '../../ids'
 import { randomBytes } from '../platform'
 import { getShopMeta, setShopMeta, shopDatabase } from './db'
+import { isEmail } from './emailCode'
 import { passwordProblem, ShopError, shopBusiness, type ShopBusiness } from './identity'
 
 /**
@@ -175,6 +176,15 @@ interface UserRow {
   locked_until: string | null
   last_sign_in_at: string | null
   created_at: string
+  email: string | null
+}
+
+/** An e-mail typed by the owner (ADR 0030): empty is none; otherwise it must look like an address. */
+function cleanEmail(value: string | null | undefined): string | null {
+  const email = (value ?? '').trim().toLowerCase()
+  if (!email) return null
+  if (!isEmail(email)) throw new ShopError('Check the e-mail address.')
+  return email
 }
 
 async function rolesOf(db: SQLite.SQLiteDatabase, userId: string) {
@@ -189,7 +199,7 @@ function summaryOf(row: UserRow, roles: string[]): UserSummary {
     id: row.id,
     fullName: row.full_name,
     userName: row.user_name,
-    email: null,
+    email: row.email ?? null,
     isActive: row.is_active === 1,
     mustChangePassword: row.must_change_password === 1,
     isLockedOut: !!row.locked_until && Date.parse(row.locked_until) > Date.now(),
@@ -268,6 +278,7 @@ export async function createUser(actor: MeContext, request: CreateUserRequest): 
   if (!USER_NAME.test(userName)) throw new ShopError('A user name has 3 to 50 letters, numbers, dots, dashes or @, with no spaces.')
   const problem = passwordProblem(request.temporaryPassword)
   if (problem) throw new ShopError(problem)
+  const email = cleanEmail(request.email)
   const db = await shopDatabase()
   if (await db.getFirstAsync('SELECT id FROM users WHERE user_name = ?', userName)) throw new ShopError(`The user name ${userName} is taken.`)
   const roles = await rolesToGive(db, actor, request.roles)
@@ -277,8 +288,8 @@ export async function createUser(actor: MeContext, request: CreateUserRequest): 
   const hash = await hashSecret(request.temporaryPassword, randomBytes)
   await db.withExclusiveTransactionAsync(async (txn) => {
     await txn.runAsync(
-      'INSERT INTO users (id, user_name, full_name, password_hash, must_change_password, created_at, updated_at) VALUES (?, ?, ?, ?, 1, ?, ?)',
-      id, userName, fullName, hash, now, now,
+      'INSERT INTO users (id, user_name, full_name, password_hash, must_change_password, email, created_at, updated_at) VALUES (?, ?, ?, ?, 1, ?, ?, ?)',
+      id, userName, fullName, hash, email, now, now,
     )
     for (const role of roles) await txn.runAsync('INSERT INTO user_roles (user_id, role_id) VALUES (?, ?)', id, role.id)
     await audit(txn, actor, 'user.created', { userName, roles: roles.map((r) => r.code) })
@@ -333,6 +344,19 @@ export async function setUserActive(actor: MeContext, userId: string, active: bo
   }
   await db.runAsync('UPDATE users SET is_active = ?, updated_at = ? WHERE id = ?', active ? 1 : 0, new Date().toISOString(), userId)
   await audit(db, actor, active ? 'user.activated' : 'user.deactivated', { userId })
+  return getUser(actor, userId)
+}
+
+/**
+ * A person's e-mail (ADR 0030), for Forgot password codes and the welcome e-mail. Anyone who manages users may set it
+ * for others; everyone may set their own.
+ */
+export async function setUserEmail(actor: MeContext, userId: string, value: string | null): Promise<UserDetail> {
+  if (actor.user.id !== userId) requirePermission(actor, 'users.manage')
+  const email = cleanEmail(value)
+  const db = await shopDatabase()
+  await db.runAsync('UPDATE users SET email = ?, updated_at = ? WHERE id = ?', email, new Date().toISOString(), userId)
+  await audit(db, actor, 'user.email_changed', { userId, hasEmail: email !== null })
   return getUser(actor, userId)
 }
 

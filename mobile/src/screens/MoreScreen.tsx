@@ -4,7 +4,7 @@ import { Alert } from 'react-native'
 import { useAuth, useMe, useOfflineSession } from '../authContext'
 import { apiBaseUrl } from '../config'
 import { useSyncState } from '../offline/sync'
-import { Button, Card, ListItem, Muted, Row, Screen, Title } from '../ui'
+import { Button, Card, CopyRow, ListItem, Muted, Row, Screen, Title } from '../ui'
 import { useT } from '../i18n'
 import { LanguageChooser } from '../LanguageChooser'
 import { LookSettings } from '../LookSettings'
@@ -27,7 +27,7 @@ export function MoreScreen() {
         <Title>{me.user.fullName}</Title>
         <Muted>{me.user.userName}</Muted>
         {me.tenant && <Row label={t('Business')} value={me.tenant.displayName} />}
-        {me.tenant?.code && <Row label={t('Business code')} value={me.tenant.code} />}
+        {me.tenant?.code && <CopyRow label={t('Business code')} value={me.tenant.code} />}
       </Card>
 
       <Card>

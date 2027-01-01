@@ -2,7 +2,7 @@ import { xchacha20poly1305 } from '@noble/ciphers/chacha.js'
 import { pbkdf2Async } from '@noble/hashes/pbkdf2.js'
 import { scryptAsync } from '@noble/hashes/scrypt.js'
 import { sha256 } from '@noble/hashes/sha2.js'
-import { concatBytes, fromBase64Url, fromUtf8, sameBytes, toBase64Url, utf8, type RandomBytes } from './bytes.ts'
+import { concatBytes, fromBase64Url, fromUtf8, sameBytes, toBase64Url, toHex, utf8, type RandomBytes } from './bytes.ts'
 import { LicenceError } from './list.ts'
 
 /**
@@ -223,5 +223,65 @@ export async function unlockWithPassword(locked: string, password: string): Prom
     return fromUtf8(xchacha20poly1305(key, bytes.slice(16, 40), utf8(header)).decrypt(bytes.slice(40)))
   } catch {
     throw new LicenceError('wrong_password', 'The password is wrong, or the backup was changed.')
+  }
+}
+// ---- Staff sign-in with a Shop code (ADR 0029) ----
+
+/** "7kq 2m9" or "SHOP-7KQ2M9" → "7KQ2M9": the same rules as the other codes (Crockford base-32). */
+export function normalizeShopCode(input: string): string {
+  return input
+    .toUpperCase()
+    .replace(/^\s*SHOP[\s-]*/, '')
+    .replace(/O/g, '0')
+    .replace(/[IL]/g, '1')
+    .replace(/[^0-9A-HJKMNP-TV-Z]/g, '')
+}
+
+export interface JoinSecrets {
+  /** Names the person's join package on the helper without telling their user name (hex). */
+  userKey: string
+  /** Shown to the helper to get the package; the helper keeps only this, never the password (hex). */
+  proof: string
+  /** Opens the package's own key. Never leaves the phone. */
+  wrapKey: Uint8Array
+}
+
+/**
+ * The same secrets on every phone from the Shop code, user name and password: PBKDF2-HMAC-SHA256 (310 000 rounds, the
+ * phone's own crypto when it has it) with the shop and the person as the salt, then two different hashes of the result.
+ * User names are compared without case, like the sign-in.
+ */
+export async function joinSecrets(password: string, shopCode: string, userName: string): Promise<JoinSecrets> {
+  const who = `${normalizeShopCode(shopCode)}:${userName.trim().toLowerCase()}`
+  const key = await pbkdf2Derive(password, utf8(`ims-join:${who}`), PBKDF2_ROUNDS)
+  return {
+    userKey: toHex(sha256(utf8(`ims-join-user:${who}`))),
+    proof: toHex(sha256(concatBytes(utf8('ims-join-proof:'), key))),
+    wrapKey: sha256(concatBytes(utf8('ims-join-wrap:'), key)),
+  }
+}
+
+/**
+ * The two post boxes of a staff phone on the helper, for internet sync (ADR 0031): "up" from the staff phone to the
+ * owner's phone, "down" back. Made from the phone's own key, which only those two phones have, so nobody else can find
+ * (or fill) them. The packets inside are sealed with the same key.
+ */
+export function boxIds(phoneKey: string): { up: string; down: string } {
+  return { up: toHex(sha256(utf8(`ims-box-up:${phoneKey}`))), down: toHex(sha256(utf8(`ims-box-down:${phoneKey}`))) }
+}
+
+/** Seals bytes with a 32-byte key (XChaCha20-Poly1305): nonce and box, base64url. */
+export function sealWithKey(data: Uint8Array, key: Uint8Array, random: RandomBytes): string {
+  const nonce = random(24)
+  return toBase64Url(concatBytes(nonce, xchacha20poly1305(key, nonce).encrypt(data)))
+}
+
+/** Opens what sealWithKey made. A wrong key, or changed text, throws LicenceError('wrong_password'). */
+export function openWithKey(sealed: string, key: Uint8Array): Uint8Array {
+  try {
+    const bytes = fromBase64Url(sealed)
+    return xchacha20poly1305(key, bytes.slice(0, 24)).decrypt(bytes.slice(24))
+  } catch {
+    throw new LicenceError('wrong_password', 'The password is wrong, or the package was changed.')
   }
 }

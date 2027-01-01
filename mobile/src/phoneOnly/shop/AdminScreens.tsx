@@ -3,10 +3,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native'
 import { messageOf } from '../../errors'
-import { useT } from '../../i18n'
+import { useLanguage, useT } from '../../i18n'
 import type { RootScreenProps } from '../../navigation'
 import { colors, font, radius, sheet, space } from '../../theme'
+import { copyCode } from '../../copy'
 import { Badge, Button, Card, Empty, ErrorBox, Field, ListItem, Loading, Muted, Notice, Screen, Segmented, Title } from '../../ui'
+import { CodeBox } from '../widgets'
 import {
   createRole,
   createUser,
@@ -17,12 +19,16 @@ import {
   permissionViews,
   resetUserPassword,
   setUserActive,
+  setUserEmail,
   setUserOverrides,
   setUserRoles,
   unlockUser,
   updateRole,
 } from './admin'
+import { emailCodesReady, sendWelcome } from './emailCode'
 import { MIN_PASSWORD } from './identity'
+import { useLicence } from './licenceContext'
+import { joinPackageOf, makeJoinPackage, removeJoinPackage, savedShopCode, showShopCode, staffSignInReady } from './phones/shopCode'
 import { useShopSession } from './sessionContext'
 
 /**
@@ -60,6 +66,56 @@ function useActor() {
   const session = useShopSession()
   if (!session.context) throw new Error('Not signed in')
   return { session, actor: session.context }
+}
+
+/** Staff sign-in with a Shop code (ADR 0029): only the owner's main phone makes the packages. */
+function useOwnPhoneOption() {
+  const { session } = useActor()
+  const licence = useLicence()
+  return { ready: session.place === 'main' && staffSignInReady(licence.entry), entry: licence.entry }
+}
+
+/** "Let them sign in on their own phone": on by default where the shop can do it. */
+function OwnPhoneToggle({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  const t = useT()
+  return (
+    <Toggle
+      label={t('Let them sign in on their own phone')}
+      detail={t('They install the app, tap Staff sign-in, and type the Shop code, user name and password. Needs the internet once, on both phones.')}
+      on={on}
+      onPress={() => onChange(!on)}
+    />
+  )
+}
+
+/** What to tell the person after the package is saved, or why it was not. */
+function ownPhoneMessage(t: ReturnType<typeof useT>, result: OwnPhoneResult): string {
+  if (result.error) return t('They cannot sign in on their own phone yet: {problem}', { problem: t(result.error) })
+  return result.shopCode ? t('Shop code: {code}. They can sign in on their own phone for 30 days.', { code: showShopCode(result.shopCode) }) : ''
+}
+
+type OwnPhoneResult = { shopCode?: string; error?: string }
+type WelcomeResult = { sentTo?: string; error?: string }
+
+/** The welcome e-mail (ADR 0030): a failure does not undo adding the person, it is only shown. */
+async function tryWelcome(person: { email: string; userName: string }, lang: string, shopCode: string | null): Promise<WelcomeResult> {
+  try {
+    return { sentTo: await sendWelcome(person, lang, shopCode) }
+  } catch (e) {
+    return { error: messageOf(e) }
+  }
+}
+
+function welcomeMessage(t: ReturnType<typeof useT>, result: WelcomeResult): string {
+  return result.sentTo ? t('A welcome e-mail went to {email}.', { email: result.sentTo }) : t('The welcome e-mail was not sent: {problem}', { problem: t(result.error ?? '') })
+}
+
+async function tryJoinPackage(user: { id: string; userName: string; fullName: string }, password: string, entry: Parameters<typeof makeJoinPackage>[2]): Promise<OwnPhoneResult> {
+  try {
+    return { shopCode: await makeJoinPackage(user, password, entry) }
+  } catch (e) {
+    return { error: messageOf(e) }
+  }
 }
 
 function Toggle({ label, detail, on, onPress, disabled }: { label: string; detail?: string | null; on: boolean; onPress: () => void; disabled?: boolean }) {
@@ -141,11 +197,31 @@ function NewUser({ onSaved }: { onSaved: (user: UserDetail) => void }) {
   const [userName, setUserName] = useState('')
   const [password, setPassword] = useState('')
   const [chosen, setChosen] = useState<Set<string>>(() => new Set(['BILLING_OPERATOR']))
+  const [email, setEmail] = useState('')
+  const language = useLanguage()
+  const ownPhone = useOwnPhoneOption()
+  const [own, setOwn] = useState(true)
   const save = useMutation({
-    mutationFn: () => createUser(actor, { fullName, userName, temporaryPassword: password, roles: [...chosen] }),
-    onSuccess: (user) => {
+    mutationFn: async () => {
+      const user = await createUser(actor, { fullName, userName, email: email.trim() || null, temporaryPassword: password, roles: [...chosen] })
+      const result = ownPhone.ready && own ? await tryJoinPackage(user, password, ownPhone.entry) : {}
+      const welcome = user.email && emailCodesReady() ? await tryWelcome({ email: user.email, userName: user.userName }, language, result.shopCode ?? null) : null
+      return { user, result, welcome }
+    },
+    onSuccess: ({ user, result, welcome }) => {
       void queryClient.invalidateQueries({ queryKey: ['shop'] })
-      Alert.alert(t('User added'), t('Give {name} the user name {user} and the temporary password. They choose their own password when they first sign in.', { name: user.fullName, user: user.userName }))
+      const lines = [
+        t('Give {name} the user name {user} and the temporary password. They choose their own password when they first sign in.', { name: user.fullName, user: user.userName }),
+        ownPhoneMessage(t, result),
+        welcome ? welcomeMessage(t, welcome) : '',
+      ].filter(Boolean)
+      // The Shop code can be copied straight from the message, to paste into WhatsApp or SMS.
+      const code = result.shopCode ? showShopCode(result.shopCode) : null
+      Alert.alert(
+        t('User added'),
+        lines.join('\n\n'),
+        code ? [{ text: t('Copy Shop code'), onPress: () => void copyCode(code, t('Copied')) }, { text: t('OK') }] : undefined,
+      )
       onSaved(user)
     },
   })
@@ -156,6 +232,17 @@ function NewUser({ onSaved }: { onSaved: (user: UserDetail) => void }) {
         <Field label={t('Full name')} value={fullName} onChangeText={setFullName} maxLength={200} />
         <Field label={t('User name')} value={userName} onChangeText={setUserName} autoCapitalize="none" autoCorrect={false} maxLength={50} hint={t('Letters, numbers, dots or dashes. No spaces.')} />
         <Field label={t('Temporary password')} value={password} onChangeText={setPassword} autoCapitalize="none" autoCorrect={false} hint={t('At least {n} characters.', { n: MIN_PASSWORD })} />
+        <Field
+          label={t('E-mail (optional)')}
+          value={email}
+          onChangeText={setEmail}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="email-address"
+          maxLength={254}
+          hint={emailCodesReady() ? t('For Forgot password, and a welcome e-mail with the user name. Never the password.') : undefined}
+        />
+        {ownPhone.ready ? <OwnPhoneToggle on={own} onChange={setOwn} /> : null}
       </Card>
       <Card>
         <Title>{t('Roles')}</Title>
@@ -183,7 +270,19 @@ function EditUser({ userId }: { userId: string }) {
     void queryClient.invalidateQueries({ queryKey: ['shop', 'users'] })
     void queryClient.invalidateQueries({ queryKey: ['shop', 'roles'] })
   }
-  const toggle = useMutation({ mutationFn: (active: boolean) => setUserActive(actor, userId, active), onSuccess: done })
+  const waiting = useQuery({ queryKey: ['shop', 'joinPackage', userId], queryFn: () => joinPackageOf(userId) })
+  const toggle = useMutation({
+    mutationFn: async (active: boolean) => {
+      const next = await setUserActive(actor, userId, active)
+      // Switched off: their waiting package (if any) must not let them in on a new phone.
+      if (!active) await removeJoinPackage(userId)
+      return next
+    },
+    onSuccess: (next) => {
+      done(next)
+      void queryClient.invalidateQueries({ queryKey: ['shop', 'joinPackage', userId] })
+    },
+  })
   const unlock = useMutation({ mutationFn: () => unlockUser(actor, userId), onSuccess: () => done() })
 
   if (user.isPending) return <Loading />
@@ -203,12 +302,14 @@ function EditUser({ userId }: { userId: string }) {
         <Muted>{u.lastLoginAt ? t('Last signed in {when}', { when: formatDateTime(u.lastLoginAt) }) : t('Never signed in')}</Muted>
       </Card>
       {isSelf && <Notice message={t('This is your own account. Another owner must change your roles, permissions or status.')} />}
+      {(manages || isSelf) && <UserEmail key={u.email ?? ''} user={u} onSaved={done} />}
+      {waiting.data && u.isActive ? <Notice message={t('Waiting for them to sign in on their own phone (made {when}).', { when: formatDateTime(waiting.data.at) })} /> : null}
 
       {manages && !isSelf && (
         <Card>
           <Title>{t('Actions')}</Title>
           {u.isLockedOut && <Button label={t('Unlock')} variant="outline" busy={unlock.isPending} onPress={() => unlock.mutate()} />}
-          <ResetPassword userId={userId} />
+          <ResetPassword user={u} />
           <Button label={u.isActive ? t('Switch off') : t('Switch on')} variant={u.isActive ? 'danger' : 'primary'} busy={toggle.isPending} onPress={() => toggle.mutate(!u.isActive)} />
           <ErrorBox message={toggle.error ? t(messageOf(toggle.error)) : unlock.error ? t(messageOf(unlock.error)) : null} />
         </Card>
@@ -220,18 +321,65 @@ function EditUser({ userId }: { userId: string }) {
   )
 }
 
-function ResetPassword({ userId }: { userId: string }) {
+/** The person's e-mail (ADR 0030): for their Forgot password code, and to send the welcome e-mail again. */
+function UserEmail({ user, onSaved }: { user: UserDetail; onSaved: (user: UserDetail) => void }) {
   const t = useT()
   const { actor } = useActor()
+  const language = useLanguage()
+  const [email, setEmail] = useState(user.email ?? '')
+  const save = useMutation({ mutationFn: () => setUserEmail(actor, user.id, email.trim() || null), onSuccess: onSaved })
+  const welcome = useMutation({
+    mutationFn: async () => {
+      if (!user.email) throw new Error('Check the e-mail address.')
+      // The Shop code goes in only while a sign-in is waiting for them on the helper.
+      const shopCode = (await joinPackageOf(user.id)) ? await savedShopCode() : null
+      return sendWelcome({ email: user.email, userName: user.userName }, language, shopCode)
+    },
+  })
+  const changed = email.trim().toLowerCase() !== (user.email ?? '')
+  return (
+    <Card>
+      <Title>{t('E-mail')}</Title>
+      <Field label={t('E-mail (optional)')} value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" maxLength={254} />
+      {emailCodesReady() ? <Muted>{t('If they forget their password, a code comes to this e-mail.')}</Muted> : null}
+      <ErrorBox message={save.error ? t(messageOf(save.error)) : welcome.error ? t(messageOf(welcome.error)) : null} />
+      {welcome.data ? <Notice tone="success" message={t('A welcome e-mail went to {email}.', { email: welcome.data })} /> : null}
+      {changed ? <Button label={t('Save e-mail')} busy={save.isPending} onPress={() => save.mutate()} /> : null}
+      {!changed && user.email && emailCodesReady() && actor.user.id !== user.id ? (
+        <Button label={t('Send welcome e-mail')} variant="outline" busy={welcome.isPending} onPress={() => welcome.mutate()} />
+      ) : null}
+    </Card>
+  )
+}
+
+function ResetPassword({ user }: { user: UserDetail }) {
+  const t = useT()
+  const { actor } = useActor()
+  const queryClient = useQueryClient()
+  const ownPhone = useOwnPhoneOption()
   const [open, setOpen] = useState(false)
   const [password, setPassword] = useState('')
-  const reset = useMutation({ mutationFn: () => resetUserPassword(actor, userId, password), onSuccess: () => setPassword('') })
+  const [own, setOwn] = useState(false)
+  const reset = useMutation({
+    mutationFn: async (): Promise<OwnPhoneResult> => {
+      await resetUserPassword(actor, user.id, password)
+      return ownPhone.ready && own && user.isActive ? await tryJoinPackage(user, password, ownPhone.entry) : {}
+    },
+    onSuccess: () => {
+      setPassword('')
+      void queryClient.invalidateQueries({ queryKey: ['shop', 'joinPackage', user.id] })
+    },
+  })
   if (!open) return <Button label={t('Reset password')} variant="outline" onPress={() => setOpen(true)} />
+  const extra = reset.data ? ownPhoneMessage(t, reset.data) : ''
   return (
     <View style={styles.inset}>
       <Field label={t('Temporary password')} value={password} onChangeText={setPassword} autoCapitalize="none" autoCorrect={false} hint={t('Give it to them in person. They must choose a new one at the next sign-in.')} />
+      {ownPhone.ready && user.isActive ? <OwnPhoneToggle on={own} onChange={setOwn} /> : null}
       <ErrorBox message={reset.error ? t(messageOf(reset.error)) : null} />
       {reset.isSuccess && <Notice tone="success" message={t('The password is reset.')} />}
+      {extra ? <Notice tone={reset.data?.error ? 'warning' : 'success'} message={extra} /> : null}
+      {reset.data?.shopCode ? <CodeBox label={t('Shop code')} code={showShopCode(reset.data.shopCode)} /> : null}
       <Button label={t('Set temporary password')} busy={reset.isPending} disabled={password.length < MIN_PASSWORD} onPress={() => reset.mutate()} />
     </View>
   )

@@ -18,6 +18,7 @@ import {
 } from 'react-native'
 import { formatDate } from '@ims/shared'
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker'
+import { useCopied } from './copy'
 import { useT } from './i18n'
 import { Icon, type IconName } from './icons'
 import { KeyboardReveal, useKeyboardReveal } from './keyboard'
@@ -422,6 +423,29 @@ export function Row({ label, value, strong }: { label: string; value: string; st
   )
 }
 
+/** A line with a code on the right: tap it to copy the code. */
+export function CopyRow({ label, value }: { label: string; value: string }) {
+  const t = useT()
+  const { copied, copy } = useCopied()
+  return (
+    <Pressable
+      onPress={() => void copy(value)}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}: ${value}`}
+      accessibilityHint={t('Tap to copy')}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+    >
+      <Text style={styles.rowLabel}>{label}</Text>
+      <View style={styles.copyValue}>
+        <Text style={[styles.rowValue, styles.strong]} selectable>
+          {value}
+        </Text>
+        {copied ? <Text style={styles.copied}>{t('Copied')}</Text> : <Icon name="copy" size={16} color={colors.primary} />}
+      </View>
+    </Pressable>
+  )
+}
+
 /** A tappable line in a list. */
 export function ListItem({ title, subtitle, subtitleLines = 1, left, right, onPress }: {
   title: string
@@ -554,6 +578,8 @@ const styles = sheet(() => ({
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md, paddingVertical: 2 },
   rowLabel: { fontSize: font.body, color: colors.muted, flexShrink: 1 },
   rowValue: { fontSize: font.body, color: colors.text, textAlign: 'right' },
+  copyValue: { flexDirection: 'row', alignItems: 'center', gap: space.xs, flexShrink: 1 },
+  copied: { fontSize: font.small, color: colors.primary, fontWeight: '700' },
   listItem: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   listText: { flex: 1, gap: 2 },
   listTitle: { fontSize: font.body, fontWeight: '600', color: colors.text },

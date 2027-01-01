@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { LookNavigation } from '../../LookNavigation'
 import { colors } from '../../theme'
 import { startDriveTimer } from './driveTask'
+import { startInternetSync } from './phones/internetSyncTask'
 import { Loading } from '../../ui'
 import { LicenceProvider } from './LicenceProvider'
 import { useLicence } from './licenceContext'
@@ -38,6 +39,8 @@ function ShopGate() {
   const setUp = session.status !== 'starting' && session.status !== 'setUp'
   // The automatic Google Drive copy (ADR 0027) checks while the shop is open, also on the sign-in screen.
   useEffect(() => (setUp ? startDriveTimer() : undefined), [setUp])
+  // Internet sync with the shop's other phones (ADR 0031), also while nobody is signed in.
+  useEffect(() => (setUp ? startInternetSync() : undefined), [setUp])
   if (session.status === 'starting' || !licence.ready) return <Loading kind="spinner" />
 
   if (session.status === 'signedIn') {

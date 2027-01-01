@@ -7,6 +7,7 @@ import CircleAlert from 'lucide-react-native/icons/circle-alert'
 import CircleCheck from 'lucide-react-native/icons/circle-check'
 import CloudOff from 'lucide-react-native/icons/cloud-off'
 import Clock from 'lucide-react-native/icons/clock'
+import Copy from 'lucide-react-native/icons/copy'
 import CreditCard from 'lucide-react-native/icons/credit-card'
 import House from 'lucide-react-native/icons/house'
 import Inbox from 'lucide-react-native/icons/inbox'
@@ -41,6 +42,7 @@ const icons = {
   check: Check,
   chevron: ChevronRight,
   clock: Clock,
+  copy: Copy,
   card: CreditCard,
   credit: NotebookPen,
   customers: Users,

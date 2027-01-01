@@ -37,7 +37,7 @@ export interface PhoneView {
   createdAt: string
 }
 
-interface PhoneRow {
+export interface PhoneRow {
   id: string
   name: string
   kind: PhoneKind
@@ -77,7 +77,7 @@ export async function phonesLeft(entry: LicenceEntry | null): Promise<number> {
   return Math.max(0, allowed - 1 - (row?.n ?? 0))
 }
 
-function checkMayAdd(entry: LicenceEntry | null, kind: PhoneKind, left: number): void {
+export function checkMayAdd(entry: LicenceEntry | null, kind: PhoneKind, left: number): void {
   if (!entry?.features.includes(FEATURE_OF[kind])) throw new ShopError('This kind of phone is not switched on for your shop. Ask the app owner.')
   if (left <= 0) throw new ShopError('Your shop has all the phones it may have. Remove one first, or ask the app owner for more.')
 }
@@ -91,7 +91,7 @@ async function nextSeries(): Promise<string> {
 }
 
 /** Makes the phone's row and what it needs to start: its key and, for a sync phone, a full copy of the shop. */
-async function createPhone(kind: PhoneKind, name: string): Promise<JoinAnswer> {
+export async function createPhone(kind: PhoneKind, name: string): Promise<JoinAnswer> {
   const db = await shopDatabase()
   const business = await shopBusiness()
   if (!business) throw new ShopError('This shop is not set up.')
@@ -182,7 +182,7 @@ async function touch(id: string): Promise<void> {
 }
 
 /** Merges a sync phone's package and makes the answer: what that phone has not seen. */
-async function syncWith(phone: PhoneRow, pkg: SyncPackage): Promise<{ pkg: SyncPackage; report: SyncReport }> {
+export async function syncWith(phone: PhoneRow, pkg: SyncPackage): Promise<{ pkg: SyncPackage; report: SyncReport }> {
   const db = await shopDatabase()
   if (pkg.from !== phone.id) throw new ShopError('This sync file is from another phone.')
   const report = await applyPackage(db, pkg, phone.id)

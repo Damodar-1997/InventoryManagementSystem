@@ -5,9 +5,10 @@ import { Button, Card, ErrorBox, Field, Muted, Notice, Title } from '../ui'
 import { HostSetUpScreen } from './host/HostSetUp'
 import { hostIsSetUp } from './host/store'
 import { useAppMode } from './modeContext'
-import { licenceConfig } from './platform'
+import { licenceConfig, mailUrl } from './platform'
 import { activate, phoneCode } from './shop/licence'
 import { JoinScreen } from './shop/phones/JoinScreen'
+import { StaffSignInScreen } from './shop/phones/StaffSignIn'
 import { CodeBox, Page, TextLink } from './widgets'
 
 /**
@@ -24,6 +25,7 @@ export function StartScreen() {
   const [error, setError] = useState<string | null>(null)
   const [host, setHost] = useState(false)
   const [join, setJoin] = useState(false)
+  const [staff, setStaff] = useState(false)
   const ready = licenceConfig() !== null
 
   useEffect(() => {
@@ -32,6 +34,7 @@ export function StartScreen() {
 
   if (host) return <HostSetUpScreen onCancel={() => setHost(false)} />
   if (join) return <JoinScreen onCancel={() => setJoin(false)} />
+  if (staff) return <StaffSignInScreen onCancel={() => setStaff(false)} />
 
   return (
     <Page title={t('Use on this phone only')} subtitle={t('No server needed. All your shop’s data stays on this phone.')}>
@@ -66,6 +69,13 @@ export function StartScreen() {
           }}
         />
       </Card>
+      {mailUrl() ? (
+        <Card>
+          <Title>{t('Are you staff of a shop?')}</Title>
+          <Muted>{t('Sign in with the Shop code, user name and password your owner gave you.')}</Muted>
+          <Button label={t('Staff sign-in')} variant="outline" onPress={() => setStaff(true)} />
+        </Card>
+      ) : null}
       {code ? (
         <Card>
           <Muted>{t('Only if the app owner asks for it:')}</Muted>

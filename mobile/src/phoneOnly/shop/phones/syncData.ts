@@ -38,7 +38,7 @@ const LOCAL_ONLY: Partial<Record<Entity, string[]>> = {
   customer: ['balance_paise'],
 }
 /** Shop settings the main phone sends with every sync (design 11 §5.1). */
-const SHARED_META = ['business', 'businessExtras', 'salesSettings', 'inventorySettings', 'warehouse', 'branch']
+const SHARED_META = ['business', 'businessExtras', 'salesSettings', 'inventorySettings', 'warehouse', 'branch', 'internetSync']
 
 type Row = Record<string, SQLite.SQLiteBindValue>
 
@@ -129,6 +129,15 @@ function belongsTo(entity: Entity, data: SyncRow['data'], phoneId: string | null
 export async function lastLogNumber(db: SQLite.SQLiteDatabase): Promise<number> {
   const row = await db.getFirstAsync<{ n: number | null }>('SELECT MAX(seq) AS n FROM sync_log')
   return row?.n ?? 0
+}
+
+/** A short mark of the shop settings sent to staff phones, to notice a change that is not in the change log. */
+export async function sharedMetaMark(db: SQLite.SQLiteDatabase): Promise<string> {
+  let text = ''
+  for (const k of SHARED_META) text += `${k}=${JSON.stringify(await getShopMeta<unknown>(k, db))};`
+  let hash = 5381
+  for (let i = 0; i < text.length; i++) hash = ((hash * 33) ^ text.charCodeAt(i)) >>> 0
+  return `${text.length}-${hash.toString(36)}`
 }
 
 export interface BuildInput {

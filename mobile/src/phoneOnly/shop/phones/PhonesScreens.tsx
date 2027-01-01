@@ -3,8 +3,9 @@ import { pairingQr } from '@ims/shared/licence'
 import { useNavigation } from '@react-navigation/native'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { Alert } from 'react-native'
+import { Alert, Switch } from 'react-native'
 import { messageOf } from '../../../errors'
+import { colors } from '../../../theme'
 import { useT } from '../../../i18n'
 import { QrCode } from '../../../QrCode'
 import { api } from '../../../session'
@@ -13,9 +14,11 @@ import { CodeBox } from '../../widgets'
 import type { WaitingProduct } from '../engine/catalog'
 import { useLicence } from '../licenceContext'
 import { pickTextFile } from './files'
+import { internetSyncAvailable, internetSyncSetting, internetSyncStatus, setInternetSync, syncOverInternet, tellRemoved } from './internetSync'
 import { linkAvailable, wifiAddress } from './link'
 import { FEATURE_OF, listPhones, makePairingFile, openSyncFile, phonesLeft, removePhone, startPairing, stopPairing, type PairingShown, type PhoneView } from './mainPhone'
 import type { PhoneKind } from './role'
+import { removeJoinPackageOfPhone, savedShopCode, showShopCode, staffSignInReady } from './shopCode'
 import { SyncReportCard } from './SyncScreens'
 import type { SyncReport } from './syncData'
 
@@ -29,6 +32,7 @@ export function PhonesScreen() {
   const left = useQuery({ queryKey: ['shop', 'phones', 'left', licence.entry?.phonesAllowed], queryFn: () => phonesLeft(licence.entry) })
   const address = useQuery({ queryKey: ['shop', 'phones', 'address'], queryFn: wifiAddress })
   const waiting = useQuery({ queryKey: ['shop', 'products', 'waiting'], queryFn: () => api.getJson<WaitingProduct[]>('/api/v1/shop/products/waiting') })
+  const shopCode = useQuery({ queryKey: ['shop', 'shopCode'], queryFn: savedShopCode })
   const [report, setReport] = useState<{ phone: string; report: SyncReport } | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -58,6 +62,25 @@ export function PhonesScreen() {
         <Muted>{t('The owner’s phone counts as one. Ask the app owner for more.')}</Muted>
         <Button label={t('Add a phone')} disabled={(left.data ?? 0) <= 0} onPress={() => navigation.navigate('ShopAddPhone')} />
       </Card>
+
+      {staffSignInReady(licence.entry) ? (
+        <Card>
+          <Title>{t('Staff sign-in on their own phone')}</Title>
+          {shopCode.data ? (
+            <CodeBox
+              label={t('Shop code')}
+              code={showShopCode(shopCode.data)}
+              shareMessage={t('Shop code for the SIMS app: {code}. Open the app → Use on this phone only → Staff sign-in.', { code: showShopCode(shopCode.data) })}
+            />
+          ) : null}
+          <Muted>
+            {t('Easiest way: More → Users. When you add a person or reset their password, keep "Let them sign in on their own phone" ticked. Then tell them the Shop code, their user name and the password.')}
+          </Muted>
+          <Muted>{t('On their phone: Use on this phone only → Staff sign-in. It works once, for 30 days. Each one takes a place in Phones allowed.')}</Muted>
+        </Card>
+      ) : null}
+
+      {internetSyncAvailable() && active.some((p) => p.kind === 'sync') ? <InternetSyncCard /> : null}
 
       {active.length === 0 ? <Empty icon="phone" message={t('No staff phones yet.')} /> : null}
       {active.map((p) => (
@@ -103,6 +126,48 @@ export function PhonesScreen() {
   )
 }
 
+/** The owner's switch and Sync now for internet sync (ADR 0031). */
+function InternetSyncCard() {
+  const t = useT()
+  const queryClient = useQueryClient()
+  const setting = useQuery({ queryKey: ['shop', 'internetSync', 'setting'], queryFn: internetSyncSetting })
+  const status = useQuery({ queryKey: ['shop', 'internetSync', 'status'], queryFn: internetSyncStatus, refetchInterval: 30_000 })
+  const [reports, setReports] = useState<{ phone: string; report: SyncReport }[] | null>(null)
+  const now = useMutation({
+    mutationFn: () => syncOverInternet(true),
+    onSuccess: (result) => {
+      setReports(result.reports)
+      void queryClient.invalidateQueries()
+    },
+    onSettled: () => void status.refetch(),
+  })
+  const toggle = useMutation({
+    mutationFn: (on: boolean) => setInternetSync(on),
+    onSuccess: () => void setting.refetch(),
+  })
+  const on = toggle.isPending ? !!toggle.variables : (setting.data?.on ?? true)
+  const s = status.data
+  return (
+    <Card>
+      <Title>{t('Sync over the internet')}</Title>
+      <ListItem title={t('Staff phones sync from anywhere')} subtitle={t('By itself every few minutes while the app is open, on Wi-Fi or mobile data.')} right={<Switch value={on} onValueChange={(v) => toggle.mutate(v)} trackColor={{ true: colors.primary }} />} />
+      {on ? (
+        <>
+          <Row label={t('Last checked')} value={s?.at ? formatDateTime(s.at) : t('Not yet')} />
+          <Row label={t('Last change')} value={s?.changedAt ? formatDateTime(s.changedAt) : t('Not yet')} />
+          {s?.error ? <Notice tone="warning" message={t(s.error)} /> : null}
+          <Button label={t('Sync now')} variant="outline" busy={now.isPending} onPress={() => now.mutate()} />
+          <ErrorBox message={now.error ? t(messageOf(now.error)) : null} />
+          {reports?.map((r) => <SyncReportCard key={r.phone} title={t('Synced with {name}', { name: r.phone })} report={r.report} />)}
+          {reports && reports.length === 0 && !now.error ? <Muted>{t('Nothing new from the staff phones.')}</Muted> : null}
+        </>
+      ) : (
+        <Muted>{t('Off: staff phones sync only over Wi-Fi or by file.')}</Muted>
+      )}
+    </Card>
+  )
+}
+
 function PhoneCard({ phone, onRemoved }: { phone: PhoneView; onRemoved: () => void }) {
   const t = useT()
   return (
@@ -125,6 +190,8 @@ function PhoneCard({ phone, onRemoved }: { phone: PhoneView; onRemoved: () => vo
                 style: 'destructive',
                 onPress: async () => {
                   await removePhone(phone.id)
+                  await removeJoinPackageOfPhone(phone.id)
+                  void tellRemoved(phone.id)
                   onRemoved()
                 },
               },
