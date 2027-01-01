@@ -1303,4 +1303,33 @@ export const te: Readonly<Record<string, string>> = {
   'Old shop: {name}': 'పాత షాప్: {name}',
   'Delete the old shop from this phone?': 'పాత షాప్‌ను ఈ ఫోన్ నుండి తొలగించాలా?',
   'Delete and activate': 'తొలగించి యాక్టివేట్ చేయండి',
+
+  // The light More tab
+  'Change picture': 'ఫోటో మార్చండి',
+  'Profile picture': 'ప్రొఫైల్ ఫోటో',
+  'Offline': 'ఆఫ్‌లైన్',
+  '{n} waiting': '{n} వేచి ఉన్నాయి',
+  '{n} to check': '{n} చూడాలి',
+  'App': 'యాప్',
+  'Dark mode': 'డార్క్ మోడ్',
+  'Colour and text size': 'రంగు మరియు అక్షరాల సైజు',
+  'Checked again when the internet is back.': 'ఇంటర్నెట్ వచ్చినప్పుడు మళ్ళీ చెక్ చేయబడుతుంది.',
+  'Yesterday': 'నిన్న',
+  '{n} days ago': '{n} రోజుల క్రితం',
+  '{n} new': '{n} కొత్తవి',
+  'Not set': 'పెట్టలేదు',
+
+  // Styles (ADR 0033)
+  'Style': 'శైలి',
+  'Style and colours': 'శైలి మరియు రంగులు',
+  'Flat': 'సాదా',
+  'Soft': 'మృదువు',
+  'Glass': 'గాజు',
+  'Liquid glass': 'స్పష్టమైన గాజు',
+  'Bento': 'టైల్స్',
+  'Plain and clear': 'సాదాగా, స్పష్టంగా',
+  'Raised, soft shadows': 'పైకి, మెత్తని నీడలు',
+  'See-through cards': 'లోపలికి కనిపించే కార్డులు',
+  'Clear glass, bright edges': 'స్పష్టమైన గాజు, మెరిసే అంచులు',
+  'Rounded tile grid': 'గుండ్రని టైల్స్ వరుస',
 }

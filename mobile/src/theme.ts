@@ -16,10 +16,19 @@ export type TextChoice = 'normal' | 'large' | 'larger'
 /** The main colour of buttons, links, the Home card and the Bill button. */
 export type AccentChoice = 'blue' | 'green' | 'orange' | 'purple'
 export const accentChoices: readonly AccentChoice[] = ['blue', 'green', 'orange', 'purple']
+/**
+ * How surfaces look (the same on the website): Flat (plain cards with a line), Soft (neumorphism: raised and pressed
+ * with two soft shadows), Glass (see-through cards over a colour wash), Liquid glass (clearer glass with a bright top
+ * edge over colour glows) and Bento (borderless rounded tiles; Home, Reports and More become a tile grid). No blur and
+ * no extra library: shadows and gradients are drawn by React Native itself.
+ */
+export type StyleChoice = 'flat' | 'soft' | 'glass' | 'liquid' | 'bento'
+export const styleChoices: readonly StyleChoice[] = ['flat', 'soft', 'glass', 'liquid', 'bento']
 export interface Look {
   theme: ThemeChoice
   text: TextChoice
   accent: AccentChoice
+  style: StyleChoice
 }
 
 const lookKey = 'ims.look'
@@ -31,9 +40,10 @@ function readLook(): Look {
       theme: saved.theme === 'light' || saved.theme === 'dark' ? saved.theme : 'system',
       text: saved.text === 'large' || saved.text === 'larger' ? saved.text : 'normal',
       accent: accentChoices.includes(saved.accent as AccentChoice) ? (saved.accent as AccentChoice) : 'blue',
+      style: styleChoices.includes(saved.style as StyleChoice) ? (saved.style as StyleChoice) : 'flat',
     }
   } catch {
-    return { theme: 'system', text: 'normal', accent: 'blue' }
+    return { theme: 'system', text: 'normal', accent: 'blue', style: 'flat' }
   }
 }
 
@@ -59,6 +69,12 @@ const light = {
   chart: '#b9c8f2',
   /** Loading placeholders. */
   skeleton: '#e3e6ef',
+  /** What a screen paints behind its cards (see-through in Glass and Liquid glass, where the colour wash shows). */
+  screen: '#f5f6fa',
+  /** Always solid: sheets from the bottom, pop-ups and small boxes that must hide what is under them. */
+  solid: '#f5f6fa',
+  /** Always solid: the headers and the tab bar. */
+  bar: '#ffffff',
 }
 
 /** Dark: dark grey surfaces (not pure black), lighter text, and the same blues a little brighter. */
@@ -80,6 +96,9 @@ const dark: typeof light = {
   white: '#ffffff',
   chart: '#2c3f73',
   skeleton: '#262938',
+  screen: '#0f1117',
+  solid: '#0f1117',
+  bar: '#1a1c25',
 }
 
 type AccentColours = Pick<typeof light, 'primary' | 'navy' | 'primarySoft' | 'chart'>
@@ -128,14 +147,133 @@ function takeChoice() {
   }
   isDark = look.theme === 'dark' || (look.theme === 'system' && Appearance.getColorScheme() === 'dark')
   Object.assign(current, isDark ? dark : light, accents[look.accent][isDark ? 'dark' : 'light'])
+  Object.assign(current, styleColours(look.style, isDark))
+  Object.assign(radius, radii[look.style])
   textScale = look.text === 'larger' ? 1.3 : look.text === 'large' ? 1.15 : 1
 }
-takeChoice()
+
+/** The colours a style changes (the rest come from light or dark and the chosen colour). */
+function styleColours(style: StyleChoice, dark: boolean): Partial<typeof light> {
+  switch (style) {
+    case 'soft':
+      // One soft grey for the screen and the cards: the shadows make the shape. Lines are only a shade darker.
+      return dark
+        ? { background: '#262a33', screen: '#262a33', solid: '#262a33', card: '#262a33', bar: '#262a33', border: '#343946', skeleton: '#30343e' }
+        : { background: '#e6e9ef', screen: '#e6e9ef', solid: '#e6e9ef', card: '#e6e9ef', bar: '#e6e9ef', border: '#d3d8e1', skeleton: '#d9dde5' }
+    case 'glass':
+      return dark
+        ? { screen: 'transparent', card: 'rgba(255,255,255,0.08)', border: 'rgba(255,255,255,0.16)', solid: '#141a33', bar: '#141a33', skeleton: 'rgba(255,255,255,0.10)' }
+        : { screen: 'transparent', card: 'rgba(255,255,255,0.58)', border: 'rgba(255,255,255,0.85)', solid: '#eef0fb', bar: '#f4f5fd', skeleton: 'rgba(255,255,255,0.55)' }
+    case 'liquid':
+      return dark
+        ? { screen: 'transparent', card: 'rgba(255,255,255,0.07)', border: 'rgba(255,255,255,0.22)', solid: '#10142a', bar: '#10142a', skeleton: 'rgba(255,255,255,0.10)' }
+        : { screen: 'transparent', card: 'rgba(255,255,255,0.45)', border: 'rgba(255,255,255,0.92)', solid: '#eef2fb', bar: '#f3f6fd', skeleton: 'rgba(255,255,255,0.6)' }
+    case 'bento':
+      return dark
+        ? { background: '#0b0d13', screen: '#0b0d13', solid: '#0b0d13', card: '#1a1d27', border: '#1a1d27' }
+        : { background: '#eceff5', screen: '#eceff5', solid: '#eceff5', card: '#ffffff', border: '#ffffff' }
+    default:
+      return {}
+  }
+}
+
+const radii: Record<StyleChoice, { sm: number; md: number; lg: number }> = {
+  flat: { sm: 8, md: 12, lg: 16 },
+  soft: { sm: 12, md: 18, lg: 22 },
+  glass: { sm: 12, md: 18, lg: 22 },
+  liquid: { sm: 14, md: 22, lg: 28 },
+  bento: { sm: 12, md: 20, lg: 24 },
+}
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const
 
-export const radius = { sm: 8, md: 12, lg: 16 } as const
+/** Corner sizes. They grow with the style (Liquid glass is the roundest), so they are read when a style is made. */
+export const radius = { sm: 8, md: 12, lg: 16 }
+takeChoice()
 
+type Surface = 'card' | 'small' | 'inset'
+type Colours = typeof light
+type SurfaceStyle = { backgroundColor: string; borderWidth: number; borderColor: string; boxShadow?: string }
+
+/**
+ * A surface in the chosen style, for sheet() styles: `card` (a card or a group of rows), `small` (a chip, tile or
+ * button that stands out a little) and `inset` (a pressed-in place: a text box, a switch of choices, an icon box).
+ */
+export function surface(kind: Surface): SurfaceStyle {
+  return surfaceOf(kind, look.style, isDark, current)
+}
+
+/** A text box or search box: pressed in for Soft, a box with a line for the other styles. */
+export function fieldSurface(): SurfaceStyle {
+  if (look.style === 'soft') return surface('inset')
+  const glassy = look.style === 'glass' || look.style === 'liquid'
+  return { backgroundColor: glassy ? surface('inset').backgroundColor : current.card, borderWidth: 1, borderColor: look.style === 'bento' ? current.background : current.border }
+}
+
+function surfaceOf(kind: Surface, style: StyleChoice, night: boolean, c: Colours): SurfaceStyle {
+  switch (style) {
+    case 'soft': {
+      const [darkShade, lightShade] = night ? ['#1b1e25', '#313641'] : ['#c3c8d1', '#ffffff']
+      if (kind === 'inset') return { backgroundColor: c.card, borderWidth: 0, borderColor: 'transparent', boxShadow: `inset 3px 3px 6px ${darkShade}, inset -3px -3px 6px ${lightShade}` }
+      const [d, b] = kind === 'card' ? [6, 12] : [3, 7]
+      return { backgroundColor: c.card, borderWidth: 0, borderColor: 'transparent', boxShadow: `${d}px ${d}px ${b}px ${darkShade}, -${d}px -${d}px ${b}px ${lightShade}` }
+    }
+    case 'glass':
+      if (kind === 'inset') return { backgroundColor: night ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.45)', borderWidth: 1, borderColor: c.border }
+      return { backgroundColor: c.card, borderWidth: 1, borderColor: c.border }
+    case 'liquid':
+      if (kind === 'inset') return { backgroundColor: night ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.5)', borderWidth: 1, borderColor: c.border }
+      return {
+        backgroundColor: c.card,
+        borderWidth: 1,
+        borderColor: c.border,
+        // The bright top edge of thick glass, and a soft glow under it.
+        boxShadow: night ? 'inset 0px 1px 0px rgba(255,255,255,0.28), 0px 8px 20px rgba(0,0,0,0.35)' : 'inset 0px 1px 0px rgba(255,255,255,1), 0px 6px 18px rgba(30,41,59,0.10)',
+      }
+    case 'bento':
+      if (kind === 'inset') return { backgroundColor: c.background, borderWidth: 0, borderColor: 'transparent' }
+      return { backgroundColor: c.card, borderWidth: 0, borderColor: 'transparent' }
+    default:
+      if (kind === 'inset') return { backgroundColor: c.background, borderWidth: 0, borderColor: 'transparent' }
+      return { backgroundColor: c.card, borderWidth: 1, borderColor: c.border }
+  }
+}
+
+type Backdrop = { backgroundColor: string; backgroundImage?: string }
+
+/**
+ * What every screen is drawn on: the plain screen colour, or in Glass and Liquid glass a colour wash made from the
+ * chosen colour (drawn once per screen by React Native; nothing moves, so it costs no battery).
+ */
+export function backdrop(): Backdrop {
+  return backdropOf(look.style, isDark, current)
+}
+
+function backdropOf(style: StyleChoice, night: boolean, c: Colours): Backdrop {
+  if (style === 'glass') {
+    return night
+      ? { backgroundColor: '#0f172a', backgroundImage: `linear-gradient(160deg, #0f172a 0%, ${c.navy} 55%, #3b0764 100%)` }
+      : { backgroundColor: '#e8ecfb', backgroundImage: `linear-gradient(160deg, ${c.primarySoft} 0%, #efe3ff 50%, #ffe4f1 100%)` }
+  }
+  if (style === 'liquid') {
+    return night
+      ? {
+          backgroundColor: '#0b1020',
+          backgroundImage: `radial-gradient(circle at 15% 10%, ${c.primary} 0%, transparent 45%), radial-gradient(circle at 90% 40%, #a21caf 0%, transparent 40%), radial-gradient(circle at 25% 90%, #b45309 0%, transparent 40%)`,
+        }
+      : {
+          backgroundColor: '#eef2fb',
+          backgroundImage: `radial-gradient(circle at 15% 10%, #bae6fd 0%, transparent 45%), radial-gradient(circle at 90% 40%, #f5d0fe 0%, transparent 40%), radial-gradient(circle at 25% 90%, #fde68a 0%, transparent 40%)`,
+        }
+  }
+  return { backgroundColor: c.background }
+}
+
+/** A small drawing of a style for the Style choice: its screen, a card on it, its corners and its main colour. */
+export function stylePreview(style: StyleChoice, accent: AccentChoice, night: boolean) {
+  const c: Colours = { ...(night ? dark : light), ...accents[accent][night ? 'dark' : 'light'], ...styleColours(style, night) }
+  return { screen: backdropOf(style, night, c), card: surfaceOf('small', style, night, c), corner: radii[style].sm, primary: c.primary, text: c.text, muted: c.muted }
+}
 /** A text size made bigger by the chosen text size. */
 export function textSize(size: number): number {
   return Math.round(size * textScale)

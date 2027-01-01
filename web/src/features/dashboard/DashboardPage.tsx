@@ -138,7 +138,7 @@ function Board({ data, reports }: { data: DashboardView; reports: boolean }) {
         {[stock, sales]
           .filter((row) => row.length > 0)
           .map((row, index) => (
-            <ul key={index} className="grid items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <ul key={index} className="bento-figures grid items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-5">
               {row.map((figure) => (
                 <li key={figure.label}>
                   <FigureCard {...figure} />

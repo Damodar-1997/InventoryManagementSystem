@@ -34,6 +34,8 @@ export type RootStackParamList = {
   OfflineBill: { number: string; total: number; change?: number; customerName: string | null; customerPhone: string | null }
   /** Offline billing: what waits to be sent, and the PIN. */
   Sync: undefined
+  /** Colour and text size (More). */
+  Look: undefined
   /** App owner screens: one business, its features and users; the plans; the server's health. */
   Business: { tenantId: string; name: string }
   BusinessFeatures: { tenantId: string; name: string }
@@ -59,6 +61,8 @@ export type RootStackParamList = {
   ShopPackage: undefined
   ShopLicence: undefined
   ShopChangePassword: undefined
+  /** The owner's e-mail for Forgot password. */
+  ShopEmail: undefined
   ShopPhones: undefined
   ShopAddPhone: undefined
   ShopNewProducts: undefined

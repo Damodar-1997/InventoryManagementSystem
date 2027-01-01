@@ -8,7 +8,7 @@ import { useT } from '../../i18n'
 import { LanguageChooser } from '../../LanguageChooser'
 import { LookSettings } from '../../LookSettings'
 import { LookNavigation } from '../../LookNavigation'
-import { colors } from '../../theme'
+import { backdrop, colors } from '../../theme'
 import { tabBarBase, tabIcon } from '../../tabOptions'
 import { Badge, Button, Card, Empty, ErrorBox, Field, ListItem, Loading, Muted, Notice, Row, Screen, Title } from '../../ui'
 import { useAppMode } from '../modeContext'
@@ -142,7 +142,7 @@ function HostTabs() {
 function HostNavigator() {
   const t = useT()
   return (
-    <Stack.Navigator screenOptions={{ headerTintColor: colors.primary, headerTitleStyle: { color: colors.text }, contentStyle: { backgroundColor: colors.background } }}>
+    <Stack.Navigator screenOptions={{ headerTintColor: colors.primary, headerTitleStyle: { color: colors.text }, contentStyle: backdrop(), headerStyle: { backgroundColor: colors.bar } }}>
       <Stack.Screen name="Tabs" component={HostTabs} options={{ headerShown: false }} />
       <Stack.Screen name="Shop" component={ShopScreen} options={({ route }) => ({ title: route.params.id ? t('Shop') : t('Add shop') })} />
       <Stack.Screen name="Plan" component={PlanScreen} options={({ route }) => ({ title: route.params.code ? t('Edit plan') : t('New plan') })} />

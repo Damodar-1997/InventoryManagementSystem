@@ -7,8 +7,9 @@ export const navTheme: Theme = live(() => ({
   colors: {
     ...(isDark ? DarkTheme : DefaultTheme).colors,
     primary: colors.primary,
-    background: colors.background,
-    card: colors.card,
+    background: colors.screen,
+    // Headers and the tab bar stay solid in every style (see-through ones would show the screen under them).
+    card: colors.bar,
     text: colors.text,
     border: colors.border,
     notification: colors.danger,

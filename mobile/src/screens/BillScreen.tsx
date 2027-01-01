@@ -8,7 +8,7 @@ import { browseSaleProducts, searchSaleProducts, useBillingSetup } from '../bill
 import { loadErrorOf, messageOf } from '../errors'
 import { useDebounced } from '../hooks'
 import { ProductPicture } from '../ProductPicture'
-import { colors, font, radius, sheet, space } from '../theme'
+import { colors, fieldSurface, font, radius, sheet, space, surface } from '../theme'
 import { Button, Card, Empty, ErrorBox, Field, ListItem, ListScreen, Loading, Muted, Notice, Row, Screen, Segmented, TileSkeleton, Title } from '../ui'
 import { useKeyboardReveal } from '../keyboard'
 import { haptic } from '../haptics'
@@ -621,9 +621,7 @@ const styles = sheet(() => ({
     paddingLeft: 40,
     paddingRight: 40,
     borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
+    ...fieldSurface(),
     fontSize: font.body,
     color: colors.text,
   },
@@ -632,11 +630,11 @@ const styles = sheet(() => ({
   scan: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space.md, borderRadius: radius.md, backgroundColor: colors.primary },
   scanText: { color: colors.white, fontSize: font.body, fontWeight: '700' },
   chips: { gap: space.sm, paddingRight: space.lg },
-  chip: { minHeight: 40, paddingHorizontal: space.lg, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, justifyContent: 'center' },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chip: { minHeight: 40, paddingHorizontal: space.lg, borderRadius: 999, ...surface('small'), justifyContent: 'center' },
+  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary, boxShadow: 'none' },
   chipText: { fontSize: font.body, fontWeight: '600', color: colors.text },
   chipTextActive: { color: colors.white },
-  tile: { borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, overflow: 'hidden' },
+  tile: { borderRadius: radius.md, ...surface('card'), borderWidth: 1, overflow: 'hidden' },
   tileOnBill: { borderColor: colors.primary, borderWidth: 2 },
   picture: { width: '100%', aspectRatio: 4 / 3 },
   out: { position: 'absolute', left: space.sm, bottom: space.sm, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, overflow: 'hidden', backgroundColor: colors.danger, color: colors.white, fontSize: 12, fontWeight: '600' },
@@ -675,7 +673,7 @@ const styles = sheet(() => ({
   barPay: { minHeight: 44, paddingHorizontal: space.lg, borderRadius: radius.sm, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
   barPayText: { color: colors.primary, fontSize: font.body, fontWeight: '700' },
   sheetBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' },
-  sheet: { gap: space.md, padding: space.lg, paddingBottom: space.xl, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, backgroundColor: colors.card },
+  sheet: { gap: space.md, padding: space.lg, paddingBottom: space.xl, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, backgroundColor: colors.solid },
   sheetHandle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border },
   sheetHead: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   sheetActions: { flexDirection: 'row', gap: space.sm },
@@ -690,7 +688,7 @@ const styles = sheet(() => ({
   lineName: { fontSize: font.body, fontWeight: '600', color: colors.text },
   lineFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.xs },
   qty: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  qtyButton: { width: 36, height: 36, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
+  qtyButton: { width: 36, height: 36, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', ...surface('small') },
   qtyButtonText: { fontSize: 20, fontWeight: '700', color: colors.primary },
   qtyText: { minWidth: 44, minHeight: 36, paddingVertical: 0, textAlign: 'center', fontSize: font.body, fontWeight: '700', color: colors.text, borderBottomWidth: 1, borderBottomColor: colors.border },
   lineTotal: { minWidth: 78, textAlign: 'right', fontSize: font.body, fontWeight: '600', color: colors.text },

@@ -55,7 +55,8 @@
 29. [Change your password](#29-change-your-password)
 30. [Change your picture or colours](#30-change-your-picture-or-colours)
 30a. [Change the language (Telugu, Hindi)](#30a-change-the-language-telugu-hindi)
-30b. [Dark colours and bigger text (phone)](#30b-dark-colours-and-bigger-text-phone)
+30b. [Style, dark colours and bigger text (phone)](#30b-style-dark-colours-and-bigger-text-phone)
+30c. [The five styles](#30c-the-five-styles)
 31. [Turn on two-factor sign-in](#31-turn-on-two-factor-sign-in)
 31a. [Make backup codes](#31a-make-backup-codes)
 31b. [Sign in when your phone is lost](#31b-sign-in-when-your-phone-is-lost)
@@ -569,6 +570,9 @@ You are signed out on your other devices.
 1. Click your name at the bottom left → **My account**.
 2. **Profile picture:** click **Change** to choose a photo file, or **Take photo** to use the camera. The first time, the browser asks to use the camera: click **Allow**. Press **Take photo**, then **Use photo** (or **Take again**).
 3. **Theme:** choose Classic Blue, Emerald or Midnight. For more, click **More options** (Saffron, Royal Purple, Graphite).
+4. **Style:** click **Flat**, **Soft**, **Glass**, **Liquid glass** or **Bento**. Each box shows a small picture of it. It changes at once, on every page. See [the five styles](#30c-the-five-styles).
+
+> The theme and the style are kept in this browser only. Another computer keeps its own.
 
 ## 30a. Change the language (Telugu, Hindi)
 
@@ -596,18 +600,39 @@ On the sign-in screen the language buttons are under the app name.
 >
 > The printed bill and the bill message on WhatsApp or e-mail stay in English. They go to your customer, not to you.
 
-### 30b. Dark colours and bigger text (phone)
+### 30b. Style, dark colours and bigger text (phone)
 
+**Quick way:** tap **More** at the bottom. Under **App**, turn the **Dark mode** switch on or off. It changes at once.
+
+**Style and colours:**
 1. Tap **More** at the bottom.
-2. Find the **Look** card.
-3. **Colours:** tap **Same as phone**, **Light** or **Dark**.
-4. **Colour:** each colour has its own tile, so you see it before you choose. Tap **Blue**, **Green**, **Orange** or **Purple**. The chosen tile has a tick.
-5. **Text size:** tap **Normal**, **Large** or **Larger**. The line under it shows how big the text will be.
-6. Tap **Apply**. The new look shows at once. You stay on the same screen, and a bill you are making is kept.
+2. Under **App**, tap **Style and colours**. (The small line under it shows what you use now, for example "Glass · Blue · Normal".)
+3. **Style:** tap **Flat**, **Soft**, **Glass**, **Liquid glass** or **Bento**. Each tile shows a small picture of it, in your colour. The chosen tile has a tick. See [the five styles](#30c-the-five-styles).
+4. **Colours:** tap **Same as phone**, **Light** or **Dark**.
+5. **Colour:** each colour has its own tile, so you see it before you choose. Tap **Blue**, **Green**, **Orange** or **Purple**. The chosen tile has a tick.
+6. **Text size:** tap **Normal**, **Large** or **Larger**. The line under it shows how big the text will be.
+7. Tap **Apply**. The new look shows at once. You stay on the same screen, and a bill you are making is kept.
 >
 > **Same as phone** follows your phone's dark mode. If you change the phone's dark mode later, the app changes the next time you open it.
 >
 > The phone's own font size (in the phone's Settings) still works too, on top of this.
+>
+> The style works everywhere on the phone: with or without internet, on the owner's phone, on staff phones and in server mode. Each phone keeps its own choice.
+
+### 30c. The five styles
+
+The website and the phone have the same five styles. They change how cards and boxes look. Your data does not change.
+Every style works with every colour, with Light and Dark, and with big text.
+
+| Style | What it looks like |
+|---|---|
+| **Flat** | Plain white (or dark) cards with a thin line. This is how the app first looks. |
+| **Soft** | Cards seem raised from the page with soft shadows. Text boxes look pressed in. |
+| **Glass** | See-through cards over a soft wash of your colour. |
+| **Liquid glass** | Clearer glass with a bright top edge, over soft colour glows. The roundest corners. |
+| **Bento** | Rounded tiles with no lines. **Home**, **Reports** and **More** on the phone, and the website's **Dashboard**, show the main numbers as a grid of tiles, with the first tile big. |
+
+> The styles are light. They do not use extra battery, because nothing moves.
 
 ## 31. Turn on two-factor sign-in
 
@@ -952,7 +977,7 @@ The **app owner** (the person who gives the app to shops) switches each shop on 
 ## 44c. The owner forgot the password (shop)
 
 **First, save your e-mail (one time, owner's phone):**
-1. Tab **More** → card **E-mail for forgot password**.
+1. Tab **More** → under **My account**, tap **E-mail for forgot password**.
 2. Type your e-mail. Tap **Send code**.
 3. Open your e-mail. Find the 6-digit code from **SIMS** (look in **Spam** too).
 4. Type the code. Tap **Save e-mail**.
@@ -1106,9 +1131,9 @@ Only the app owner phone shows **App owner**. Your customers' phones never show 
 One phone can have more than one part: the shop, the app owner side, a staff phone, and the server sign-in. **Switch**
 takes you to the sign-in page of another part.
 
-1. Open the **Switch** box. You find it:
+1. Open **Switch**. You find it:
    - on every sign-in page (at the bottom), **or**
-   - in the tab **More** (at the bottom).
+   - in the tab **More**, under **App**: tap **Switch**. The choices open from the bottom.
 2. Tap where you want to go:
    - **Shop on this phone**: the shop's sign-in page.
    - **App owner**: the app owner password page.
@@ -1128,7 +1153,13 @@ At the bottom of the screen you see these tabs (you see only what your role allo
 - **Stock**: products and their stock. Tap a product to see it. A red number shows how many are low or out.
 - **₹ Bill** (the big round button in the middle): make a bill. It works like [step 38](#38-make-a-bill-on-the-phone).
 - **Customers**: customers, what they owe, and taking a payment.
-- **More**: recent bills, reports, categories, users, settings, backup, licence, language, **Look** (dark colours, colour, bigger text, see [30b](#30b-dark-colours-and-bigger-text-phone)) and **Sign out**.
+- **More**: your picture and name at the top, then three quick buttons (**Recent bills**, **Reports**, **Backup**, which
+  also shows how long ago the last backup was). Below them, short lists:
+  - **Shop**: users and roles, shop settings, categories, phones, export or import package;
+  - **My account**: change password, e-mail for forgot password;
+  - **App**: language (tap it, it changes at once), **Dark mode** switch, **Style and colours**
+    (see [30b](#30b-style-dark-colours-and-bigger-text-phone)), **Switch**, **Licence**;
+  - **Sign out** at the end.
 
 **Cancel a wrong bill:**
 1. **More** → **Recent bills**. Tap the bill.
@@ -1186,7 +1217,8 @@ person).
 **Profile picture:**
 - When you add a person, tap **Take photo** or **Choose photo** at the top. It is optional.
 - Change it later on the person's page. **Remove picture** takes it away; then their initials show.
-- Your own picture: **More** → tap **Take photo** or **Choose photo** at the top. On the website it is the same.
+- Your own picture: **More** → tap your picture at the top (it has a small camera). Choose **Take photo**,
+  **Choose photo** or **Remove picture**. On the website it is the same.
 - The picture is made small on the phone (about 15 to 30 KB). Staff phones get it with the next sync.
 - On a staff phone you only see the picture. The owner changes it on the owner's phone.
 

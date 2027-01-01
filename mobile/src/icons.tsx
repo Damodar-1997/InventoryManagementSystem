@@ -1,7 +1,25 @@
 import ArrowLeftRight from 'lucide-react-native/icons/arrow-left-right'
 import Banknote from 'lucide-react-native/icons/banknote'
+import Archive from 'lucide-react-native/icons/archive'
 import Building2 from 'lucide-react-native/icons/building-2'
+import Camera from 'lucide-react-native/icons/camera'
+import ChartColumn from 'lucide-react-native/icons/chart-column'
 import Check from 'lucide-react-native/icons/check'
+import CloudUpload from 'lucide-react-native/icons/cloud-upload'
+import Image from 'lucide-react-native/icons/image'
+import Languages from 'lucide-react-native/icons/languages'
+import Layers from 'lucide-react-native/icons/layers'
+import LayoutGrid from 'lucide-react-native/icons/layout-grid'
+import Lock from 'lucide-react-native/icons/lock'
+import LogOut from 'lucide-react-native/icons/log-out'
+import Mail from 'lucide-react-native/icons/mail'
+import Moon from 'lucide-react-native/icons/moon'
+import Palette from 'lucide-react-native/icons/palette'
+import RefreshCw from 'lucide-react-native/icons/refresh-cw'
+import Server from 'lucide-react-native/icons/server'
+import ShieldCheck from 'lucide-react-native/icons/shield-check'
+import Store from 'lucide-react-native/icons/store'
+import Trash2 from 'lucide-react-native/icons/trash-2'
 import ChevronRight from 'lucide-react-native/icons/chevron-right'
 import CircleAlert from 'lucide-react-native/icons/circle-alert'
 import CircleCheck from 'lucide-react-native/icons/circle-check'
@@ -68,6 +86,25 @@ const icons = {
   down: TrendingDown,
   upi: QrCode,
   close: X,
+  // More (the light list of the More tab)
+  backup: CloudUpload,
+  camera: Camera,
+  categories: LayoutGrid,
+  gallery: Image,
+  language: Languages,
+  licence: ShieldCheck,
+  lock: Lock,
+  mail: Mail,
+  moon: Moon,
+  package: Archive,
+  palette: Palette,
+  plans: Layers,
+  refresh: RefreshCw,
+  reports: ChartColumn,
+  server: Server,
+  shop: Store,
+  signOut: LogOut,
+  trash: Trash2,
 } as const
 
 export type IconName = keyof typeof icons

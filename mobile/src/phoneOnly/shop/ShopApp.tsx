@@ -2,7 +2,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { LookNavigation } from '../../LookNavigation'
-import { colors } from '../../theme'
+import { backdrop } from '../../theme'
 import { startDriveTimer } from './driveTask'
 import { startInternetSync } from './phones/internetSyncTask'
 import { Loading } from '../../ui'
@@ -51,7 +51,7 @@ function ShopGate() {
 
   return (
     <LookNavigation>
-      <Entry.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+      <Entry.Navigator screenOptions={{ headerShown: false, contentStyle: backdrop() }}>
         <Entry.Screen name="Entry" component={session.status === 'setUp' ? ShopSetUpScreen : ShopSignInScreen} />
       </Entry.Navigator>
     </LookNavigation>

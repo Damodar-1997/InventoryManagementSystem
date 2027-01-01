@@ -22,7 +22,7 @@ import { useCopied } from './copy'
 import { useT } from './i18n'
 import { Icon, type IconName } from './icons'
 import { KeyboardReveal, useKeyboardReveal } from './keyboard'
-import { colors, font, radius, sheet, space } from './theme'
+import { backdrop, colors, fieldSurface, font, radius, sheet, space, surface } from './theme'
 
 /** A full screen holding a list that scrolls by itself (FlatList). */
 export function ListScreen({ children }: { children: ReactNode }) {
@@ -409,7 +409,7 @@ export type BadgeTone = 'success' | 'warning' | 'danger' | 'neutral'
 
 export function Badge({ label, tone = 'neutral' }: { label: string; tone?: BadgeTone }) {
   const palette =
-    tone === 'success' ? [colors.successSoft, colors.success] : tone === 'warning' ? [colors.warningSoft, colors.warning] : tone === 'danger' ? [colors.dangerSoft, colors.danger] : [colors.background, colors.muted]
+    tone === 'success' ? [colors.successSoft, colors.success] : tone === 'warning' ? [colors.warningSoft, colors.warning] : tone === 'danger' ? [colors.dangerSoft, colors.danger] : [colors.solid, colors.muted]
   return <Text style={[styles.badge, { backgroundColor: palette[0], color: palette[1] }]}>{label}</Text>
 }
 
@@ -520,17 +520,23 @@ export function Chips<T extends string>({ label, options, value, onChange }: { l
   )
 }
 
+/** A choice chip: raised a little for Soft, a line for the others. */
+function chipSurface() {
+  const small = surface('small')
+  return small.boxShadow ? small : {}
+}
+
 const buttonStyles = sheet(() => ({
   primary: { backgroundColor: colors.primary },
-  outline: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.primary },
+  outline: { ...surface('small'), borderWidth: 1, borderColor: colors.primary },
   danger: { backgroundColor: colors.danger },
 }))
 
 const styles = sheet(() => ({
-  screen: { flex: 1, backgroundColor: colors.background },
+  screen: { flex: 1, backgroundColor: colors.screen },
   flex: { flex: 1 },
   screenContent: { padding: space.lg, gap: space.md, paddingBottom: space.xl * 2 },
-  card: { backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: space.lg, gap: space.sm },
+  card: { ...surface('card'), borderRadius: radius.md, padding: space.lg, gap: space.sm },
   title: { fontSize: font.title, fontWeight: '700', color: colors.text },
   muted: { fontSize: font.small, color: colors.muted },
   strong: { fontWeight: '700', color: colors.text },
@@ -541,8 +547,8 @@ const styles = sheet(() => ({
   pressed: { opacity: 0.75 },
   field: { gap: space.xs },
   label: { fontSize: font.small, fontWeight: '600', color: colors.text },
-  input: { minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, paddingHorizontal: space.md, fontSize: font.body, color: colors.text, backgroundColor: colors.card },
-  inputError: { borderColor: colors.danger },
+  input: { minHeight: 48, ...fieldSurface(), borderRadius: radius.sm, paddingHorizontal: space.md, fontSize: font.body, color: colors.text },
+  inputError: { borderColor: colors.danger, borderWidth: 1 },
   inputSecret: { paddingRight: 64 },
   reveal: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 60, alignItems: 'center', justifyContent: 'center' },
   revealText: { color: colors.primary, fontWeight: '700', fontSize: font.small },
@@ -557,7 +563,7 @@ const styles = sheet(() => ({
   errorBoxText: { color: colors.danger, fontSize: font.body },
   notice: { borderRadius: radius.sm, padding: space.md },
   noticeText: { fontSize: font.body },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl, backgroundColor: colors.background },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl, ...backdrop() },
   empty: { paddingVertical: space.xl * 1.5, paddingHorizontal: space.xl, alignItems: 'center', gap: space.sm },
   emptyIcon: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft, marginBottom: space.xs },
   emptyTitle: { fontSize: font.body, fontWeight: '700', color: colors.text, textAlign: 'center' },
@@ -566,14 +572,14 @@ const styles = sheet(() => ({
   bone: { borderRadius: 6, backgroundColor: colors.skeleton },
   boneCard: { borderRadius: radius.lg },
   boneThumb: { borderRadius: radius.sm },
-  skeletonScreen: { flex: 1, padding: space.lg, gap: space.md, backgroundColor: colors.background },
+  skeletonScreen: { flex: 1, padding: space.lg, gap: space.md, ...backdrop() },
   skeletonLines: { gap: space.sm, paddingVertical: space.xs },
   skeletonRow: { flexDirection: 'row', justifyContent: 'space-between' },
   skeletonAction: { alignItems: 'center', gap: space.xs, flex: 1 },
   skeletonItem: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm },
   skeletonText: { flex: 1, gap: space.sm },
   tileGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
-  tile: { gap: space.sm, padding: space.sm, borderRadius: radius.md, backgroundColor: colors.card },
+  tile: { gap: space.sm, padding: space.sm, borderRadius: radius.md, ...surface('small') },
   badge: { fontSize: 12, fontWeight: '600', paddingHorizontal: space.sm, paddingVertical: 2, borderRadius: 999, overflow: 'hidden' },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md, paddingVertical: 2 },
   rowLabel: { fontSize: font.body, color: colors.muted, flexShrink: 1 },
@@ -585,13 +591,13 @@ const styles = sheet(() => ({
   listTitle: { fontSize: font.body, fontWeight: '600', color: colors.text },
   listRight: { fontSize: font.body, fontWeight: '600', color: colors.text },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  chip: { minHeight: 40, paddingHorizontal: space.md, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
-  chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chip: { minHeight: 40, paddingHorizontal: space.md, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, ...chipSurface(), alignItems: 'center', justifyContent: 'center' },
+  chipOn: { backgroundColor: colors.primary, borderColor: colors.primary, boxShadow: 'none' },
   chipText: { fontSize: font.body, color: colors.text },
   chipTextOn: { color: colors.white, fontWeight: '600' },
-  segmented: { flexDirection: 'row', backgroundColor: colors.background, borderRadius: radius.sm, padding: 3, gap: 3 },
-  segment: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 6 },
-  segmentOn: { backgroundColor: colors.card },
+  segmented: { flexDirection: 'row', ...surface('inset'), borderRadius: radius.sm, padding: 3, gap: 3 },
+  segment: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm - 2 },
+  segmentOn: { ...surface('small'), borderWidth: 0 },
   segmentText: { fontSize: font.small, fontWeight: '600', color: colors.muted },
   segmentTextOn: { color: colors.primary },
 }))

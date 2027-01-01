@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { applyStoredTheme, setTheme } from '@/lib/theme'
+import { applyStoredStyle, applyStoredTheme, setTheme } from '@/lib/theme'
 import { json, meContext, mockApi, platformContext, renderApp, signIn } from '@/test/renderApp'
 
 describe('My account: two-factor sign-in', () => {
@@ -322,5 +322,27 @@ describe('My account: themes', () => {
     applyStoredTheme()
     expect(document.documentElement.dataset.theme).toBeUndefined()
     expect(document.documentElement).not.toHaveClass('dark')
+  })
+
+  it('changes the style at once, remembers it, and puts it back on start-up', async () => {
+    mockApi({ 'GET /api/v1/me/context': () => json(meContext()), 'GET /api/v1/auth/sessions': () => json([]) })
+    renderApp('/account')
+    const picker = await screen.findByRole('radiogroup', { name: 'Style' })
+    expect(within(picker).getByRole('radio', { name: /Flat/ })).toHaveAttribute('aria-checked', 'true')
+
+    await userEvent.click(within(picker).getByRole('radio', { name: /Liquid glass/ }))
+    expect(document.documentElement.dataset.style).toBe('liquid')
+    expect(localStorage.getItem('ims.style')).toBe('liquid')
+
+    // Flat takes the attribute away again.
+    await userEvent.click(within(picker).getByRole('radio', { name: /Flat/ }))
+    expect(document.documentElement.dataset.style).toBeUndefined()
+
+    localStorage.setItem('ims.style', 'bento')
+    applyStoredStyle()
+    expect(document.documentElement.dataset.style).toBe('bento')
+    localStorage.setItem('ims.style', 'sparkly')
+    applyStoredStyle()
+    expect(document.documentElement.dataset.style).toBeUndefined()
   })
 })

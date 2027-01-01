@@ -1037,10 +1037,19 @@ When the sign says **Offline**, the screens do not show a red "cannot connect" m
 
 ### More tab
 
+At the top: your picture (tap it to change it), your name and the business. Then quick buttons, and short lists.
+
 | Option | What it does |
 |---|---|
-| **Recent bills** | Find a bill, see it again, send it again. |
+| **Recent bills** (quick button) | Find a bill, see it again, send it again. |
+| **Categories** (quick button) | Groups of products, the tabs of the billing screen. |
+| **Sync** (quick button) | Shows how many bills wait to be sent. |
+| **Language** | Tap English, తెలుగు or हिन्दी. It changes at once. |
+| **Dark mode** | A switch: dark colours on or off, at once. |
+| **Style and colours** | The style (Flat, Soft, Glass, Liquid glass, Bento), Same as phone / Light / Dark, the colour and bigger text. The website has the same five styles on **My account** → **Style**. |
 | **Sync and offline billing** | Bills made without internet, and your PIN. See above. |
+| **Switch** | Go to another sign-in page on this phone (the choices open from the bottom). |
+| **Business code** | Tap to copy it. |
 | **Refresh my access** | Loads your role again after the Owner changed it. |
 | **Sign out** | Ends the session on this phone. |
 

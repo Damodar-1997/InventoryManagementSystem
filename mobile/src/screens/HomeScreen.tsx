@@ -9,7 +9,7 @@ import { haptic } from '../haptics'
 import { Icon, type IconName } from '../icons'
 import { api } from '../session'
 import { allowedStockChanges } from '../stock'
-import { colors, font, live, radius, sheet, space } from '../theme'
+import { colors, font, live, look, radius, sheet, space, surface } from '../theme'
 import { Card, ErrorBox, Loading, Muted, Screen, Segmented, Title } from '../ui'
 import { useT } from '../i18n'
 
@@ -183,7 +183,7 @@ export function HomeScreen({ attention = [] }: { attention?: AttentionItem[] }) 
           {daily.length > 0 && <WeekChart days={daily.slice(-7)} />}
 
           <View style={styles.grid}>
-            {data.weekSales && <Figure label={t('This week')} value={formatMoney(data.weekSales.amount)} detail={bills(data.weekSales.bills)} />}
+            {data.weekSales && <Figure label={t('This week')} value={formatMoney(data.weekSales.amount)} detail={bills(data.weekSales.bills)} wide={look.style === 'bento'} />}
             {data.monthSales && <Figure label={t('This month')} value={formatMoney(data.monthSales.amount)} detail={bills(data.monthSales.bills)} />}
             {data.monthGrossProfit !== null && (
               <Figure label={t('Profit this month')} value={formatMoney(data.monthGrossProfit)} detail={data.monthMargin !== null ? t('{n}% margin', { n: data.monthMargin.toFixed(1) }) : ''} />
@@ -292,11 +292,11 @@ function WeekChart({ days }: { days: SalesPeriod[] }) {
   )
 }
 
-function Figure({ label, value, detail }: { label: string; value: string; detail: string }) {
+function Figure({ label, value, detail, wide }: { label: string; value: string; detail: string; wide?: boolean }) {
   return (
-    <View style={styles.figure}>
+    <View style={[styles.figure, wide && styles.figureWide]}>
       <Text style={styles.figureLabel}>{label}</Text>
-      <Text style={styles.figureValue} numberOfLines={1} adjustsFontSizeToFit>
+      <Text style={[styles.figureValue, wide && styles.figureValueWide]} numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Text>
       {detail ? <Text style={styles.figureDetail}>{detail}</Text> : null}
@@ -318,11 +318,15 @@ const styles = sheet(() => ({
   changeUp: { backgroundColor: '#1f8a4c' },
   changeDown: { backgroundColor: '#b4382a' },
   changeText: { fontSize: 12, fontWeight: '700', color: colors.white },
-  actions: { flexDirection: 'row', gap: space.sm },
-  action: { flex: 1, alignItems: 'center', gap: space.xs, paddingVertical: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card },
+  // Bento: the quick actions become two-by-two tiles, the icon beside the words.
+  actions: look.style === 'bento' ? { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm } : { flexDirection: 'row', gap: space.sm },
+  action:
+    look.style === 'bento'
+      ? { flexBasis: '47%', flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, borderRadius: radius.md, ...surface('card') }
+      : { flex: 1, alignItems: 'center', gap: space.xs, paddingVertical: space.md, borderRadius: radius.md, ...surface('card') },
   actionMark: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft },
   actionMarkMain: { backgroundColor: colors.primary },
-  actionLabel: { fontSize: 12, fontWeight: '600', color: colors.text, textAlign: 'center' },
+  actionLabel: look.style === 'bento' ? { flex: 1, fontSize: font.small, fontWeight: '700', color: colors.text } : { fontSize: 12, fontWeight: '600', color: colors.text, textAlign: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 52, paddingVertical: space.xs },
   rowMark: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   rowMarkText: { fontSize: 16, fontWeight: '800' },
@@ -343,9 +347,11 @@ const styles = sheet(() => ({
   barLabel: { fontSize: 11, color: colors.muted },
   barLabelOn: { color: colors.primary, fontWeight: '700' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
-  figure: { flexBasis: '47%', flexGrow: 1, backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: space.md, gap: 2 },
+  figure: { flexBasis: '47%', flexGrow: 1, ...surface('card'), borderRadius: radius.md, padding: space.md, gap: 2 },
   figureLabel: { fontSize: font.small, color: colors.muted },
   figureValue: { fontSize: font.title, fontWeight: '700', color: colors.text },
+  figureWide: { flexBasis: '100%', paddingVertical: space.lg },
+  figureValueWide: { fontSize: 28, fontWeight: '800' },
   figureDetail: { fontSize: 12, color: colors.muted },
 }))
 

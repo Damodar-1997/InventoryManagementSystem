@@ -201,6 +201,125 @@
   }
 }
 
+/*
+ * Styles (My account → Style, lib/theme.ts): how cards and boxes look, on top of any colour theme. Flat is the default
+ * (no data-style). Outside any layer, so these win over the Tailwind classes. Everything with bg-card follows: cards,
+ * tables, the sidebar, the top bar, text boxes, outline buttons. Pop-ups and dialogs stay solid so they can be read.
+ * No backdrop blur: dialogs open inside the page, and a blurred box would trap them; the colour wash is smooth, so
+ * see-through cards look like glass without it.
+ */
+
+/* Soft (neumorphism): one surface colour, shapes made by a dark and a light shadow; text boxes pressed in. */
+[data-style="soft"] {
+  --radius: 0.9rem;
+  --card: var(--background);
+  --soft-dark: color-mix(in srgb, var(--foreground) 16%, transparent);
+  --soft-light: rgba(255, 255, 255, 0.9);
+}
+.dark[data-style="soft"] {
+  --soft-dark: rgba(0, 0, 0, 0.55);
+  --soft-light: rgba(255, 255, 255, 0.06);
+}
+[data-style="soft"] .bg-card {
+  border-color: transparent;
+  box-shadow: 4px 4px 9px var(--soft-dark), -4px -4px 9px var(--soft-light);
+}
+[data-style="soft"] [data-slot="card"] {
+  box-shadow: 8px 8px 18px var(--soft-dark), -8px -8px 18px var(--soft-light);
+}
+[data-style="soft"] :is(input, select, textarea).bg-card {
+  box-shadow: inset 3px 3px 6px var(--soft-dark), inset -3px -3px 6px var(--soft-light);
+}
+[data-style="soft"] :is(aside, header).bg-card {
+  box-shadow: none;
+  border-color: var(--border);
+}
+
+/* Glass: see-through cards over a wash of the theme colour. */
+[data-style="glass"] {
+  --radius: 0.9rem;
+}
+[data-style="glass"] body {
+  background-image: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--primary) 22%, var(--background)) 0%,
+    color-mix(in srgb, #a855f7 16%, var(--background)) 50%,
+    color-mix(in srgb, #ec4899 14%, var(--background)) 100%
+  );
+  background-attachment: fixed;
+}
+[data-style="glass"] .bg-card {
+  background-color: color-mix(in srgb, var(--card) 60%, transparent);
+  border-color: rgba(255, 255, 255, 0.75);
+}
+.dark[data-style="glass"] .bg-card {
+  background-color: color-mix(in srgb, var(--card) 55%, transparent);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+/* Liquid glass: clearer glass with a bright top edge, over soft colour glows. */
+[data-style="liquid"] {
+  --radius: 1.1rem;
+}
+[data-style="liquid"] body {
+  background-image:
+    radial-gradient(circle at 12% 8%, color-mix(in srgb, var(--primary) 30%, transparent) 0%, transparent 42%),
+    radial-gradient(circle at 88% 35%, rgba(217, 70, 239, 0.22) 0%, transparent 40%),
+    radial-gradient(circle at 30% 95%, rgba(245, 158, 11, 0.22) 0%, transparent 42%);
+  background-attachment: fixed;
+}
+[data-style="liquid"] .bg-card {
+  background-color: color-mix(in srgb, var(--card) 46%, transparent);
+  border-color: rgba(255, 255, 255, 0.9);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 6px 20px rgba(30, 41, 59, 0.08);
+}
+.dark[data-style="liquid"] .bg-card {
+  background-color: color-mix(in srgb, var(--card) 45%, transparent);
+  border-color: rgba(255, 255, 255, 0.2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+/* Glass and Liquid glass: pop-ups, lists that open under a box and dialogs stay solid. */
+:is([data-style="glass"], [data-style="liquid"]) .bg-card:is(.absolute, .fixed, [role="dialog"]) {
+  background-color: var(--card);
+}
+
+/* Bento: borderless rounded tiles on a slightly darker page; the dashboard figures become a tile grid. */
+[data-style="bento"] {
+  --radius: 1rem;
+}
+[data-style="bento"] body {
+  background-color: var(--muted);
+}
+[data-style="bento"] .bg-card:not(input, select, textarea) {
+  border-color: transparent;
+}
+[data-style="bento"] .bento-figures > li:first-child > [data-slot="card"] {
+  background-color: var(--accent);
+}
+@media (min-width: 64rem) {
+  [data-style="bento"] .bento-figures {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-flow: dense;
+  }
+  [data-style="bento"] .bento-figures > li:first-child {
+    grid-column: span 2;
+    grid-row: span 2;
+  }
+}
+
+/* The sign-in page's plain wide-screen background gives way to the style's page colour or wash. */
+@media (min-width: 64rem) {
+  :is([data-style="glass"], [data-style="liquid"], [data-style="bento"]) .lg\:bg-background {
+    background-color: transparent;
+  }
+}
+
+/* A box with a mistake keeps its red line in every style. */
+[data-style] [aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
 /* Label printing (Products → Print labels): only the label sheet goes to the printer. */
 @media print {
   body:has(#label-sheet) * {

@@ -3,7 +3,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import { routes } from './app/router'
-import { applyStoredTheme } from './lib/theme'
+import { applyStoredStyle, applyStoredTheme } from './lib/theme'
 import { queryClient } from './lib/queryClient'
 import '@fontsource-variable/commissioner'
 import '@fontsource-variable/schibsted-grotesk'
@@ -11,6 +11,7 @@ import '@fontsource-variable/source-code-pro'
 import './index.css'
 
 applyStoredTheme()
+applyStoredStyle()
 
 const router = createBrowserRouter(routes)
 

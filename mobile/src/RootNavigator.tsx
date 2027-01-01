@@ -10,6 +10,7 @@ import { CustomerScreen, CustomersScreen, PickCustomerScreen } from './screens/C
 import { HomeScreen } from './screens/HomeScreen'
 import { InvoiceScreen, InvoicesScreen } from './screens/InvoiceScreen'
 import { MoreScreen } from './screens/MoreScreen'
+import { LookScreen } from './LookSettings'
 import { PaymentScreen } from './screens/PaymentScreen'
 import { AddProductScreen } from './screens/AddProductScreen'
 import { CategoriesScreen, EditProductScreen } from './screens/CatalogScreens'
@@ -20,7 +21,7 @@ import { BusinessFeaturesScreen, BusinessScreen, BusinessesScreen, BusinessUsers
 import { OfflineBillScreen, SyncBadge, SyncScreen } from './screens/SyncScreen'
 import { UnlockScreen } from './screens/UnlockScreen'
 import { ChangePasswordScreen, SignInScreen } from './screens/SignInScreen'
-import { colors } from './theme'
+import { backdrop, colors } from './theme'
 import { BillTabButton } from './tabBar'
 import { tabBarBase, tabIcon, useStockBadge } from './tabOptions'
 import { useBusinessWords, useServerLanguage, useT } from './i18n'
@@ -95,7 +96,7 @@ export function RootNavigator() {
   if (state.status === 'starting') return <Loading kind="spinner" />
 
   return (
-    <Stack.Navigator screenOptions={{ headerTintColor: colors.primary, headerTitleStyle: { color: colors.text }, contentStyle: { backgroundColor: colors.background } }}>
+    <Stack.Navigator screenOptions={{ headerTintColor: colors.primary, headerTitleStyle: { color: colors.text }, contentStyle: backdrop(), headerStyle: { backgroundColor: colors.bar } }}>
       {state.status === 'signedOut' ? (
         <Stack.Screen name="Tabs" component={SignInScreen} options={{ headerShown: false }} />
       ) : state.status === 'locked' ? (
@@ -119,6 +120,7 @@ export function RootNavigator() {
           <Stack.Screen name="Scan" component={ScanScreen} options={{ headerShown: false, presentation: 'fullScreenModal' }} />
           <Stack.Screen name="OfflineBill" component={OfflineBillScreen} options={{ title: t('Bill saved'), headerBackVisible: false }} />
           <Stack.Screen name="Sync" component={SyncScreen} options={{ title: t('Sync') }} />
+          <Stack.Screen name="Look" component={LookScreen} options={{ title: t('Style and colours') }} />
           <Stack.Screen name="Business" component={BusinessScreen} options={({ route }) => ({ title: route.params.name })} />
           <Stack.Screen name="BusinessFeatures" component={BusinessFeaturesScreen} options={({ route }) => ({ title: `Features · ${route.params.name}` })} />
           <Stack.Screen name="BusinessUsers" component={BusinessUsersScreen} options={({ route }) => ({ title: `Users · ${route.params.name}` })} />

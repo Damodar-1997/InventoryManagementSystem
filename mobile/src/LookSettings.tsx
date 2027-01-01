@@ -1,24 +1,50 @@
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { useT } from './i18n'
+import { accentNames, styleNames } from './lookNames'
 import { Icon } from './icons'
-import { accentChoices, accents, colors, font, isDark, look, radius, setLook, sheet, space, type AccentChoice, type TextChoice, type ThemeChoice } from './theme'
-import { Button, Card, Chips, ErrorBox, Muted, Title } from './ui'
+import {
+  accentChoices,
+  accents,
+  colors,
+  font,
+  isDark,
+  look,
+  radius,
+  setLook,
+  sheet,
+  space,
+  styleChoices,
+  stylePreview,
+  type AccentChoice,
+  type StyleChoice,
+  type TextChoice,
+  type ThemeChoice,
+} from './theme'
+import { Button, Card, Chips, ErrorBox, Muted, Screen, Title } from './ui'
 
-const accentNames: Record<AccentChoice, string> = { blue: 'Blue', green: 'Green', orange: 'Orange', purple: 'Purple' }
+/** Style and colours (More), on its own page so More stays short. */
+export function LookScreen() {
+  return (
+    <Screen>
+      <LookSettings />
+    </Screen>
+  )
+}
 
 /**
- * Dark mode, the colour and large text, for this phone only (More). Apply shows the new look at once, on the same
- * screen, with no restart (theme.ts setLook).
+ * The style, dark mode, the colour and large text, for this phone only (More). Apply shows the new look at once, on
+ * the same screen, with no restart (theme.ts setLook).
  */
 export function LookSettings() {
   const t = useT()
   const [theme, setTheme] = useState<ThemeChoice>(look.theme)
   const [text, setText] = useState<TextChoice>(look.text)
   const [accent, setAccent] = useState<AccentChoice>(look.accent)
+  const [style, setStyle] = useState<StyleChoice>(look.style)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const changed = theme !== look.theme || text !== look.text || accent !== look.accent
+  const changed = theme !== look.theme || text !== look.text || accent !== look.accent || style !== look.style
   const sample = text === 'larger' ? 1.3 : text === 'large' ? 1.15 : 1
   // The tiles show the shades of the chosen Light or Dark ("Same as phone": as the app is now).
   const shade = theme === 'dark' || (theme === 'system' && isDark) ? 'dark' : 'light'
@@ -28,7 +54,7 @@ export function LookSettings() {
     setError(null)
     try {
       // This screen is drawn again with the new look (its choices then match it).
-      await setLook({ theme, text, accent })
+      await setLook({ theme, text, accent, style })
     } catch {
       setBusy(false)
       setError(t('Could not change the look. Close the app and open it again.'))
@@ -38,6 +64,45 @@ export function LookSettings() {
   return (
     <Card>
       <Title>{t('Look')}</Title>
+      <View style={styles.field}>
+        <Text style={styles.label}>{t('Style')}</Text>
+        {/* Each style drawn small, in the chosen colour and Light or Dark: a screen with a card and a button on it. */}
+        <View style={styles.styleTiles} accessibilityRole="radiogroup">
+          {styleChoices.map((choice) => {
+            const on = choice === style
+            const sample = stylePreview(choice, accent, shade === 'dark')
+            return (
+              <Pressable
+                key={choice}
+                accessibilityRole="radio"
+                accessibilityLabel={`${t('Style')}: ${t(styleNames[choice].name)}`}
+                accessibilityState={{ checked: on }}
+                onPress={() => setStyle(choice)}
+                style={({ pressed }) => [styles.styleTile, on && styles.styleTileOn, pressed && styles.pressed]}
+              >
+                <View style={[styles.stylePicture, sample.screen]}>
+                  <View style={[styles.styleCard, sample.card, { borderRadius: sample.corner }]}>
+                    <View style={[styles.styleLine, { backgroundColor: sample.text }]} />
+                    <View style={[styles.styleLineShort, { backgroundColor: sample.muted }]} />
+                    <View style={[styles.styleButton, { backgroundColor: sample.primary, borderRadius: sample.corner / 2 }]} />
+                  </View>
+                  {on ? (
+                    <View style={styles.styleTick}>
+                      <Icon name="check" size={14} color={colors.white} strokeWidth={3} />
+                    </View>
+                  ) : null}
+                </View>
+                <Text style={[styles.tileText, on && styles.styleNameOn]} numberOfLines={1}>
+                  {t(styleNames[choice].name)}
+                </Text>
+                <Text style={styles.styleHint} numberOfLines={2}>
+                  {t(styleNames[choice].hint)}
+                </Text>
+              </Pressable>
+            )
+          })}
+        </View>
+      </View>
       <Chips
         label={t('Colours')}
         options={[
@@ -105,4 +170,15 @@ const styles = sheet(() => ({
   bar: { width: 28, height: 4, borderRadius: 2 },
   tileText: { fontSize: font.small, fontWeight: '700' },
   sample: { color: colors.text, fontWeight: '600' },
+  styleTiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  styleTile: { flexBasis: '30%', flexGrow: 1, gap: 2, padding: space.xs, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
+  styleTileOn: { borderWidth: 2, borderColor: colors.primary },
+  stylePicture: { height: 64, borderRadius: radius.sm, padding: space.sm, justifyContent: 'center', overflow: 'hidden' },
+  styleCard: { padding: 6, gap: 4 },
+  styleLine: { height: 4, width: '70%', borderRadius: 2 },
+  styleLineShort: { height: 3, width: '45%', borderRadius: 2, opacity: 0.6 },
+  styleButton: { height: 8, width: 24, alignSelf: 'flex-end' },
+  styleTick: { position: 'absolute', top: 4, right: 4, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary },
+  styleNameOn: { color: colors.primary },
+  styleHint: { fontSize: 11, color: colors.muted },
 }))

@@ -5,6 +5,7 @@ import { apiBaseUrl } from './config'
 import { messageOf } from './errors'
 import { useT } from './i18n'
 import { isLocalMode, localPlace } from './localApi'
+import { ChoiceSheet, type Choice } from './MoreKit'
 import { shopPictureUri } from './phoneOnly/shop/engine/catalog'
 import { pickPicture, type PictureSource } from './pictures'
 import { currentAccessToken } from './session'
@@ -125,6 +126,51 @@ export function PhotoPicker({ userId, photoId, pickedUri, name, self, save, onPi
       <ErrorBox message={error} />
     </View>
   )
+}
+
+/**
+ * Take photo, Choose photo and Remove in a sheet from the bottom, for the picture in the More header. `save` stores the
+ * new picture (or null to remove it); a problem is told in a message.
+ */
+export function PhotoSheet({ visible, hasPhoto, save, onClose, onBusy }: {
+  visible: boolean
+  hasPhoto: boolean
+  save: (uri: string | null) => Promise<void>
+  onClose: () => void
+  /** True while the picture is being saved (the header can show it). */
+  onBusy?: (busy: boolean) => void
+}) {
+  const t = useT()
+  const run = async (action: PictureSource | 'remove') => {
+    try {
+      const uri = action === 'remove' ? null : await pickPicture(action, 'profile')
+      if (action !== 'remove' && !uri) return
+      onBusy?.(true)
+      await save(uri)
+    } catch (e) {
+      Alert.alert(t('Profile picture'), t(messageOf(e)))
+    } finally {
+      onBusy?.(false)
+    }
+  }
+  const choices: Choice[] = [
+    { key: 'camera', label: t('Take photo'), icon: 'camera', onPress: () => void run('camera') },
+    { key: 'library', label: t('Choose photo'), icon: 'gallery', onPress: () => void run('library') },
+  ]
+  if (hasPhoto) {
+    choices.push({
+      key: 'remove',
+      label: t('Remove picture'),
+      icon: 'trash',
+      danger: true,
+      onPress: () =>
+        Alert.alert(t('Remove the picture?'), t('Your initials show instead.'), [
+          { text: t('Cancel'), style: 'cancel' },
+          { text: t('Remove'), style: 'destructive', onPress: () => void run('remove') },
+        ]),
+    })
+  }
+  return <ChoiceSheet visible={visible} title={t('Profile picture')} choices={choices} onClose={onClose} />
 }
 
 const styles = sheet(() => ({

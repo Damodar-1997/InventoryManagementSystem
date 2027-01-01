@@ -4,7 +4,7 @@ import { Animated, Text, View } from 'react-native'
 import { haptic } from './haptics'
 import { Icon } from './icons'
 import { useT } from './i18n'
-import { colors, font, radius, sheet, space } from './theme'
+import { colors, font, radius, sheet, space, surface } from './theme'
 
 /**
  * The top of the screen right after a bill is saved: a green tick that pops in, the amount, the bill number and the
@@ -38,7 +38,7 @@ export function BillDone({ title, total, number, note, change }: { title: string
 }
 
 const styles = sheet(() => ({
-  box: { alignItems: 'center', gap: space.xs, paddingVertical: space.lg, borderRadius: radius.lg, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
+  box: { alignItems: 'center', gap: space.xs, paddingVertical: space.lg, borderRadius: radius.lg, ...surface('card') },
   tick: { width: 76, height: 76, borderRadius: 38, backgroundColor: colors.successSoft, alignItems: 'center', justifyContent: 'center', marginBottom: space.sm },
   title: { fontSize: font.title, fontWeight: '700', color: colors.text },
   amount: { fontSize: 32, fontWeight: '700', color: colors.text },

@@ -1302,4 +1302,33 @@ export const hi: Readonly<Record<string, string>> = {
   'Old shop: {name}': 'पुरानी दुकान: {name}',
   'Delete the old shop from this phone?': 'पुरानी दुकान को इस फ़ोन से हटाएँ?',
   'Delete and activate': 'हटाएँ और एक्टिवेट करें',
+
+  // The light More tab
+  'Change picture': 'फ़ोटो बदलें',
+  'Profile picture': 'प्रोफ़ाइल फ़ोटो',
+  'Offline': 'ऑफ़लाइन',
+  '{n} waiting': '{n} बाकी',
+  '{n} to check': '{n} देखने हैं',
+  'App': 'ऐप',
+  'Dark mode': 'डार्क मोड',
+  'Colour and text size': 'रंग और अक्षर का आकार',
+  'Checked again when the internet is back.': 'इंटरनेट आने पर फिर से जाँचा जाएगा।',
+  'Yesterday': 'कल',
+  '{n} days ago': '{n} दिन पहले',
+  '{n} new': '{n} नए',
+  'Not set': 'नहीं डाला',
+
+  // Styles (ADR 0033)
+  'Style': 'शैली',
+  'Style and colours': 'शैली और रंग',
+  'Flat': 'सादा',
+  'Soft': 'मुलायम',
+  'Glass': 'काँच',
+  'Liquid glass': 'साफ़ काँच',
+  'Bento': 'टाइल्स',
+  'Plain and clear': 'सादा और साफ़',
+  'Raised, soft shadows': 'उभरे हुए, हल्की छाया',
+  'See-through cards': 'पारदर्शी कार्ड',
+  'Clear glass, bright edges': 'साफ़ काँच, चमकते किनारे',
+  'Rounded tile grid': 'गोल कोनों वाली टाइलें',
 }

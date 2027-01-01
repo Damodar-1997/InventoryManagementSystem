@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { BackupCodesForm, ChangePasswordForm, DisableTwoFactorForm, MoveAuthenticatorForm, TwoFactorSetupForm } from '@/features/auth/SecurityForms'
 import { Switch } from '@/components/ui/switch'
+import { StylePicker } from './StylePicker'
 import { ThemePicker } from './ThemePicker'
 import { SessionTable } from '@/features/users/UserDetailPage'
 import { useMeContext } from '@/lib/access'
@@ -211,6 +212,7 @@ export function AccountPage() {
         </CardContent>
       </Card>
       <ThemePicker />
+      <StylePicker />
       <Card>
         <CardHeader>
           <CardTitle>{t('Password')}</CardTitle>

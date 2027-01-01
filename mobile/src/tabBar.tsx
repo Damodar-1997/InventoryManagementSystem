@@ -47,7 +47,7 @@ const styles = sheet(() => ({
     justifyContent: 'center',
     backgroundColor: colors.navy,
     borderWidth: 4,
-    borderColor: colors.card,
+    borderColor: colors.bar,
     elevation: 6,
     shadowColor: '#000',
     shadowOpacity: 0.2,

@@ -14,7 +14,7 @@ import { getSyncState, useSyncState } from '../offline/sync'
 import type { RootScreenProps } from '../navigation'
 import { QrCode } from '../QrCode'
 import { api } from '../session'
-import { colors, font, radius, sheet, space } from '../theme'
+import { colors, font, radius, sheet, space, surface } from '../theme'
 import { Button, Card, ErrorBox, Field, Loading, Muted, Notice, Row, Screen, Segmented, Title } from '../ui'
 import { useT } from '../i18n'
 
@@ -320,7 +320,7 @@ const styles = sheet(() => ({
   changeLabel: { fontSize: font.small, fontWeight: '600', color: colors.warning },
   pressed: { opacity: 0.6 },
   methods: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  method: { flexGrow: 1, flexBasis: '30%', minHeight: 72, gap: 2, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  method: { flexGrow: 1, flexBasis: '30%', minHeight: 72, gap: 2, borderRadius: radius.md, ...surface('small'), borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   methodOn: { borderColor: colors.primary, backgroundColor: colors.primary },
   methodText: { fontSize: font.body, fontWeight: '700', color: colors.text },
   methodTextOn: { color: colors.white },

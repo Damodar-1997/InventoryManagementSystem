@@ -73,3 +73,66 @@ function subscribe(listener: () => void) {
 export function useTheme(): ThemeId {
   return useSyncExternalStore(subscribe, getTheme)
 }
+
+/**
+ * Styles: how cards and boxes look, with any colour theme (the phone app has the same five). Flat is the default; the
+ * others put data-style on <html> and index.css does the rest. Kept in this browser, like the theme. No blur: dialogs
+ * open inside the page, and a blurred box would trap them.
+ */
+export const uiStyles = [
+  { id: 'flat', name: 'Flat', description: 'Plain and clear, with thin lines.' },
+  { id: 'soft', name: 'Soft', description: 'Raised cards with soft shadows.' },
+  { id: 'glass', name: 'Glass', description: 'See-through cards over a colour wash.' },
+  { id: 'liquid', name: 'Liquid glass', description: 'Clear glass with bright edges.' },
+  { id: 'bento', name: 'Bento', description: 'Rounded tiles; the dashboard becomes a tile grid.' },
+] as const
+
+export type UiStyleId = (typeof uiStyles)[number]['id']
+
+const styleKey = 'ims.style'
+
+function isUiStyle(value: unknown): value is UiStyleId {
+  return uiStyles.some((style) => style.id === value)
+}
+
+function readStoredStyle(): UiStyleId {
+  try {
+    const stored = localStorage.getItem(styleKey)
+    return isUiStyle(stored) ? stored : 'flat'
+  } catch {
+    return 'flat'
+  }
+}
+
+let currentStyle: UiStyleId = readStoredStyle()
+
+function applyStyle(id: UiStyleId) {
+  const root = document.documentElement
+  if (id === 'flat') delete root.dataset.style
+  else root.dataset.style = id
+}
+
+/** Called once at start-up with applyStoredTheme, before React draws anything. */
+export function applyStoredStyle() {
+  currentStyle = readStoredStyle()
+  applyStyle(currentStyle)
+}
+
+export function getUiStyle(): UiStyleId {
+  return currentStyle
+}
+
+export function setUiStyle(style: UiStyleId) {
+  currentStyle = style
+  applyStyle(style)
+  try {
+    localStorage.setItem(styleKey, style)
+  } catch {
+    // not remembered, but still applied for this visit
+  }
+  for (const listener of listeners) listener()
+}
+
+export function useUiStyle(): UiStyleId {
+  return useSyncExternalStore(subscribe, getUiStyle)
+}

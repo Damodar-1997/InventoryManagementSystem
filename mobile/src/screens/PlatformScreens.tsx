@@ -34,7 +34,7 @@ import { useDebounced } from '../hooks'
 import type { RootScreenProps } from '../navigation'
 import { pickPicture, type PictureSource, uploadBusinessLogo } from '../pictures'
 import { api } from '../session'
-import { colors, font, sheet, space } from '../theme'
+import { colors, font, radius, sheet, space, surface } from '../theme'
 import { Badge, type BadgeTone, Button, Card, Chips, Empty, ErrorBox, Field, ListItem, ListScreen, Loading, Muted, Notice, Row, Screen, Title } from '../ui'
 
 /*
@@ -577,7 +577,7 @@ export function SystemScreen() {
 
 const styles = sheet(() => ({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
-  figure: { flexBasis: '47%', flexGrow: 1, backgroundColor: colors.card, borderRadius: 12, borderWidth: 1, borderColor: colors.border, padding: space.md, gap: 2 },
+  figure: { flexBasis: '47%', flexGrow: 1, ...surface('card'), borderRadius: radius.md, padding: space.md, gap: 2 },
   figureLabel: { fontSize: font.small, color: colors.muted },
   figureValue: { fontSize: font.big, fontWeight: '700', color: colors.text },
   figureDetail: { fontSize: 12, color: colors.muted },
@@ -588,7 +588,7 @@ const styles = sheet(() => ({
   featureText: { flex: 1 },
   featureName: { fontSize: font.body, fontWeight: '600', color: colors.text },
   featureHint: { fontSize: 12, color: colors.muted },
-  logo: { width: 120, height: 120, alignSelf: 'center', borderRadius: 12, backgroundColor: colors.background },
+  logo: { width: 120, height: 120, alignSelf: 'center', borderRadius: radius.md, backgroundColor: colors.solid },
   buttons: { flexDirection: 'row', gap: space.sm },
   flex: { flex: 1 },
 }))

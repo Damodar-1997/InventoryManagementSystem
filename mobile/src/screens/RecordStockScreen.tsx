@@ -12,7 +12,7 @@ import { ProductPicture } from '../ProductPicture'
 import { setScanHandler } from '../scan'
 import { api, newTransactionId } from '../session'
 import { allowedStockChanges, isIncoming, needsReason, stockChangeHints, stockChangeLabels, type StockChangeType } from '../stock'
-import { colors, font, radius, sheet, space } from '../theme'
+import { colors, fieldSurface, font, radius, sheet, space, surface } from '../theme'
 import { Button, Card, Chips, Empty, ErrorBox, Field, Loading, Muted, Notice, Screen, Segmented, Title } from '../ui'
 
 /** A product on the list being recorded. */
@@ -315,10 +315,10 @@ function QtyButton({ label, name, onPress }: { label: string; name: string; onPr
 const styles = sheet(() => ({
   flex: { flex: 1 },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  search: { minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, paddingHorizontal: space.md, fontSize: font.body, color: colors.text, backgroundColor: colors.card },
+  search: { minHeight: 48, ...fieldSurface(), borderRadius: radius.sm, paddingHorizontal: space.md, fontSize: font.body, color: colors.text },
   scan: { minWidth: 80 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap },
-  tile: { backgroundColor: colors.card, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
+  tile: { ...surface('card'), borderWidth: 1, borderRadius: radius.md, overflow: 'hidden' },
   tileAdded: { borderColor: colors.primary, borderWidth: 2 },
   picture: { width: '100%', aspectRatio: 1.25 },
   tileBody: { padding: space.sm, gap: 2, flexGrow: 1 },

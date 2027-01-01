@@ -2,7 +2,9 @@ import { formatDate, formatDateTime, formatMoney } from '@ims/shared'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Alert } from 'react-native'
+import { BentoGrid, BentoTile } from '../../Bento'
 import { messageOf } from '../../errors'
+import { look } from '../../theme'
 import { useT } from '../../i18n'
 import { api } from '../../session'
 import { Button, Card, ErrorBox, Field, ListItem, Loading, Muted, Notice, Row, Screen, Segmented, Title } from '../../ui'
@@ -59,6 +61,18 @@ export function ShopReportsScreen() {
       </Muted>
       <ErrorBox message={report.error ? messageOf(report.error) : null} />
       {report.isPending && <Loading kind="lines" />}
+      {/* Bento: the key figures first, as tiles; the full cards follow. */}
+      {look.style === 'bento' && r?.sales && (
+        <BentoGrid>
+          <BentoTile wide main label={t('Total sales')} value={formatMoney(r.sales.total)} detail={t(r.sales.bills === 1 ? '{n} bill' : '{n} bills', { n: r.sales.bills })} />
+          {r.profit && (
+            <BentoTile label={t('Gross profit')} value={formatMoney(r.profit.profit)} detail={r.profit.margin !== null ? t('{n}% margin', { n: r.profit.margin.toFixed(1) }) : undefined} />
+          )}
+          {r.received && r.received.length > 0 && <BentoTile label={t('Money received')} value={formatMoney(r.received.reduce((sum, m) => sum + m.amount, 0))} />}
+          {r.stockValue !== null && <BentoTile label={t('Stock value')} value={formatMoney(r.stockValue)} />}
+          {r.dues && <BentoTile label={t('Customers who owe money')} value={String(r.dues.length)} />}
+        </BentoGrid>
+      )}
       {r?.sales && (
         <Card>
           <Title>{t('Sales')}</Title>
