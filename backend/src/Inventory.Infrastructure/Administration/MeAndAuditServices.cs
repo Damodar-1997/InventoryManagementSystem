@@ -94,7 +94,7 @@ internal sealed class MeService(
 
         return new MeContext(
             me,
-            new MeTenant(tenant.Id, tenant.Code, tenant.DisplayName, tenant.LegalName, ValueMaps.ToDb(tenant.GstScheme), tenant.StateCode, tenant.CurrencyCode, tenant.TimeZone, tenant.LogoFileId),
+            new MeTenant(tenant.Id, tenant.Code, tenant.DisplayName, tenant.LegalName, ValueMaps.ToDb(tenant.GstScheme), tenant.StateCode, tenant.CurrencyCode, tenant.TimeZone, tenant.LogoFileId, tenant.BusinessType),
             branchList,
             branchList.Any(b => b.Id == user.DefaultBranchId) ? user.DefaultBranchId : branchList.FirstOrDefault()?.Id,
             enabled.Order(StringComparer.Ordinal).ToList(),

@@ -1,4 +1,4 @@
-import { GST_RATES, type BarcodeSymbology, type CategoryView, type ProductBarcodeView, type ProductDetail, type ProductListItem, type ProductStatus, type SaveProductRequest, type UnitView } from '@ims/shared'
+import { businessStarters, GST_RATES, type BarcodeSymbology, type BusinessType, type CategoryView, type CreateUnitRequest, type ProductBarcodeView, type ProductDetail, type ProductListItem, type ProductStatus, type SaveProductRequest, type UnitView } from '@ims/shared'
 import { Directory, File, Paths } from 'expo-file-system'
 import type * as SQLite from 'expo-sqlite'
 import { uuidv7 } from '../../../ids'
@@ -45,6 +45,35 @@ export async function seedShop(db: SQLite.SQLiteDatabase): Promise<void> {
       }
     }
   })
+}
+
+/**
+ * What the shop's business type starts with (ADR 0032), the first time this phone sees that type: its extra units
+ * (COIL, PLT, …) where missing, and its categories when the shop has none yet. Only adds; never renames or removes.
+ * Owner's phone only: staff phones get the new units and categories with the next sync.
+ */
+export async function applyBusinessStarter(db: SQLite.SQLiteDatabase, type: BusinessType): Promise<boolean> {
+  const starter = businessStarters[type]
+  if (starter.units.length === 0 && starter.categories.length === 0) return false
+  // The usual units first, so a shop that never opened the engine still gets PCS, KG and the rest.
+  await seedShop(db)
+  let added = false
+  await db.withExclusiveTransactionAsync(async (txn) => {
+    for (const unit of starter.units) {
+      if (await txn.getFirstAsync('SELECT id FROM units WHERE code = ?', unit.code)) continue
+      await txn.runAsync('INSERT INTO units (id, code, name, decimals, uqc) VALUES (?, ?, ?, ?, ?)', uuidv7(), unit.code, unit.name, unit.decimals, unit.uqc)
+      added = true
+    }
+    const categories = await txn.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM categories')
+    if (!categories?.n) {
+      const now = new Date().toISOString()
+      for (const name of starter.categories) {
+        await txn.runAsync('INSERT INTO categories (id, parent_id, name, is_active, created_at, updated_at) VALUES (?, NULL, ?, 1, ?, ?)', uuidv7(), name, now, now)
+        added = true
+      }
+    }
+  })
+  return added
 }
 
 // ---- Categories and units ----
@@ -106,7 +135,23 @@ interface UnitRow {
 export async function listUnits(ctx: Ctx): Promise<UnitView[]> {
   need(ctx, { feature: 'PRODUCTS', permission: 'products.view' })
   const rows = await ctx.db.getAllAsync<UnitRow>('SELECT * FROM units ORDER BY code')
-  return rows.map((u) => ({ id: u.id, code: u.code, name: u.name, decimalPlaces: u.decimals, uqcCode: u.uqc, isSystem: true, isActive: u.is_active === 1 }))
+  return rows.map((u) => ({ id: u.id, code: u.code, name: u.name, decimalPlaces: u.decimals, uqcCode: u.uqc, isSystem: DEFAULT_UNITS.some(([code]) => code === u.code), isActive: u.is_active === 1 }))
+}
+
+/** POST /units: a new unit, like the server's (a code of 1–10 letters or digits, a name, 0 to 3 decimals). */
+export async function createUnit(ctx: Ctx, body: CreateUnitRequest): Promise<UnitView> {
+  need(ctx, { feature: 'PRODUCTS', permission: 'units.manage' })
+  const code = (body.code ?? '').trim().toUpperCase()
+  if (!/^[A-Z0-9]{1,10}$/.test(code)) throw invalid('code', 'A unit code is 1–10 letters or digits, e.g. CTN.')
+  const name = text(body.name, 'name', 50, 'The name')
+  if (!name) throw invalid('name', 'Enter the unit name.')
+  const decimals = body.decimalPlaces ?? 0
+  if (!Number.isInteger(decimals) || decimals < 0 || decimals > 3) throw invalid('decimalPlaces', 'Decimal places are 0 to 3.')
+  if (await ctx.db.getFirstAsync('SELECT id FROM units WHERE code = ?', code)) throw conflict('duplicate_unit', `The unit ${code} already exists.`)
+  const id = uuidv7()
+  await ctx.db.runAsync('INSERT INTO units (id, code, name, decimals, uqc, is_active) VALUES (?, ?, ?, ?, ?, 1)', id, code, name, decimals, text(body.uqcCode, 'uqcCode', 3, 'The UQC code')?.toUpperCase() ?? 'OTH')
+  await audit(ctx, 'unit.created', { id, code, name })
+  return (await listUnits(ctx)).find((u) => u.id === id)!
 }
 
 // ---- Products ----
@@ -341,8 +386,12 @@ export async function saveProduct(ctx: Ctx, id: string | null, body: SaveProduct
   if (body.trackingMode && body.trackingMode !== 'none') throw invalid('trackingMode', 'Batches and serial numbers need the website.')
   if (body.units && body.units.length > 0) throw invalid('units', 'More units need the website.')
 
-  const unit = await ctx.db.getFirstAsync<{ id: string }>('SELECT id FROM units WHERE id = ? AND is_active = 1', body.baseUnitId)
+  const unit = await ctx.db.getFirstAsync<{ id: string }>('SELECT id FROM units WHERE id = ? AND (is_active = 1 OR id = ?)', body.baseUnitId, existing?.base_unit_id ?? '')
   if (!unit) throw invalid('baseUnitId', 'Choose the unit.')
+  // Stock is kept in the product's unit: once stock is recorded, the unit stays (as on the server).
+  if (existing && existing.base_unit_id !== body.baseUnitId && (await ctx.db.getFirstAsync('SELECT id FROM stock_movements WHERE product_id = ? LIMIT 1', existing.id))) {
+    throw invalid('baseUnitId', 'Stock has been recorded in this product’s unit, so it can no longer change.')
+  }
   const categoryId = body.categoryId || null
   if (categoryId && !(await ctx.db.getFirstAsync('SELECT id FROM categories WHERE id = ? AND is_active = 1', categoryId))) throw invalid('categoryId', 'Choose an active category.')
 
@@ -447,6 +496,24 @@ export async function saveProductPicture(ctx: Ctx, productId: string, sourceUri:
     }
   }
   await audit(ctx, 'product.picture_changed', { id: productId })
+  return productDetail(ctx, productId)
+}
+
+/** DELETE /products/{id}/image: the product shows its initials again; the file is deleted. */
+export async function removeProductPicture(ctx: Ctx, productId: string): Promise<ProductDetail> {
+  need(ctx, { feature: 'PRODUCTS', permission: 'products.manage' })
+  const product = await productRow(ctx.db, productId)
+  if (!product) throw notFound('This product')
+  if (product.image_id) {
+    await ctx.db.runAsync('UPDATE products SET image_id = NULL, updated_at = ? WHERE id = ?', new Date().toISOString(), productId)
+    try {
+      const old = pictureFile(product.image_id)
+      if (old.exists) old.delete()
+    } catch {
+      // An old picture left behind takes a little room and nothing else.
+    }
+    await audit(ctx, 'product.picture_removed', { id: productId })
+  }
   return productDetail(ctx, productId)
 }
 

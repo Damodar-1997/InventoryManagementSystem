@@ -44,6 +44,7 @@ public static class AuditActions
     public const string TenantCreated = "tenant.created";
     public const string TenantUpdated = "tenant.updated";
     public const string TenantStatusChanged = "tenant.status_changed";
+    public const string TenantBusinessTypeChanged = "tenant.business_type_changed";
     public const string SettingsUpdated = "settings.updated";
 
     public const string FeatureEnabled = "feature.enabled";

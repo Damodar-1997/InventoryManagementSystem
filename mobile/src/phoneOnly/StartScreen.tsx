@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Alert } from 'react-native'
 import { useT } from '../i18n'
 import { LanguageChooser } from '../LanguageChooser'
 import { Button, Card, ErrorBox, Field, Muted, Notice, Title } from '../ui'
@@ -6,7 +7,7 @@ import { HostSetUpScreen } from './host/HostSetUp'
 import { hostIsSetUp } from './host/store'
 import { useAppMode } from './modeContext'
 import { licenceConfig, mailUrl } from './platform'
-import { activate, phoneCode } from './shop/licence'
+import { activate, OtherShopOnPhone, phoneCode } from './shop/licence'
 import { JoinScreen } from './shop/phones/JoinScreen'
 import { StaffSignInScreen } from './shop/phones/StaffSignIn'
 import { CodeBox, Page, TextLink } from './widgets'
@@ -57,15 +58,28 @@ export function StartScreen() {
           busy={busy}
           disabled={!ready}
           onPress={async () => {
-            setBusy(true)
-            setError(null)
-            try {
-              await activate(activation)
-              await setMode('shop')
-            } catch (e) {
-              setError(e instanceof Error ? t(e.message) : String(e))
-              setBusy(false)
+            const run = async (replaceOtherShop: boolean) => {
+              setBusy(true)
+              setError(null)
+              try {
+                await activate(activation, replaceOtherShop)
+                await setMode('shop')
+              } catch (e) {
+                setBusy(false)
+                if (e instanceof OtherShopOnPhone) {
+                  // A different shop's data is still here: it must never open under the new code. Ask before deleting it.
+                  const message = [t('This phone still has another shop’s data: its users, bills and products. The new shop starts empty, so that data will be deleted from this phone. Need it? Tap Cancel and save a backup first.')]
+                  if (e.shopName) message.push(t('Old shop: {name}', { name: e.shopName }))
+                  Alert.alert(t('Delete the old shop from this phone?'), message.join('\n\n'), [
+                    { text: t('Cancel'), style: 'cancel' },
+                    { text: t('Delete and activate'), style: 'destructive', onPress: () => void run(true) },
+                  ])
+                  return
+                }
+                setError(e instanceof Error ? t(e.message) : String(e))
+              }
             }
+            await run(false)
           }}
         />
       </Card>

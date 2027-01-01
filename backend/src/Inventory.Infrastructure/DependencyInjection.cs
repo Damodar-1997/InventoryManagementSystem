@@ -108,6 +108,8 @@ public static class DependencyInjection
         services.AddScoped<PaymentMethodsProvisioningStep>();
         services.AddScoped<ITenantProvisioningStep>(sp => sp.GetRequiredService<PaymentMethodsProvisioningStep>());
         services.AddScoped<IStartupSeeder, PaymentMethodsBackfill>();
+        services.AddScoped<IBusinessStarter, BusinessStarter>();
+        services.AddScoped<ITenantProvisioningStep, BusinessStarterProvisioningStep>();
         services.AddScoped<ICategoryService, CategoryService>();
         services.AddScoped<IUnitService, UnitService>();
         services.AddScoped<IProductService, ProductService>();

@@ -9,6 +9,8 @@ import { useT } from '../i18n'
 import { LanguageChooser } from '../LanguageChooser'
 import { LookSettings } from '../LookSettings'
 import { SwitchCard } from '../phoneOnly/appSwitch'
+import { saveMyPhoto } from '../pictures'
+import { Avatar, PhotoPicker } from '../ProfilePhoto'
 
 /** The signed-in person and business, recent bills, and signing out. */
 export function MoreScreen() {
@@ -24,6 +26,20 @@ export function MoreScreen() {
   return (
     <Screen>
       <Card>
+        {offline ? (
+          <Avatar userId={me.user.id} photoId={me.user.photoId} name={me.user.fullName} size={72} self />
+        ) : (
+          <PhotoPicker
+            userId={me.user.id}
+            photoId={me.user.photoId}
+            name={me.user.fullName}
+            self
+            save={async (uri) => {
+              await saveMyPhoto(uri)
+              await reloadContext()
+            }}
+          />
+        )}
         <Title>{me.user.fullName}</Title>
         <Muted>{me.user.userName}</Muted>
         {me.tenant && <Row label={t('Business')} value={me.tenant.displayName} />}

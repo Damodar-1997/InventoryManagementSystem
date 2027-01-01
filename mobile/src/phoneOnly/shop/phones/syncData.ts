@@ -111,6 +111,12 @@ async function readEntity(db: SQLite.SQLiteDatabase, entity: Entity, key: string
   } else if (entity === 'user') {
     data.children = await db.getAllAsync<Row>('SELECT * FROM user_roles WHERE user_id = ?', key)
     data.extra = await db.getAllAsync<Row>('SELECT * FROM user_permissions WHERE user_id = ?', key)
+    // The profile picture goes along like a product picture (only when the person changed).
+    const photoId = row.photo_id as string | null | undefined
+    if (withPictures && photoId) {
+      const file = pictureFile(photoId)
+      data.picture = file.exists ? await file.base64() : null
+    }
   } else if (entity === 'invoice') {
     data.children = await db.getAllAsync<Row>('SELECT * FROM invoice_lines WHERE invoice_id = ?', key)
   } else if (entity === 'payment') {
@@ -251,6 +257,11 @@ async function applyRow(txn: SQLite.SQLiteDatabase, r: SyncRow, touched: Touched
     for (const ur of data.children ?? []) if (await exists(txn, 'roles', ur.role_id)) await insertMissing(txn, 'user_roles', ur)
     await txn.runAsync('DELETE FROM user_permissions WHERE user_id = ?', r.key)
     for (const up of data.extra ?? []) await insertMissing(txn, 'user_permissions', up)
+    const photoId = data.row.photo_id as string | null | undefined
+    if (photoId && data.picture) {
+      const file = pictureFile(photoId)
+      if (!file.exists) await file.write(data.picture, { encoding: 'base64' })
+    }
   } else if (entity === 'invoice') {
     for (const line of data.children ?? []) await insertMissing(txn, 'invoice_lines', line)
     touched.bills++

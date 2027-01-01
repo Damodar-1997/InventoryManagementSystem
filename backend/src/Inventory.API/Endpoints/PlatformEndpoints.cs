@@ -82,6 +82,11 @@ internal static class PlatformEndpoints
             .RequirePermission(PermissionCodes.PlatformTenantsManage)
             .WithSummary("Approve, suspend, reactivate or deactivate a tenant. Data is never deleted.");
 
+        tenants.MapPut("/{tenantId:guid}/business-type", async (Guid tenantId, ChangeBusinessTypeRequest body, ITenantService service, CancellationToken ct) =>
+                (await service.ChangeBusinessTypeAsync(tenantId, body, ct)).ToHttp())
+            .RequirePermission(PermissionCodes.PlatformTenantsManage)
+            .WithSummary("Change the business type (general, grocery, food, electrical): its words on the screens, and missing starting units. No data changes.");
+
         tenants.MapGet("/{tenantId:guid}/usage", async (Guid tenantId, IPlatformOverviewService overview, CancellationToken ct) =>
                 (await overview.GetUsageAsync(tenantId, ct)).ToHttp())
             .RequirePermission(PermissionCodes.PlatformTenantsView)

@@ -20,7 +20,8 @@ internal sealed record ProvisionTenant(
     TenantAdminInput Admin,
     TenantStatus Status,
     bool AdminMustChangePassword,
-    string Source);
+    string Source,
+    string? BusinessType = null);
 
 /// <summary>
 /// Creates a tenant in one transaction (docs/design/03 §1.5): tenant row, default branch and warehouse, the six tenant
@@ -54,6 +55,12 @@ internal sealed class TenantProvisioner(
         if (string.IsNullOrWhiteSpace(input.DisplayName) || string.IsNullOrWhiteSpace(input.LegalName))
         {
             return Error.Validation("The business name is required.");
+        }
+
+        if (input.BusinessType is not null && BusinessTypes.Normalize(input.BusinessType) is null)
+        {
+            return Error.Validation("The business type must be general, grocery, food or electrical.",
+                new Dictionary<string, object?> { ["field"] = "businessType" });
         }
 
         var admin = input.Admin;
@@ -104,6 +111,11 @@ internal sealed class TenantProvisioner(
     {
         var now = clock.UtcNow;
         var tenant = Tenant.Create(code, input.LegalName, input.DisplayName, planId, now, input.Status);
+        if (input.BusinessType is not null)
+        {
+            tenant.SetBusinessType(input.BusinessType);
+        }
+
         db.TenantSet.Add(tenant);
         await db.SaveChangesAsync(ct).ConfigureAwait(false);
 

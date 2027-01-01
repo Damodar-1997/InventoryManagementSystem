@@ -6,7 +6,7 @@ import { Avatar } from '@/components/pictures'
 import { Button } from '@/components/ui/button'
 import { allows, useMeContext } from '@/lib/access'
 import { auth } from '@/lib/auth'
-import { useServerLanguage, useT } from '@/lib/i18n'
+import { useBusinessWords, useServerLanguage, useT } from '@/lib/i18n'
 import { NotificationBell } from '@/features/notifications/NotificationBell'
 import { usePicture } from '@/lib/pictures'
 import { cn } from '@/lib/utils'
@@ -47,6 +47,8 @@ export function AppLayout() {
   const t = useT()
   // The signed-in user's own language, the same on every device.
   useServerLanguage(me?.user.language)
+  // The business's own words (ADR 0032): "Menu" for a restaurant, "Parties" for a wholesaler.
+  useBusinessWords(me?.tenant?.businessType)
 
   // Menus follow /me/context: the business's enabled features AND the user's permissions (docs/design/06 §2).
   const tenantItems = me?.tenant ? navigation.filter((item) => allows(me, item)) : []

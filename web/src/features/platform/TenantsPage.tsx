@@ -1,4 +1,4 @@
-import { type CreateTenantRequest, type PagedResult, type PictureView, type PlanView, type TenantDetail, type TenantStatus, type TenantSummary, toQuery } from '@ims/shared'
+import { businessTypes, type CreateTenantRequest, type PagedResult, type PictureView, type PlanView, type TenantDetail, type TenantStatus, type TenantSummary, toQuery } from '@ims/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, Search } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
@@ -172,6 +172,7 @@ function CreateTenantDialog({ open, onClose }: { open: boolean; onClose: () => v
       legalName,
       displayName: text(form, 'displayName') ?? legalName,
       planCode: text(form, 'planCode'),
+      businessType: text(form, 'businessType') ?? 'general',
       admin: {
         fullName: text(form, 'fullName') ?? '',
         userName: text(form, 'userName') ?? '',
@@ -221,6 +222,17 @@ function CreateTenantDialog({ open, onClose }: { open: boolean; onClose: () => v
                   <option key={plan.code} value={plan.code}>
                     {plan.name}
                     {plan.isDefault ? ' (default)' : ''}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+          <Field label="Business type" hint="Changes some words on its screens and its starting units and categories. No data changes.">
+            {(props) => (
+              <Select {...props} name="businessType" defaultValue="general">
+                {businessTypes.map((type) => (
+                  <option key={type.code} value={type.code}>
+                    {type.name}
                   </option>
                 ))}
               </Select>

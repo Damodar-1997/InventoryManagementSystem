@@ -16,7 +16,8 @@ internal sealed class TenantService(
     TenantProvisioner provisioner,
     ITenantAccessCache tenantAccess,
     IAuditTrail audit,
-    IConfiguration configuration) : ITenantService
+    IConfiguration configuration,
+    IBusinessStarter starter) : ITenantService
 {
     public async Task<Result<RegistrationResult>> RegisterAsync(RegisterTenantRequest request, CancellationToken cancellationToken)
     {
@@ -43,7 +44,7 @@ internal sealed class TenantService(
         ArgumentNullException.ThrowIfNull(request);
         var result = await provisioner.ProvisionAsync(
             new ProvisionTenant(request.TenantCode, request.LegalName, request.DisplayName, request.PlanCode, request.Admin,
-                TenantStatus.Active, AdminMustChangePassword: true, Source: "super_admin"),
+                TenantStatus.Active, AdminMustChangePassword: true, Source: "super_admin", BusinessType: request.BusinessType),
             cancellationToken).ConfigureAwait(false);
         return result.IsSuccess ? await GetAsync(result.Value.Id, cancellationToken).ConfigureAwait(false) : result.Error!;
     }
@@ -146,6 +147,36 @@ internal sealed class TenantService(
         return await GetAsync(tenantId, cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<Result<TenantDetail>> ChangeBusinessTypeAsync(Guid tenantId, ChangeBusinessTypeRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var tenant = await db.TenantSet.FirstOrDefaultAsync(t => t.Id == tenantId, cancellationToken).ConfigureAwait(false);
+        if (tenant is null)
+        {
+            return Error.NotFound("Tenant");
+        }
+
+        var from = tenant.BusinessType;
+        var changed = tenant.SetBusinessType(request.BusinessType);
+        if (changed.IsFailure)
+        {
+            return changed.Error!;
+        }
+
+        if (from != tenant.BusinessType)
+        {
+            audit.Record(AuditActions.TenantBusinessTypeChanged, "tenant", tenantId,
+                oldValues: new { businessType = from }, newValues: new { businessType = tenant.BusinessType }, tenantId: tenantId);
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            // The new type's missing units (and categories, if it has none yet); nothing is removed or renamed.
+            await starter.ApplyAsync(tenantId, tenant.BusinessType, cancellationToken).ConfigureAwait(false);
+            // Its users see the new words on their next request, not after the cache time.
+            tenantAccess.Invalidate(tenantId);
+        }
+
+        return await GetAsync(tenantId, cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<Result<BusinessProfile>> GetOwnProfileAsync(CancellationToken cancellationToken)
     {
         var tenant = await OwnTenantAsync(cancellationToken).ConfigureAwait(false);
@@ -241,7 +272,7 @@ internal sealed class TenantService(
     };
 
     private static TenantDetail ToDetail(Tenant t, string? planCode) => new(
-        t.Id, t.Code, TenantLifecycle.ToDbValue(t.Status), t.StatusReason, planCode, t.ContextVersion, t.CreatedAt, ToProfile(t));
+        t.Id, t.Code, TenantLifecycle.ToDbValue(t.Status), t.StatusReason, planCode, t.ContextVersion, t.CreatedAt, ToProfile(t), t.BusinessType);
 
     private static BusinessProfile ToProfile(Tenant t) => new(
         t.LegalName, t.DisplayName, t.AddressLine1, t.AddressLine2, t.City, t.PostalCode, t.Phone, t.Email, t.TimeZone,

@@ -219,7 +219,7 @@ async function answer(phone: PhoneRow, request: PhoneRequest, licence: MainLicen
       const user = await checkSignIn(request.userName, request.password)
       const token = toBase64Url(randomBytes(24))
       sessions.set(token, { userId: user.id, phoneId: phone.id })
-      return { ok: true, token, user, context: await localContext(user.id, features, stopped), licence: licence.live }
+      return { ok: true, token, user, context: await localContext(user.id, features, stopped, licence.entry.businessType), licence: licence.live }
     }
     case 'session': {
       const session = await liveSession(phone, request.token)
@@ -228,12 +228,12 @@ async function answer(phone: PhoneRow, request: PhoneRequest, licence: MainLicen
         sessions.delete(request.token)
         throw new ShopError('Sign in again.')
       }
-      return { ok: true, user, context: await localContext(user.id, features, stopped), licence: licence.live }
+      return { ok: true, user, context: await localContext(user.id, features, stopped, licence.entry.businessType), licence: licence.live }
     }
     case 'api': {
       const session = await liveSession(phone, request.token)
       if (!(await activeUser(session.userId))) throw new ShopError('Sign in again.')
-      const actor = await localContext(session.userId, features, stopped)
+      const actor = await localContext(session.userId, features, stopped, licence.entry.businessType)
       const response = await runEngine(request.url, { method: request.method, body: request.body ?? undefined }, actor, { kind: 'live', id: phone.id, series: null })
       return { ok: true, status: response.status, body: await response.text() }
     }

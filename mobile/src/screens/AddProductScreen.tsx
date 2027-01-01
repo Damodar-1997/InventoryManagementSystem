@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { Alert, View } from 'react-native'
 import { useAuth } from '../authContext'
 import { fieldErrorsOf, loadErrorOf, messageOf } from '../errors'
+import { useT } from '../i18n'
 import { useOnline } from '../offline/network'
 import { pickPicture, type PictureSource, uploadPicture } from '../pictures'
 import { setScanHandler } from '../scan'
@@ -14,6 +15,7 @@ import { allowedStockChanges } from '../stock'
 import { colors, radius, sheet, space } from '../theme'
 import { showToast } from '../toastStore'
 import { Button, Card, Chips, ErrorBox, Field, Loading, Muted, Notice, Screen, Segmented, Title } from '../ui'
+import { NewUnitCard } from './ProductExtras'
 
 /** The boxes of this form, so a server message for one of them shows under it (others show at the top). */
 const formFields = ['name', 'sku', 'brand', 'model', 'categoryId', 'baseUnitId', 'sellingPrice', 'mrp', 'purchasePrice', 'gstRate', 'barcode', 'priorityOrder', 'minStockLevel', 'description'] as const
@@ -51,6 +53,8 @@ export function AddProductScreen() {
   const [values, setValues] = useState<Record<FormField, string>>({
     name: '', sku: '', brand: '', model: '', categoryId: '', baseUnitId: '', sellingPrice: '', mrp: '', purchasePrice: '', gstRate: '18', barcode: '', priorityOrder: '', minStockLevel: '', description: '',
   })
+  const t = useT()
+  const [newUnit, setNewUnit] = useState(false)
   const [includesTax, setIncludesTax] = useState<'yes' | 'no'>('yes')
   const [picture, setPicture] = useState<string | null>(null)
   const [pictureError, setPictureError] = useState<string | null>(null)
@@ -188,9 +192,19 @@ export function AddProductScreen() {
         {can({ feature: 'PRODUCTS', permission: 'categories.manage' }) && online && (
           <Button label="+ New category" variant="outline" onPress={() => navigation.navigate('Categories', { add: true })} />
         )}
-        {activeUnits.length > 1 && <Chips label="Unit" options={activeUnits.map((u) => ({ value: u.id, label: u.code }))} value={unitId} onChange={set('baseUnitId')} />}
+        {activeUnits.length > 1 && <Chips label={t('Unit')} options={activeUnits.map((u) => ({ value: u.id, label: u.code }))} value={unitId} onChange={set('baseUnitId')} />}
         <ErrorBox message={errorOf('categoryId') ?? errorOf('baseUnitId')} />
+        {can({ feature: 'PRODUCTS', permission: 'units.manage' }) && online && !newUnit && <Button label={t('+ New unit')} variant="outline" onPress={() => setNewUnit(true)} />}
       </Card>
+      {newUnit && (
+        <NewUnitCard
+          onCreated={(unit) => {
+            setValues((current) => ({ ...current, baseUnitId: unit.id }))
+            setNewUnit(false)
+          }}
+          onCancel={() => setNewUnit(false)}
+        />
+      )}
 
       <Card>
         <Title>Price and GST</Title>
@@ -226,7 +240,7 @@ export function AddProductScreen() {
 
       <ErrorBox message={topError} />
       <Button label="Save product" busy={save.isPending} disabled={!online || !unitId} onPress={submit} />
-      <Muted>More units, batches and serial numbers are set on the website.</Muted>
+      <Muted>Pack sizes (a box of 12), batches and serial numbers are set on the website.</Muted>
     </Screen>
   )
 }

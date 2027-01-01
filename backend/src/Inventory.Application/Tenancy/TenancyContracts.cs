@@ -9,8 +9,14 @@ public sealed record TenantAdminInput(string FullName, string UserName, string? 
 /// <summary>Public sign-up of a new business (docs/design/09 Q9): starts pending until a Super Admin approves it.</summary>
 public sealed record RegisterTenantRequest(string BusinessName, string? LegalName, string TenantCode, TenantAdminInput Admin);
 
-/// <summary>Super Admin creates a tenant: active at once; the admin password is temporary and must be changed.</summary>
-public sealed record CreateTenantRequest(string TenantCode, string LegalName, string DisplayName, string? PlanCode, TenantAdminInput Admin);
+/// <summary>
+/// Super Admin creates a tenant: active at once; the admin password is temporary and must be changed. BusinessType:
+/// general (default), grocery, food or electrical (ADR 0032).
+/// </summary>
+public sealed record CreateTenantRequest(string TenantCode, string LegalName, string DisplayName, string? PlanCode, TenantAdminInput Admin, string? BusinessType = null);
+
+/// <summary>Super Admin changes a business's type (ADR 0032): its words on the screens, and missing starting units.</summary>
+public sealed record ChangeBusinessTypeRequest(string BusinessType);
 
 public sealed record RegistrationResult(Guid TenantId, string TenantCode, string Status);
 
@@ -33,7 +39,8 @@ public sealed record TenantDetail(
     string? PlanCode,
     long ContextVersion,
     DateTimeOffset CreatedAt,
-    BusinessProfile Profile);
+    BusinessProfile Profile,
+    string BusinessType = "general");
 
 /// <summary>Business settings shown to the Tenant Admin (Settings → Business) and on the Super Admin Profile tab.</summary>
 public sealed record BusinessProfile(
@@ -87,12 +94,21 @@ public interface ITenantService
 
     Task<Result<TenantDetail>> ChangeStatusAsync(Guid tenantId, ChangeTenantStatusRequest request, CancellationToken cancellationToken);
 
+    Task<Result<TenantDetail>> ChangeBusinessTypeAsync(Guid tenantId, ChangeBusinessTypeRequest request, CancellationToken cancellationToken);
+
     /// <summary>The current tenant's own business settings.</summary>
     Task<Result<BusinessProfile>> GetOwnProfileAsync(CancellationToken cancellationToken);
 
     Task<Result<BusinessProfile>> UpdateOwnProfileAsync(UpdateBusinessProfileRequest request, CancellationToken cancellationToken);
 
     Task<Result<BusinessProfile>> UpdateOwnGstProfileAsync(UpdateGstProfileRequest request, CancellationToken cancellationToken);
+}
+
+/// <summary>Gives a business the starting units and categories of its type (ADR 0032). Only adds; never removes.</summary>
+public interface IBusinessStarter
+{
+    /// <summary>Runs and saves in the business's own scope. Save other pending changes first.</summary>
+    Task ApplyAsync(Guid tenantId, string businessType, CancellationToken cancellationToken);
 }
 
 /// <summary>

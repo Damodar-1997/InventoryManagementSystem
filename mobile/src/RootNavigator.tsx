@@ -23,7 +23,7 @@ import { ChangePasswordScreen, SignInScreen } from './screens/SignInScreen'
 import { colors } from './theme'
 import { BillTabButton } from './tabBar'
 import { tabBarBase, tabIcon, useStockBadge } from './tabOptions'
-import { useServerLanguage, useT } from './i18n'
+import { useBusinessWords, useServerLanguage, useT } from './i18n'
 import { Loading } from './ui'
 
 const Stack = createNativeStackNavigator<RootStackParamList>()
@@ -79,6 +79,8 @@ export function RootNavigator() {
   const { state } = useAuth()
   // The signed-in user's own language, the same on the website.
   useServerLanguage(state.status === 'signedIn' ? state.context.user.language : undefined)
+  // The business's own words (ADR 0032), as on the website.
+  useBusinessWords(state.status === 'signedIn' ? state.context.tenant?.businessType : undefined)
   const queryClient = useQueryClient()
   const { clear } = useBill()
 

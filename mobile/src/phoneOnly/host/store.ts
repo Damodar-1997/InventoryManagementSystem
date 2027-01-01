@@ -20,6 +20,7 @@ import {
   type AppNotice,
   type LicenceEntry,
 } from '@ims/shared/licence'
+import { businessTypeOf, type BusinessType } from '@ims/shared'
 import * as LocalAuthentication from 'expo-local-authentication'
 import * as SecureStore from 'expo-secure-store'
 import * as SQLite from 'expo-sqlite'
@@ -45,8 +46,8 @@ const RESET_CODE_DAYS = 3
 // ---- Database ----
 
 let opening: Promise<SQLite.SQLiteDatabase> | null = null
-/** Version 2: phones allowed per shop (design 11 §7). */
-const SCHEMA_VERSION = 2
+/** Version 2: phones allowed per shop (design 11 §7). Version 3: the business type (ADR 0032). */
+const SCHEMA_VERSION = 3
 
 function hostDatabase(): Promise<SQLite.SQLiteDatabase> {
   opening ??= (async () => {
@@ -89,6 +90,12 @@ function hostDatabase(): Promise<SQLite.SQLiteDatabase> {
     if (version < 2) {
       await db.execAsync(`
         ALTER TABLE shops ADD COLUMN phones_allowed INTEGER NOT NULL DEFAULT 1;
+        PRAGMA user_version = 2;
+      `)
+    }
+    if (version < 3) {
+      await db.execAsync(`
+        ALTER TABLE shops ADD COLUMN business_type TEXT NOT NULL DEFAULT 'general';
         PRAGMA user_version = ${SCHEMA_VERSION};
       `)
     }
@@ -295,6 +302,8 @@ export interface HostShop {
   message: string | null
   /** Phones the shop may use, its owner's phone included (design 11). */
   phonesAllowed: number
+  /** Its words and starting units and categories (ADR 0032). */
+  businessType: BusinessType
   updatedAt: string
 }
 
@@ -313,6 +322,7 @@ interface ShopRow {
   reset_codes: string
   message: string | null
   phones_allowed: number
+  business_type: string | null
   updated_at: string
 }
 
@@ -331,6 +341,7 @@ const toShop = (r: ShopRow): HostShop => ({
   resetCodes: JSON.parse(r.reset_codes) as { hash: string; expiresAt: string }[],
   message: r.message,
   phonesAllowed: r.phones_allowed ?? 1,
+  businessType: businessTypeOf(r.business_type),
   updatedAt: r.updated_at,
 })
 
@@ -371,20 +382,21 @@ export async function saveShop(id: string | null, input: ShopInput): Promise<Hos
   const phone = input.phoneCode.trim() ? findPhoneCode(input.phoneCode)! : ''
   const values = [
     input.name.trim(), input.contact?.trim() || null, phone, input.status, input.checkInDays, input.activeUntil || null, input.planCode,
-    JSON.stringify(input.featuresOn), JSON.stringify(input.featuresOff), input.message?.trim() || null, input.phonesAllowed, now,
+    JSON.stringify(input.featuresOn), JSON.stringify(input.featuresOff), input.message?.trim() || null, input.phonesAllowed,
+    businessTypeOf(input.businessType), now,
   ] as const
   let shopId = id
   if (shopId) {
     await db.runAsync(
       `UPDATE shops SET name = ?, contact = ?, phone_code = ?, status = ?, check_in_days = ?, active_until = ?, plan_code = ?,
-         features_on = ?, features_off = ?, message = ?, phones_allowed = ?, updated_at = ? WHERE id = ?`,
+         features_on = ?, features_off = ?, message = ?, phones_allowed = ?, business_type = ?, updated_at = ? WHERE id = ?`,
       ...values, shopId,
     )
   } else {
     shopId = uuidv7()
     await db.runAsync(
       `INSERT INTO shops (name, contact, phone_code, status, check_in_days, active_until, plan_code, features_on, features_off, message, phones_allowed,
-         updated_at, id, activation_code, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         business_type, updated_at, id, activation_code, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ...values, shopId, normalizeCode(newActivationCode(randomBytes)), now,
     )
   }
@@ -463,6 +475,7 @@ function entryOf(shop: HostShop, plans: Map<string, HostPlan>): LicenceEntry {
     resetCodes: shop.resetCodes.filter((r) => Date.parse(r.expiresAt) > now),
     message: shop.message,
     phonesAllowed: shop.phonesAllowed,
+    businessType: shop.businessType,
   }
 }
 
@@ -592,10 +605,12 @@ async function applyHostBackup(backup: HostBackup, keepNewShops: boolean): Promi
     for (const s of shops) {
       await txn.runAsync(
         `INSERT INTO shops (id, name, contact, phone_code, activation_code, status, check_in_days, active_until, plan_code, features_on, features_off,
-           reset_codes, message, removed_at, created_at, updated_at, phones_allowed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           reset_codes, message, removed_at, created_at, updated_at, phones_allowed, business_type) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         s.id, s.name, s.contact, s.phone_code, s.activation_code, s.status, s.check_in_days, s.active_until, s.plan_code, s.features_on, s.features_off,
         // A backup made before phones allowed existed has none: only the owner's phone.
         s.reset_codes, s.message, s.removed_at, s.created_at, s.updated_at, s.phones_allowed ?? 1,
+        // A backup made before business types existed: general shops.
+        businessTypeOf(s.business_type),
       )
     }
   })

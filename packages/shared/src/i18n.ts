@@ -1,3 +1,4 @@
+import { businessText, businessTypeStore, type BusinessType } from './business.ts'
 import { hi } from './i18n/hi.ts'
 import { te } from './i18n/te.ts'
 
@@ -24,9 +25,18 @@ export function isLanguage(value: unknown): value is Language {
 
 export type TranslateVars = Record<string, string | number>
 
-/** The words for `text` in `language`, with `{name}` places filled from `vars`. Falls back to the English text. */
+/**
+ * The words for `text` in `language`, with `{name}` places filled from `vars`. Falls back to the English text. The
+ * business type (ADR 0032) first swaps a few words, e.g. "Products" → "Menu" for a restaurant.
+ */
 export function translate(language: Language, text: string, vars?: TranslateVars): string {
-  const words = language === 'en' ? text : (dictionaries[language][text] ?? text)
+  return translateFor(businessTypeStore.get(), language, text, vars)
+}
+
+/** translate() for a given business type (the screens' hooks pass the type they drew with). */
+export function translateFor(businessType: BusinessType, language: Language, text: string, vars?: TranslateVars): string {
+  const key = businessText(businessType, text)
+  const words = language === 'en' ? key : (dictionaries[language][key] ?? dictionaries[language][text] ?? key)
   if (!vars) return words
   return words.replace(/\{(\w+)\}/g, (match, name: string) => (name in vars ? String(vars[name]) : match))
 }

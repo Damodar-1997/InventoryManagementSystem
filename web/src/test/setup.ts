@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest'
-import { languageStore } from '@ims/shared'
+import { businessTypeStore, languageStore } from '@ims/shared'
 import { cleanup, configure } from '@testing-library/react'
 import { afterEach } from 'vitest'
 
@@ -11,4 +11,6 @@ afterEach(() => {
   // Every test starts in English: a language chosen in one test must not carry into the next.
   localStorage.removeItem('ims.language')
   languageStore.set('en')
+  // …and as a general shop (ADR 0032).
+  businessTypeStore.set('general')
 })

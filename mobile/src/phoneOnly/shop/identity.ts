@@ -1,4 +1,4 @@
-import type { MeContext } from '@ims/shared'
+import type { BusinessType, MeContext } from '@ims/shared'
 import {
   catalog,
   checkResetCode,
@@ -145,6 +145,7 @@ interface UserRow {
   language: string | null
   failed_sign_ins: number
   locked_until: string | null
+  photo_id?: string | null
 }
 
 export interface SignedInUser {
@@ -224,8 +225,11 @@ export async function setUserLanguage(userId: string, language: string): Promise
   await (await shopDatabase()).runAsync('UPDATE users SET language = ?, updated_at = ? WHERE id = ?', language, new Date().toISOString(), userId)
 }
 
-/** The same shape the server gives (/me/context), worked out on the phone. A stopped shop keeps only looking. */
-export async function localContext(userId: string, features: readonly string[], stopped: boolean): Promise<MeContext> {
+/**
+ * The same shape the server gives (/me/context), worked out on the phone. A stopped shop keeps only looking. The
+ * business type comes from the host's licence (ADR 0032).
+ */
+export async function localContext(userId: string, features: readonly string[], stopped: boolean, businessType: BusinessType = 'general'): Promise<MeContext> {
   const db = await shopDatabase()
   const row = await db.getFirstAsync<UserRow>('SELECT * FROM users WHERE id = ?', userId)
   const business = await shopBusiness()
@@ -243,7 +247,7 @@ export async function localContext(userId: string, features: readonly string[], 
     features,
   )
   return {
-    user: { id: row.id, fullName: row.full_name, userName: row.user_name, email: null, isPlatformAdmin: false, twoFactorEnabled: false, language: row.language ?? undefined },
+    user: { id: row.id, fullName: row.full_name, userName: row.user_name, email: null, isPlatformAdmin: false, twoFactorEnabled: false, language: row.language ?? undefined, photoId: row.photo_id ?? null },
     tenant: {
       id: business.id,
       code: business.code,
@@ -253,6 +257,7 @@ export async function localContext(userId: string, features: readonly string[], 
       stateCode: business.stateCode,
       currencyCode: business.currencyCode,
       timeZone: business.timeZone,
+      businessType,
     },
     branches: [{ id: branch.id, code: branch.code, name: branch.name, isDefault: true }],
     defaultBranchId: branch.id,

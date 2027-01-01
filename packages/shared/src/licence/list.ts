@@ -2,6 +2,7 @@ import { xchacha20poly1305 } from '@noble/ciphers/chacha.js'
 import { ed25519 } from '@noble/curves/ed25519.js'
 import { hkdf } from '@noble/hashes/hkdf.js'
 import { sha256 } from '@noble/hashes/sha2.js'
+import { businessTypeOf, type BusinessType } from '../business.ts'
 import { canonicalJson, concatBytes, fromBase64Url, fromHex, fromUtf8, toBase64Url, toHex, utf8, type RandomBytes } from './bytes.ts'
 import { normalizeCode } from './codes.ts'
 
@@ -32,6 +33,8 @@ export interface LicenceEntry {
   message: string | null
   /** How many phones the shop may use, the owner's phone included (design 11 §7). 1 when the list does not say. */
   phonesAllowed: number
+  /** The shop's business type (ADR 0032): its words and starting units and categories. general when the list does not say. */
+  businessType: BusinessType
 }
 
 export const MAX_PHONES = 20
@@ -150,6 +153,8 @@ function parseEntry(value: unknown): LicenceEntry {
     message: v.message ?? null,
     // Added later (design 11): lists written before it allow only the owner's phone.
     phonesAllowed: Number.isInteger(v.phonesAllowed) ? Math.min(MAX_PHONES, Math.max(1, v.phonesAllowed!)) : 1,
+    // Added later (ADR 0032): older lists are general shops.
+    businessType: businessTypeOf(v.businessType),
   }
 }
 

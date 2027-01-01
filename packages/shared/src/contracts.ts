@@ -69,6 +69,8 @@ export interface MeContext {
     timeZone: string
     /** The business logo's file id (it changes when the logo is replaced), or null. */
     logoId?: string | null
+    /** general, grocery, food or electrical (ADR 0032): changes some words on the screens. Older servers send none. */
+    businessType?: string
   } | null
   branches: { id: string; code: string; name: string; isDefault: boolean }[]
   defaultBranchId: string | null
@@ -199,6 +201,8 @@ export interface TenantDetail {
   contextVersion: number
   createdAt: string
   profile: BusinessProfile
+  /** general, grocery, food or electrical (ADR 0032). */
+  businessType?: string
 }
 
 export interface TenantAdminInput {
@@ -374,6 +378,8 @@ export interface CreateTenantRequest {
   legalName: string
   displayName: string
   planCode?: string | null
+  /** general (default), grocery, food or electrical (ADR 0032). */
+  businessType?: string | null
   admin: TenantAdminInput
 }
 

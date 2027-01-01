@@ -1,4 +1,4 @@
-import { formatDateTime, withFeature, withoutFeature } from '@ims/shared'
+import { businessTypeOf, businessTypes, formatDateTime, withFeature, withoutFeature, type BusinessType } from '@ims/shared'
 import { groupCode, phoneFeatures, shopFeatures } from '@ims/shared/licence'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import { useEffect, useMemo, useState } from 'react'
@@ -85,6 +85,7 @@ export function ShopScreen() {
   const [planCode, setPlanCode] = useState('')
   const [checkInDays, setCheckInDays] = useState(String(DEFAULT_CHECK_IN_DAYS))
   const [phonesAllowed, setPhonesAllowed] = useState('1')
+  const [businessType, setBusinessType] = useState<BusinessType>('general')
   const [activeUntil, setActiveUntil] = useState('')
   const [status, setStatus] = useState<'active' | 'inactive'>('active')
   const [message, setMessage] = useState('')
@@ -107,6 +108,7 @@ export function ShopScreen() {
         setPlanCode(existing.planCode)
         setCheckInDays(String(existing.checkInDays))
         setPhonesAllowed(String(existing.phonesAllowed))
+        setBusinessType(existing.businessType)
         setActiveUntil(existing.activeUntil ?? '')
         setStatus(existing.status)
         setMessage(existing.message ?? '')
@@ -142,6 +144,7 @@ export function ShopScreen() {
         featuresOff: planFeatures.filter((f) => !chosen.has(f)),
         message: message || null,
         phonesAllowed: Number(phonesAllowed),
+        businessType,
       })
       setShop(saved)
       setStatus(saved.status)
@@ -171,6 +174,11 @@ export function ShopScreen() {
       <Card>
         <Title>{t('Shop')}</Title>
         <Field label={t('Shop name')} value={name} onChangeText={setName} />
+        <Chips label={t('Business type')} options={businessTypes.map((b) => ({ value: b.code, label: b.name }))} value={businessType} onChange={(value) => setBusinessType(businessTypeOf(value))} />
+        <Muted>
+          {businessTypes.find((b) => b.code === businessType)?.detail}.{' '}
+          {t('It changes some words on the shop’s screens, and a new shop starts with fitting units and categories. No data changes.')}
+        </Muted>
         <Field label={t('Contact phone (optional)')} value={contact} onChangeText={setContact} keyboardType="phone-pad" />
         <Field
           label={t('Phone code (optional)')}

@@ -62,6 +62,9 @@ public sealed class Tenant : IAuditable
 
     public short FiscalYearStartMonth { get; private set; } = 4;
 
+    /// <summary>general, grocery, food or electrical (<see cref="BusinessTypes"/>, ADR 0032). Set by the Super Admin only.</summary>
+    public string BusinessType { get; private set; } = BusinessTypes.General;
+
     /// <summary>
     /// Bumped whenever something in the users' <c>/me/context</c> changes for the whole tenant (feature switches, status).
     /// Clients compare it with the <c>X-Context-Version</c> response header and refetch their context.
@@ -156,6 +159,24 @@ public sealed class Tenant : IAuditable
     }
 
     public void AssignPlan(Guid planId) => PlanId = planId;
+
+    /// <summary>Changes the business type (its words on the screens). The clients refetch their context.</summary>
+    public Result SetBusinessType(string? type)
+    {
+        var normalized = BusinessTypes.Normalize(type);
+        if (normalized is null)
+        {
+            return Error.Validation("The business type must be general, grocery, food or electrical.");
+        }
+
+        if (normalized != BusinessType)
+        {
+            BusinessType = normalized;
+            BumpContextVersion();
+        }
+
+        return Result.Success();
+    }
 
     public void BumpContextVersion() => ContextVersion++;
 

@@ -1,4 +1,4 @@
-import { isLanguage, type Language, languageStore, translate, type Translate } from '@ims/shared'
+import { businessTypeOf, businessTypeStore, isLanguage, type Language, languageStore, translateFor, type Translate } from '@ims/shared'
 import * as SecureStore from 'expo-secure-store'
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
 import { api } from './session'
@@ -27,7 +27,17 @@ export function useLanguage(): Language {
 /** `t('New bill')` → the words in the user's language. `t('{n} bills', { n: 3 })` fills in the places. */
 export function useT(): Translate {
   const language = useLanguage()
-  return useCallback<Translate>((text, vars) => translate(language, text, vars), [language])
+  // The business type swaps some words (ADR 0032); a change must redraw the screens too.
+  const businessType = useSyncExternalStore(businessTypeStore.subscribe, businessTypeStore.get)
+  return useCallback<Translate>((text, vars) => translateFor(businessType, language, text, vars), [businessType, language])
+}
+
+/** Follows the signed-in business's type (from its context); a general shop when signed out. */
+export function useBusinessWords(businessType: string | undefined) {
+  useEffect(() => {
+    businessTypeStore.set(businessTypeOf(businessType))
+    return () => businessTypeStore.set('general')
+  }, [businessType])
 }
 
 /** Follows the language saved on the server for the signed-in user (from /me/context). */

@@ -5,6 +5,7 @@ import { getShopMeta, shopDatabase } from '../db'
 import { ShopError } from '../identity'
 import {
   approveProduct,
+  createUnit,
   listCategories,
   listProducts,
   listUnits,
@@ -14,6 +15,7 @@ import {
   pictureUriOf,
   productDetail,
   rejectProduct,
+  removeProductPicture,
   saveCategory,
   saveProduct,
   saveProductPicture,
@@ -67,12 +69,23 @@ const routes: Route[] = [
   { method: 'POST', pattern: /^\/categories$/, handler: (ctx, _m, _p, body) => saveCategory(ctx, null, body as never), status: 201, mainOnly: 'categories' },
   { method: 'PUT', pattern: new RegExp(`^/categories/${ID}$`), handler: (ctx, m, _p, body) => saveCategory(ctx, m[1]!, body as never), mainOnly: 'categories' },
   { method: 'GET', pattern: /^\/units$/, handler: (ctx) => listUnits(ctx) },
+  { method: 'POST', pattern: /^\/units$/, handler: (ctx, _m, _p, body) => createUnit(ctx, body as never), status: 201, mainOnly: 'units' },
 
   { method: 'GET', pattern: /^\/products$/, handler: (ctx, _m, params) => listProducts(ctx, params) },
   { method: 'POST', pattern: /^\/products$/, handler: (ctx, _m, _p, body) => saveProduct(ctx, null, body as never), status: 201 },
   { method: 'GET', pattern: new RegExp(`^/products/${ID}$`), handler: (ctx, m) => productDetail(ctx, m[1]!) },
   { method: 'PUT', pattern: new RegExp(`^/products/${ID}$`), handler: (ctx, m, _p, body) => saveProduct(ctx, m[1]!, body as never), mainOnly: 'products' },
   { method: 'PUT', pattern: new RegExp(`^/products/${ID}/status$`), handler: (ctx, m, _p, body) => setProductStatus(ctx, m[1]!, (body as { status: never }).status), mainOnly: 'products' },
+  // The server's own verb for it.
+  { method: 'POST', pattern: new RegExp(`^/products/${ID}/status$`), handler: (ctx, m, _p, body) => setProductStatus(ctx, m[1]!, (body as { status: never }).status), mainOnly: 'products' },
+  {
+    method: 'DELETE',
+    pattern: new RegExp(`^/products/${ID}/image$`),
+    handler: async (ctx, m) => {
+      if (!onMainPhone(ctx)) await ownWaitingProduct(ctx, m[1]!)
+      return removeProductPicture(ctx, m[1]!)
+    },
+  },
   {
     method: 'PUT',
     pattern: new RegExp(`^/products/${ID}/image$`),

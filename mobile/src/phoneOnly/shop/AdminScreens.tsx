@@ -7,6 +7,7 @@ import { useLanguage, useT } from '../../i18n'
 import type { RootScreenProps } from '../../navigation'
 import { colors, font, radius, sheet, space } from '../../theme'
 import { copyCode } from '../../copy'
+import { Avatar, PhotoPicker } from '../../ProfilePhoto'
 import { Badge, Button, Card, Empty, ErrorBox, Field, ListItem, Loading, Muted, Notice, Screen, Segmented, Title } from '../../ui'
 import { CodeBox } from '../widgets'
 import {
@@ -20,6 +21,7 @@ import {
   resetUserPassword,
   setUserActive,
   setUserEmail,
+  setUserPhoto,
   setUserOverrides,
   setUserRoles,
   unlockUser,
@@ -149,6 +151,7 @@ export function ShopUsersScreen({ navigation }: RootScreenProps<'ShopUsers'>) {
         {(users.data ?? []).map((u) => (
           <ListItem
             key={u.id}
+            left={<Avatar userId={u.id} photoId={u.photoId} name={u.fullName} size={40} />}
             title={u.fullName}
             subtitle={`${u.userName} · ${u.roles.map(roleName).join(', ')}`}
             right={!u.isActive ? <Badge label={t('Off')} tone="neutral" /> : u.isLockedOut ? <Badge label={t('Locked')} tone="danger" /> : u.mustChangePassword ? <Badge label={t('New password')} tone="warning" /> : '›'}
@@ -201,9 +204,12 @@ function NewUser({ onSaved }: { onSaved: (user: UserDetail) => void }) {
   const language = useLanguage()
   const ownPhone = useOwnPhoneOption()
   const [own, setOwn] = useState(true)
+  const [photo, setPhoto] = useState<string | null>(null)
   const save = useMutation({
     mutationFn: async () => {
-      const user = await createUser(actor, { fullName, userName, email: email.trim() || null, temporaryPassword: password, roles: [...chosen] })
+      let user = await createUser(actor, { fullName, userName, email: email.trim() || null, temporaryPassword: password, roles: [...chosen] })
+      // Before their phone's copy is made, so it has the picture too. A picture that cannot be saved does not lose the person.
+      if (photo) user = await setUserPhoto(actor, user.id, photo).catch(() => user)
       const result = ownPhone.ready && own ? await tryJoinPackage(user, password, ownPhone.entry) : {}
       const welcome = user.email && emailCodesReady() ? await tryWelcome({ email: user.email, userName: user.userName }, language, result.shopCode ?? null) : null
       return { user, result, welcome }
@@ -228,6 +234,10 @@ function NewUser({ onSaved }: { onSaved: (user: UserDetail) => void }) {
 
   return (
     <Screen>
+      <Card>
+        <Title>{t('Profile picture (optional)')}</Title>
+        <PhotoPicker userId="" photoId={null} pickedUri={photo} name={fullName} onPicked={setPhoto} />
+      </Card>
       <Card>
         <Field label={t('Full name')} value={fullName} onChangeText={setFullName} maxLength={200} />
         <Field label={t('User name')} value={userName} onChangeText={setUserName} autoCapitalize="none" autoCorrect={false} maxLength={50} hint={t('Letters, numbers, dots or dashes. No spaces.')} />
@@ -292,6 +302,19 @@ function EditUser({ userId }: { userId: string }) {
   return (
     <Screen refreshing={user.isRefetching} onRefresh={() => void user.refetch()}>
       <Card>
+        {manages || isSelf ? (
+          <PhotoPicker
+            userId={u.id}
+            photoId={u.photoId}
+            name={u.fullName}
+            save={async (uri) => {
+              done(await setUserPhoto(actor, u.id, uri))
+              if (isSelf) await session.reload()
+            }}
+          />
+        ) : (
+          <Avatar userId={u.id} photoId={u.photoId} name={u.fullName} size={72} />
+        )}
         <Title>{u.fullName}</Title>
         <Muted>{u.userName}</Muted>
         <View style={styles.badges}>

@@ -13,7 +13,8 @@ import {
 import * as SecureStore from 'expo-secure-store'
 import { GistError, readLicenceList } from '../gist'
 import { licenceConfig, randomBytes } from '../platform'
-import { getShopMeta, setShopMeta } from './db'
+import { getShopMeta, setShopMeta, shopDatabase } from './db'
+import { eraseShopFromPhone } from './erase'
 
 /**
  * The shop phone's licence (design 10 §4.1, §4.4, §4.5). The phone keeps the last good entry and decides by itself;
@@ -80,10 +81,31 @@ async function readAndAccept(code: string, memory: LicenceMemory): Promise<Licen
 }
 
 /**
- * The first check with a new activation code. The entry must exist, be for this phone and be active; then the code
- * and the licence are saved. Internet is needed this once.
+ * The phone still holds a different shop (its own activation code, or users with no code). Activating the new code
+ * would otherwise open the old shop's users and data under the new licence. shopName is '' when not known.
  */
-export async function activate(input: string): Promise<LicenceEntry> {
+export class OtherShopOnPhone extends Error {
+  constructor(readonly shopName: string) {
+    super('Another shop is on this phone.')
+    this.name = 'OtherShopOnPhone'
+  }
+}
+
+async function otherShopOnPhone(code: string): Promise<boolean> {
+  const saved = await savedActivationCode()
+  if (saved) return saved !== code
+  const row = await (await shopDatabase()).getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM users')
+  return (row?.n ?? 0) > 0
+}
+
+/**
+ * The first check with a new activation code. The entry must exist, be for this phone and be active; then the code
+ * and the licence are saved. Internet is needed this once. An activation code belongs to one shop for good (the app
+ * owner never changes it), so a different code means a different shop: when the phone still holds another shop it
+ * throws OtherShopOnPhone, and with replaceOtherShop the old shop is deleted from the phone first. The same code again
+ * keeps the shop's data.
+ */
+export async function activate(input: string, replaceOtherShop = false): Promise<LicenceEntry> {
   if (!isActivationCode(input)) throw new ActivationError('An activation code has 20 letters and numbers, like ABCDE-23456-FGHJK-78901.')
   const code = normalizeCode(input)
   const memory = await readAndAccept(code, emptyLicenceMemory)
@@ -91,6 +113,11 @@ export async function activate(input: string): Promise<LicenceEntry> {
   if (!entry) throw new ActivationError('This activation code is not known. Check it, or ask the app owner.')
   if (!phoneAllowed(entry.phoneCode, await phoneCode())) throw new ActivationError('This activation code is for another phone. Send this phone’s code to the app owner.')
   if (entry.status !== 'active') throw new ActivationError('This shop is switched off. Contact the app owner.')
+  // Only after the new code is known to work, so a mistyped code never deletes anything.
+  if (await otherShopOnPhone(code)) {
+    if (!replaceOtherShop) throw new OtherShopOnPhone((await licenceMemory()).entry?.shopName ?? '')
+    await eraseShopFromPhone()
+  }
   await SecureStore.setItemAsync(CODE_KEY, code)
   await setShopMeta(MEMORY_KEY, memory)
   return entry

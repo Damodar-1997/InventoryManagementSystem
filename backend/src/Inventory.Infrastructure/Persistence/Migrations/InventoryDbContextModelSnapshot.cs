@@ -3090,6 +3090,14 @@ namespace Inventory.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("address_line2");
 
+                    b.Property<string>("BusinessType")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("general")
+                        .HasColumnName("business_type");
+
                     b.Property<string>("City")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
@@ -3228,6 +3236,8 @@ namespace Inventory.Infrastructure.Persistence.Migrations
 
                     b.ToTable("tenants", "platform", t =>
                         {
+                            t.HasCheckConstraint("ck_tenants_business_type", "business_type IN ('general','grocery','food','electrical')");
+
                             t.HasCheckConstraint("ck_tenants_fiscal_year_start_month", "fiscal_year_start_month BETWEEN 1 AND 12");
 
                             t.HasCheckConstraint("ck_tenants_gst_scheme", "gst_scheme IN ('regular','composition','unregistered')");

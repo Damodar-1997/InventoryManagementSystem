@@ -65,6 +65,7 @@ const entry: LicenceEntry = {
   resetCodes: [],
   message: null,
   phonesAllowed: 1,
+  businessType: 'general',
 }
 
 function makeList(key: string, shops: { code: string; entry: LicenceEntry }[], sequence = 1, issuedAt = '2026-12-28T10:00:00.000Z'): LicenceList {
@@ -158,6 +159,14 @@ describe('the licence list', () => {
     expect(openEntry(code, list)?.phonesAllowed).toBe(1)
     expect(openEntry(code, makeList(key.secretKey, [{ code, entry: { ...entry, phonesAllowed: 4 } }]))?.phonesAllowed).toBe(4)
     expect(openEntry(code, makeList(key.secretKey, [{ code, entry: { ...entry, phonesAllowed: 500 } }]))?.phonesAllowed).toBe(20)
+  })
+
+  it('reads the business type, and general from a list written before it existed or with an unknown one', () => {
+    const { businessType: _left, ...older } = entry
+    expect(openEntry(code, makeList(key.secretKey, [{ code, entry: older as LicenceEntry }]))?.businessType).toBe('general')
+    expect(openEntry(code, makeList(key.secretKey, [{ code, entry: { ...entry, businessType: 'food' } }]))?.businessType).toBe('food')
+    const odd = { ...entry, businessType: 'bakery' } as unknown as LicenceEntry
+    expect(openEntry(code, makeList(key.secretKey, [{ code, entry: odd }]))?.businessType).toBe('general')
   })
 
   it('refuses an entry moved to another shop or changed', () => {

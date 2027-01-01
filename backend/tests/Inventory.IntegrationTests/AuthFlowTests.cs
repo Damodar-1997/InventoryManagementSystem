@@ -123,6 +123,33 @@ public class AuthFlowTests(PostgresApi api)
     }
 
     [Fact]
+    public async Task The_super_admin_sets_the_business_type_and_the_business_gets_its_words_and_starting_units()
+    {
+        api.RequireDatabase();
+        var tenant = await CreateTenantAsync(api);
+        using var owner = api.ClientWith(tenant.AdminToken);
+        using var platform = api.ClientWith(api.SuperAdminToken);
+        var before = await ReadAsync(await owner.GetAsync(U("/api/v1/me/context"), Ct));
+        before.GetProperty("tenant").GetProperty("businessType").GetString().ShouldBe("general");
+
+        var detail = await ReadAsync(await platform.PutAsJsonAsync(U($"/api/v1/platform/tenants/{tenant.Id}/business-type"), new { businessType = "food" }, Ct));
+        detail.GetProperty("businessType").GetString().ShouldBe("food");
+
+        var after = await ReadAsync(await owner.GetAsync(U("/api/v1/me/context"), Ct));
+        after.GetProperty("tenant").GetProperty("businessType").GetString().ShouldBe("food");
+        after.GetProperty("contextVersion").GetInt64().ShouldBeGreaterThan(before.GetProperty("contextVersion").GetInt64());
+        (await CatalogTests.UnitsAsync(owner)).ShouldContainKey("PLT");
+        var categories = await ReadAsync(await owner.GetAsync(U("/api/v1/categories"), Ct));
+        categories.EnumerateArray().Select(c => c.GetProperty("name").GetString()).ShouldContain("Starters");
+
+        // Only the app owner sets it, and only to a known type.
+        await owner.PutAsJsonAsync(U($"/api/v1/platform/tenants/{tenant.Id}/business-type"), new { businessType = "grocery" }, Ct)
+            .ShouldFailAsync(HttpStatusCode.Forbidden, "permission_denied");
+        (await platform.PutAsJsonAsync(U($"/api/v1/platform/tenants/{tenant.Id}/business-type"), new { businessType = "bakery" }, Ct))
+            .StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
     public async Task Self_registered_business_waits_for_approval()
     {
         api.RequireDatabase();

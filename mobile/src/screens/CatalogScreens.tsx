@@ -1,4 +1,4 @@
-import { GST_RATES, type CategoryView, type ProductDetail, type SaveProductRequest } from '@ims/shared'
+import { GST_RATES, type CategoryView, type ProductDetail, type SaveProductRequest, type UnitView } from '@ims/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Switch, Text, View } from 'react-native'
@@ -10,6 +10,7 @@ import { api } from '../session'
 import { colors, font, sheet, space } from '../theme'
 import { showToast } from '../toastStore'
 import { Button, Card, Chips, ErrorBox, Field, ListItem, Loading, Muted, Screen, Segmented, Title } from '../ui'
+import { NewUnitCard, PictureCard } from './ProductExtras'
 
 /**
  * Categories and changing a product, on the phone (design 06 §6.7). The same screens work online (server) and in the
@@ -130,6 +131,10 @@ function EditProduct({ product, onDone }: { product: ProductDetail; onDone: () =
   const queryClient = useQueryClient()
   const seesCost = can({ permission: 'products.cost.view' })
   const categories = useQuery({ queryKey: ['mobile-categories'], queryFn: () => api.getJson<CategoryView[]>('/api/v1/categories') })
+  const units = useQuery({ queryKey: ['mobile-units'], queryFn: () => api.getJson<UnitView[]>('/api/v1/units'), staleTime: 5 * 60_000 })
+  const addsUnits = can({ feature: 'PRODUCTS', permission: 'units.manage' })
+  const [unitId, setUnitId] = useState(product.baseUnitId)
+  const [newUnit, setNewUnit] = useState(false)
   const [values, setValues] = useState({
     name: product.name,
     brand: product.brand ?? '',
@@ -162,7 +167,7 @@ function EditProduct({ product, onDone }: { product: ProductDetail; onDone: () =
         model: orNull(values.model),
         description: orNull(values.description),
         categoryId: categoryId || null,
-        baseUnitId: product.baseUnitId,
+        baseUnitId: unitId,
         sellingPrice: amount(values.sellingPrice) ?? Number.NaN,
         mrp: amount(values.mrp),
         minSellingPrice: amount(values.minSellingPrice),
@@ -187,7 +192,7 @@ function EditProduct({ product, onDone }: { product: ProductDetail; onDone: () =
     },
   })
   const status = useMutation({
-    mutationFn: (next: ProductDetail['status']) => api.send<ProductDetail>('PUT', `/api/v1/products/${product.id}/status`, { status: next }),
+    mutationFn: (next: ProductDetail['status']) => api.send<ProductDetail>('POST', `/api/v1/products/${product.id}/status`, { status: next }),
     onSuccess: () => {
       refresh()
       onDone()
@@ -195,16 +200,31 @@ function EditProduct({ product, onDone }: { product: ProductDetail; onDone: () =
   })
   const errors = fieldErrorsOf(save.error)
   const active = (categories.data ?? []).filter((c) => c.isActive || c.id === categoryId)
+  const unitChoices = (units.data ?? []).filter((u) => u.isActive || u.id === unitId)
 
   return (
     <Screen>
+      <PictureCard product={product} onChanged={refresh} />
       <Card>
         <Muted>{product.sku}</Muted>
         <Field label={t('Name')} value={values.name} onChangeText={set('name')} error={errors.name} maxLength={200} />
         <Field label={t('Brand (optional)')} value={values.brand} onChangeText={set('brand')} maxLength={100} />
         <Field label={t('Model (optional)')} value={values.model} onChangeText={set('model')} maxLength={100} />
         {active.length > 0 && <Chips label={t('Category')} options={[{ value: '', label: t('None') }, ...active.map((c) => ({ value: c.id, label: c.name }))]} value={categoryId} onChange={setCategoryId} />}
+        {unitChoices.length > 0 && <Chips label={t('Unit')} options={unitChoices.map((u) => ({ value: u.id, label: u.code }))} value={unitId} onChange={setUnitId} />}
+        {unitId !== product.baseUnitId ? <Muted>{t('The unit can change only while the product has no stock recorded.')}</Muted> : null}
+        <ErrorBox message={errors.baseUnitId ?? null} />
+        {addsUnits && !newUnit ? <Button label={t('+ New unit')} variant="outline" onPress={() => setNewUnit(true)} /> : null}
       </Card>
+      {newUnit ? (
+        <NewUnitCard
+          onCreated={(unit) => {
+            setUnitId(unit.id)
+            setNewUnit(false)
+          }}
+          onCancel={() => setNewUnit(false)}
+        />
+      ) : null}
       <Card>
         <Title>{t('Price and GST')}</Title>
         <Field label={t('Selling price (₹)')} value={values.sellingPrice} onChangeText={set('sellingPrice')} error={errors.sellingPrice} keyboardType="decimal-pad" />

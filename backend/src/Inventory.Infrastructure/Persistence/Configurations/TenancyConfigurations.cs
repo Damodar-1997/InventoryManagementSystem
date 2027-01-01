@@ -14,7 +14,9 @@ internal sealed class TenantConfiguration : IEntityTypeConfiguration<Tenant>
             t.HasCheckConstraint("ck_tenants_status", "status IN ('pending','active','suspended','deactivated')");
             t.HasCheckConstraint("ck_tenants_gst_scheme", "gst_scheme IN ('regular','composition','unregistered')");
             t.HasCheckConstraint("ck_tenants_fiscal_year_start_month", "fiscal_year_start_month BETWEEN 1 AND 12");
+            t.HasCheckConstraint("ck_tenants_business_type", "business_type IN ('general','grocery','food','electrical')");
         });
+        b.Property(x => x.BusinessType).HasMaxLength(20).HasDefaultValue(BusinessTypes.General);
         b.HasKey(x => x.Id);
         b.Property(x => x.Id).ValueGeneratedNever();
         b.Property(x => x.Code).HasMaxLength(30);

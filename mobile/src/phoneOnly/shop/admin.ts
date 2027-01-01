@@ -14,11 +14,14 @@ import type {
   UserSummary,
 } from '@ims/shared'
 import { catalog, effectivePermissions, hashSecret, permissionFeature, phonePermissions } from '@ims/shared/licence'
+import { File } from 'expo-file-system'
 import type * as SQLite from 'expo-sqlite'
 import { uuidv7 } from '../../ids'
+import { deleteCacheFile } from '../../storageCleanup'
 import { randomBytes } from '../platform'
 import { getShopMeta, setShopMeta, shopDatabase } from './db'
 import { isEmail } from './emailCode'
+import { pictureFile } from './engine/catalog'
 import { passwordProblem, ShopError, shopBusiness, type ShopBusiness } from './identity'
 
 /**
@@ -177,6 +180,7 @@ interface UserRow {
   last_sign_in_at: string | null
   created_at: string
   email: string | null
+  photo_id: string | null
 }
 
 /** An e-mail typed by the owner (ADR 0030): empty is none; otherwise it must look like an address. */
@@ -205,6 +209,7 @@ function summaryOf(row: UserRow, roles: string[]): UserSummary {
     isLockedOut: !!row.locked_until && Date.parse(row.locked_until) > Date.now(),
     roles,
     lastLoginAt: row.last_sign_in_at,
+    photoId: row.photo_id ?? null,
   }
 }
 
@@ -357,6 +362,35 @@ export async function setUserEmail(actor: MeContext, userId: string, value: stri
   const db = await shopDatabase()
   await db.runAsync('UPDATE users SET email = ?, updated_at = ? WHERE id = ?', email, new Date().toISOString(), userId)
   await audit(db, actor, 'user.email_changed', { userId, hasEmail: email !== null })
+  return getUser(actor, userId)
+}
+
+/**
+ * A person's profile picture (already made small on the phone, pictures.ts), or null to take it away. Anyone may change
+ * their own; changing someone else's needs users.manage. Kept in the shop's picture folder, so backups, packages and
+ * syncs carry it like a product picture.
+ */
+export async function setUserPhoto(actor: MeContext, userId: string, sourceUri: string | null): Promise<UserDetail> {
+  if (actor.user.id !== userId) requirePermission(actor, 'users.manage')
+  const db = await shopDatabase()
+  const row = await db.getFirstAsync<{ photo_id: string | null }>('SELECT photo_id FROM users WHERE id = ?', userId)
+  if (!row) throw new ShopError('This user was not found.')
+  let photoId: string | null = null
+  if (sourceUri) {
+    photoId = uuidv7()
+    await new File(sourceUri).copy(pictureFile(photoId))
+    deleteCacheFile(sourceUri)
+  }
+  await db.runAsync('UPDATE users SET photo_id = ?, updated_at = ? WHERE id = ?', photoId, new Date().toISOString(), userId)
+  if (row.photo_id) {
+    try {
+      const old = pictureFile(row.photo_id)
+      if (old.exists) old.delete()
+    } catch {
+      // An old picture left behind takes a little room and nothing else.
+    }
+  }
+  await audit(db, actor, photoId ? 'user.photo_changed' : 'user.photo_removed', { userId })
   return getUser(actor, userId)
 }
 

@@ -12,8 +12,11 @@ public static class Languages
     public static IReadOnlyList<string> All { get; } = ["en", "te", "hi"];
 }
 
-/// <summary>The signed-in user's business. LogoId is its logo's file id (it changes when the logo is replaced), or null.</summary>
-public sealed record MeTenant(Guid Id, string Code, string DisplayName, string LegalName, string GstScheme, string? StateCode, string CurrencyCode, string TimeZone, Guid? LogoId = null);
+/// <summary>
+/// The signed-in user's business. LogoId is its logo's file id (it changes when the logo is replaced), or null.
+/// BusinessType (ADR 0032) tells the clients which words to show.
+/// </summary>
+public sealed record MeTenant(Guid Id, string Code, string DisplayName, string LegalName, string GstScheme, string? StateCode, string CurrencyCode, string TimeZone, Guid? LogoId = null, string BusinessType = "general");
 
 public sealed record MeBranch(Guid Id, string Code, string Name, bool IsDefault);
 

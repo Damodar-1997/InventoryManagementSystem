@@ -1,5 +1,5 @@
-import type { PagedResult, TenantDetail, TenantStatus, UpdateBusinessProfileRequest, UserSummary } from '@ims/shared'
-import { toQuery } from '@ims/shared'
+import type { BusinessType, PagedResult, TenantDetail, TenantStatus, UpdateBusinessProfileRequest, UserSummary } from '@ims/shared'
+import { businessTypeOf, businessTypes, toQuery } from '@ims/shared'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Store } from 'lucide-react'
 import { useState } from 'react'
@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { PictureField } from '@/components/pictures'
 import { Card, CardContent } from '@/components/ui/card'
 import { Dialog } from '@/components/ui/dialog'
-import { Field, Textarea } from '@/components/ui/form'
+import { Field, Select, Textarea } from '@/components/ui/form'
 import { Table, TBody, TD, TH, THead, TR } from '@/components/ui/table'
 import { Tabs } from '@/components/ui/tabs'
 import { AuditLogView } from '@/features/audit/AuditLogView'
@@ -106,6 +106,7 @@ export function TenantDetailPage() {
                           fallback={<Store className="size-8 text-muted-foreground" aria-hidden />}
                           onChanged={() => void queryClient.invalidateQueries({ queryKey: detailKey })}
                         />
+                        <BusinessTypeField tenant={data} canEdit={canManage} />
                         <BusinessProfileForm
                           profile={data.profile}
                           readOnly={!canManage}
@@ -129,6 +130,36 @@ export function TenantDetailPage() {
           </>
         )}
       </QueryState>
+    </div>
+  )
+}
+
+/** The business type (ADR 0032): the words its screens use, and the units and categories it starts with. */
+function BusinessTypeField({ tenant, canEdit }: { tenant: TenantDetail; canEdit: boolean }) {
+  const queryClient = useQueryClient()
+  const current = businessTypeOf(tenant.businessType)
+  const change = useMutation({
+    mutationFn: (businessType: BusinessType) => api.send<TenantDetail>('PUT', `/api/v1/platform/tenants/${tenant.id}/business-type`, { businessType }),
+    onSuccess: (detail) => queryClient.setQueryData(['platform', 'tenants', tenant.id, 'detail'], detail),
+  })
+  return (
+    <div className="space-y-2">
+      <Field
+        label="Business type"
+        hint={`${businessTypes.find((t) => t.code === current)?.detail ?? ''}. Changes some words on its screens, and adds its starting units (and categories if it has none). No data is changed or removed.`}
+      >
+        {(props) => (
+          <Select {...props} value={current} disabled={!canEdit || change.isPending} onChange={(event) => change.mutate(businessTypeOf(event.target.value))}>
+            {businessTypes.map((type) => (
+              <option key={type.code} value={type.code}>
+                {type.name}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
+      {change.error && <Alert variant="error">{errorMessage(change.error)}</Alert>}
+      {change.isSuccess && <Alert variant="success">Business type saved. Its users see the new words at once.</Alert>}
     </div>
   )
 }

@@ -929,6 +929,12 @@ The **app owner** (the person who gives the app to shops) switches each shop on 
 
 > **This phone's code** (like **7KQ2-M9XD**) is shown below. Send it to the app owner **only if they ask** for it.
 
+> **A phone that had another shop.** Each activation code is for one shop. If the phone still has the data of a
+> different shop, the app asks **Delete the old shop from this phone?**. Tap **Delete and activate** to start the new
+> shop empty. The old shop's users, bills and products are deleted from this phone, and the old users can no longer
+> sign in. Need the old data? Tap **Cancel** and save a backup of the old shop first
+> ([step 44l](#44l-save-a-backup-and-bring-it-back-shop)). Typing the **same** code again keeps the shop's data.
+
 > **Signing in is quick** (less than a second). After an app update, the **first** sign-in may take a little longer, one time only.
 
 ## 44b. Keep the app working (shop)
@@ -1004,6 +1010,7 @@ You need a free GitHub account.
 **Switch a shop off or on:** open the shop, tap **Switched off** or **Active**. It is sent at once.
 
 **Other things on the shop's page:**
+- **Business type**: see [step 44e2](#44e2-business-type-words-for-each-kind-of-shop).
 - **Active until**: the last day the shop may work, like 2027-03-31. Empty means no end.
 - **Features**: switch single features on or off. Nothing is deleted.
 - **Phone code**: type a phone's code to lock the shop to that phone, or a new phone's code to move it. Empty means
@@ -1018,6 +1025,31 @@ choose longer) or was deleted:
 1. On github.com make a new key (like [step 44d](#44d-become-the-app-owner-app-owner), step 1). Choose a long
    **Expiration**, or **No expiration**.
 2. In the app: tab **More** → **GitHub key** → **Change GitHub key**. Paste it. Tap **Save key**.
+
+## 44e2. Business type: words for each kind of shop
+
+Each business has a **business type**. It changes some words on the screens. It also gives a new shop fitting units
+and categories. **The data stays the same.**
+
+| Business type | Words on the screens | Starts with |
+|---|---|---|
+| **General shop** | Products, Categories, Customers | (the usual units only) |
+| **Grocery / kirana** | **Items**, Item code | unit **Bags**; categories like Rice & grains, Oils & ghee, Spices & masala |
+| **Food / restaurant / bakery** | **Menu**, **Menu items**, **Menu sections** | unit **Plates**; sections like Starters, Main course, Sweets & desserts, Drinks |
+| **Electrical / hardware wholesale** | **Parties**, **Cash party**, Item code | units **Coils**, **Rolls**, **Bundles**; categories like Wires & cables, Switches & sockets, Fans |
+
+The words change in English, Telugu and Hindi.
+
+**Only the app owner chooses it:**
+- **Phone-only shop:** on the app owner phone, tab **Shops** → open the shop → **Business type** → tap **Save and
+  publish**. The shop sees it at its next check (pull down on **More** → **Licence** to check now).
+- **Server business:** on the website, **Businesses** → open the business → **Profile** → **Business type**. Or choose
+  it when you make a **New business**. Its users see the new words at once.
+
+**Good to know:**
+- Starting categories are added only if the shop has **no categories yet**. Nothing is ever renamed or deleted.
+- The shop owner can rename or switch off any category or unit.
+- The shop sees its type under **More** → **Licence**. The shop cannot change it.
 
 ## 44f. Back up the app owner phone (app owner)
 
@@ -1113,6 +1145,13 @@ Only bills of **this month** can be cancelled.
 **Change a product:** tab **Stock** → tap the product → **Change product details**. Change the price, GST, minimum stock and
 other details. Tap **Save product**.
 
+**Change the picture:** on **Change product details**, at the top: **Take photo** or **Choose photo**. To take it away:
+**Remove picture**. The picture is saved at once.
+
+**A new unit** (like **CTN** for cartons, or **BAG**): while adding or changing a product, tap **+ New unit** under
+**Unit**. Type a short code and the name. Choose **Whole numbers** (bags, boxes, pieces) or **Can be split** (kilograms,
+litres). Tap **Add unit**. You can change a product's unit only until it has stock.
+
 **Stop selling a product:** open it → **Change product details** → **Stop selling this product**. Nothing is deleted. Tap
 **Sell this product again** to bring it back.
 
@@ -1121,7 +1160,8 @@ other details. Tap **Save product**.
 **Categories** (the tabs on the billing screen): **More** → **Categories** → **+ New category**. While adding a product,
 you can also tap **+ New category** under **Category**.
 
-> **Pictures take little space.** The app makes every product picture small when you save it. It still looks sharp.
+> **Pictures take little space.** The app makes every product picture small when you save it (about 30 to 70 KB). It
+> still looks sharp.
 > Pictures saved with an older app are made small once, by themselves, after you sign in.
 
 ## 44i. Add staff and give them roles (shop)
@@ -1142,6 +1182,13 @@ you can also tap **+ New category** under **Category**.
 **Other things on a person's page:** **Reset password**, **Unlock** (after too many wrong passwords), **Switch off**
 (they cannot sign in; nothing is deleted), **Roles**, and **Extra permissions** (allow or block one thing for one
 person).
+
+**Profile picture:**
+- When you add a person, tap **Take photo** or **Choose photo** at the top. It is optional.
+- Change it later on the person's page. **Remove picture** takes it away; then their initials show.
+- Your own picture: **More** → tap **Take photo** or **Choose photo** at the top. On the website it is the same.
+- The picture is made small on the phone (about 15 to 30 KB). Staff phones get it with the next sync.
+- On a staff phone you only see the picture. The owner changes it on the owner's phone.
 
 **Make your own role:** **Users and roles** → **Roles** → **+ New role**. Give it a name. For each part (Sales, Products,
 …) choose **No access**, **View only** or **Full access**. Tap **Create role**. Built-in roles cannot be changed, but
@@ -1442,6 +1489,7 @@ If it says **Sent**, the owner's phone takes it when it is online, and the answe
 | I got a notification "… forgot their password". | Owner: open it, then **Reset password** for that person ([step 23](#23-reset-a-users-password)), and give them the temporary password. |
 | The forgot-password code does not come. | Check the spam folder. The business needs a mailbox in **Business Settings → E-mail**, and the person needs an e-mail address in **User Management**. |
 | It says my account is locked. | Wait a little, or ask your Owner to **Unlock** it. |
+| Google Drive backup: "Access blocked: SIMS's request is invalid" (Error 400: invalid_request). | App owner: in Google Cloud open the Android client → **Advanced settings** → switch on **Enable custom URI scheme** → **Save** ([step 44r](#44r-make-google-drive-backup-work-in-the-app-app-owner-one-time), step 8). Wait 5 minutes, then try again. |
 | I cannot see a menu. | Your role or your business plan does not include it. Ask your Owner. |
 | "You are not assigned to any branch." | Owner: **User Management** → the user → **Branches** → tick a branch. Or set **See and sell the stock of every branch** back to **From roles** ([step 25](#25-change-what-one-user-may-do)). |
 | A user sees no stock, but the Owner does. | That user has **See and sell the stock of every branch** set to **Deny** and no branch ticked. See [step 25](#25-change-what-one-user-may-do). |

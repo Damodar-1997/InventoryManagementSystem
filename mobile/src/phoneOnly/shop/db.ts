@@ -7,7 +7,7 @@ import * as SQLite from 'expo-sqlite'
  */
 let opening: Promise<SQLite.SQLiteDatabase> | null = null
 
-const SCHEMA_VERSION = 5
+const SCHEMA_VERSION = 6
 
 /**
  * What a sync carries (design 11 §5.2), by entity: the table, its key column, and the columns that count as a change.
@@ -22,7 +22,7 @@ export const SYNC_TABLES: { table: string; entity: string; key: string; columns?
   // The balance is worked out again after a sync, so posting a bill does not count as a change of the customer.
   { table: 'customers', entity: 'customer', key: 'id', columns: ['code', 'name', 'phone', 'email', 'gstin', 'state_code', 'address_line1', 'address_line2', 'city', 'postal_code', 'customer_type', 'opening_paise', 'credit_limit_paise', 'is_active'] },
   // The lock after wrong passwords stays on each phone.
-  { table: 'users', entity: 'user', key: 'id', columns: ['user_name', 'full_name', 'password_hash', 'is_active', 'must_change_password', 'language', 'email'] },
+  { table: 'users', entity: 'user', key: 'id', columns: ['user_name', 'full_name', 'password_hash', 'is_active', 'must_change_password', 'language', 'email', 'photo_id'] },
   { table: 'user_roles', entity: 'user', key: 'user_id', deletes: true },
   { table: 'user_permissions', entity: 'user', key: 'user_id', deletes: true },
   { table: 'roles', entity: 'role', key: 'id' },
@@ -289,7 +289,8 @@ export function shopDatabase(): Promise<SQLite.SQLiteDatabase> {
           last_sign_in_at TEXT,
           created_at TEXT NOT NULL,
           updated_at TEXT NOT NULL,
-          email TEXT
+          email TEXT,
+          photo_id TEXT
         );
         CREATE TABLE IF NOT EXISTS roles (
           id TEXT PRIMARY KEY NOT NULL,
@@ -351,6 +352,16 @@ export function shopDatabase(): Promise<SQLite.SQLiteDatabase> {
         if (!has.some((c) => c.name === 'email')) await txn.execAsync('ALTER TABLE users ADD COLUMN email TEXT;')
         await txn.execAsync('DROP TRIGGER IF EXISTS sync_users_user_update;')
         await txn.execAsync(syncTriggers())
+        await txn.execAsync('PRAGMA user_version = 5;')
+      })
+    }
+    if (version < 6) {
+      // A profile picture for each person: a file in the shop's picture folder, like product pictures. It syncs too.
+      await db.withExclusiveTransactionAsync(async (txn) => {
+        const has = await txn.getAllAsync<{ name: string }>('PRAGMA table_info(users)')
+        if (!has.some((c) => c.name === 'photo_id')) await txn.execAsync('ALTER TABLE users ADD COLUMN photo_id TEXT;')
+        await txn.execAsync('DROP TRIGGER IF EXISTS sync_users_user_update;')
+        await txn.execAsync(syncTriggers())
         await txn.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION};`)
       })
     }
@@ -359,7 +370,7 @@ export function shopDatabase(): Promise<SQLite.SQLiteDatabase> {
   return opening
 }
 
-/** Test only (testOnly.tsx): closes and deletes the shop's database, so the shop can be set up again. */
+/** Closes and deletes the shop's database: before a different shop is activated (erase.ts), and test only (testOnly.tsx). */
 export async function deleteShopDatabase(): Promise<void> {
   const current = opening
   opening = null

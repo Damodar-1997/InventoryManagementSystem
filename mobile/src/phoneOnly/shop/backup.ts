@@ -75,9 +75,11 @@ export async function readShopTables(): Promise<Record<string, Record<string, un
   return tables
 }
 
-/** The ids of the product pictures that are on this phone. */
+/** The ids of the product pictures and profile pictures that are on this phone. */
 export async function pictureIds(): Promise<string[]> {
-  const images = await (await shopDatabase()).getAllAsync<{ image_id: string }>('SELECT DISTINCT image_id FROM products WHERE image_id IS NOT NULL')
+  const images = await (await shopDatabase()).getAllAsync<{ image_id: string }>(
+    'SELECT image_id FROM products WHERE image_id IS NOT NULL UNION SELECT photo_id FROM users WHERE photo_id IS NOT NULL',
+  )
   return images.map((i) => i.image_id).filter((id) => pictureFile(id).exists)
 }
 

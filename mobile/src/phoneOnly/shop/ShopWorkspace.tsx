@@ -1,4 +1,4 @@
-import { formatDate, formatDateTime, languages } from '@ims/shared'
+import { businessTypes, formatDate, formatDateTime, languages } from '@ims/shared'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { useNavigation } from '@react-navigation/native'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { View } from 'react-native'
 import { AuthContext, type AuthValue } from '../../authContext'
 import { BillProvider } from '../../bill'
-import { useLanguage, useT } from '../../i18n'
+import { useBusinessWords, useLanguage, useT } from '../../i18n'
 import { onAppActive } from '../../appActive'
 import { localHandler, setLocalHandler } from '../../localApi'
 import type { RootStackParamList, TabParamList } from '../../navigation'
@@ -27,6 +27,8 @@ import { LookSettings } from '../../LookSettings'
 import { LookNavigation } from '../../LookNavigation'
 import { tabBarBase, tabIcon, useStockBadge } from '../../tabOptions'
 import { Badge, Button, Card, Chips, ErrorBox, Field, ListItem, Muted, Notice, Row, Screen, Title } from '../../ui'
+import { Avatar, PhotoPicker } from '../../ProfilePhoto'
+import { setUserPhoto } from './admin'
 import { SwitchCard } from '../appSwitch'
 import { TestOnlyShopCard } from '../testOnly'
 import { CodeBox, Page } from '../widgets'
@@ -81,6 +83,8 @@ export function ShopWorkspace() {
   // below make their first request.
   if (place !== 'live') setEngineActor(context)
   if (localHandler() !== handler) setLocalHandler(handler, place)
+  // The shop's own words (ADR 0032), from the business type in its licence.
+  useBusinessWords(context.tenant?.businessType)
 
   useEffect(() => {
     setLocalHandler(handler, place)
@@ -263,6 +267,22 @@ function ShopMoreScreen() {
   return (
     <Screen>
       <Card>
+        {/* People are changed on the owner's phone (design 11 §6), so the picture too; a staff phone gets it by sync. */}
+        {session.user && session.context ? (
+          main ? (
+            <PhotoPicker
+              userId={session.user.id}
+              photoId={session.context.user.photoId}
+              name={session.user.fullName}
+              save={async (uri) => {
+                await setUserPhoto(session.context!, session.user!.id, uri)
+                await session.reload()
+              }}
+            />
+          ) : (
+            <Avatar userId={session.user.id} photoId={session.context.user.photoId} name={session.user.fullName} size={72} />
+          )
+        ) : null}
         <Title>{session.user?.fullName ?? ''}</Title>
         <Muted>{session.user?.userName ?? ''}</Muted>
         <Row label={t('Shop')} value={session.business?.displayName ?? ''} />
@@ -344,6 +364,7 @@ function ShopLicenceScreen() {
         {licence.state.checkInBy && !stopped ? <Row label={t('Connect to the internet before')} value={formatDateTime(licence.state.checkInBy)} /> : null}
         {entry ? <Row label={t('Check at least every')} value={t('{n} days', { n: entry.checkInDays })} /> : null}
         {entry?.activeUntil ? <Row label={t('Licence ends')} value={formatDate(entry.activeUntil)} /> : null}
+        {entry ? <Row label={t('Business type')} value={t(businessTypes.find((b) => b.code === entry.businessType)?.name ?? 'General shop')} /> : null}
         <CodeBox label={t('This phone’s code')} code={licence.phoneCode} shareMessage={t('Smart Inventory phone code: {code}', { code: licence.phoneCode })} />
         {licence.lastError ? <ErrorBox message={t(licence.lastError)} /> : null}
         <Button label={t('Check now')} variant="outline" busy={licence.checking} onPress={() => void licence.checkNow()} />
